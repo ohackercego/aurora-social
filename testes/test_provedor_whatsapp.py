@@ -3153,6 +3153,33 @@ def test_chamada_atendida_pelo_telezapp_nao_vira_perdida(amb):
     assert "perdida" not in texto and "outro aparelho" not in texto
 
 
+def test_desligar_aqui_fecha_a_linha_da_chamada(amb):
+    """Quem desliga (ou recusa) pelo TeleZapp nao recebe o aviso de fim do
+    servidor: o modulo de voz avisa e a linha deixa de ser "tocando"."""
+    amb.f["Connected"](amb.c, N.Connected())
+    esperar(amb.fila, ev.ContaPronta)
+    amb.p._ao_fim_sincronia(None, None)
+    agora = int(time.time())
+    amb.f["CallOffer"](amb.c, _chamada("oferta", "D1", ts=agora))
+    esperar(amb.fila, ev.ChamadaWhatsApp)
+    amb.p._chamada_atendida_aqui("D1")
+    amb.p._chamada_encerrada_aqui("D1", "")
+    texto = esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto
+    assert texto.startswith("Chamada de voz atendida")
+    assert "tocando" not in texto
+    guardada = amb.banco.mensagem(
+        "w1", "5551988887777@s.whatsapp.net", "chamada-D1")
+    assert "tocando" not in guardada.texto
+    # o aviso do servidor que chegar depois nao muda nada de novo
+    amb.f["CallTerminate"](amb.c, _chamada("fim", "D1", ts=agora + 60))
+    amb.fila.put(None)
+    # recusada por mim antes de atender
+    amb.f["CallOffer"](amb.c, _chamada("oferta", "D2", ts=int(time.time())))
+    esperar(amb.fila, ev.ChamadaWhatsApp)
+    amb.p._chamada_encerrada_aqui("D2", "recusada")
+    assert esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto ==         "Chamada de voz recusada"
+
+
 def test_chamada_atendida_em_outro_aparelho_e_recusada(amb):
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)

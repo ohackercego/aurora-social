@@ -7,6 +7,13 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.12.0
+
+- **Be My Eyes**: item "Descrever com o Be My Eyes" no menu de contexto de foto e figurinha, só quando o app da Microsoft Store está instalado (`nucleo/be_my_eyes.py`: acha a classe `AppX*` no registro e abre uma cópia temporária da imagem com ShellExecuteEx, caminho absoluto). A resposta é lida por UI Automation (script PowerShell, saída JSON só ASCII, aceita só resposta nova e espera 3 s sem mudança) e gravada em `_ia_resultado` com provedor "Be My Eyes". Opções `be_my_eyes_capturar` (ligada) e `be_my_eyes_fechar` (desligada), em Configurações. Como o Be My Eyes já fala o texto pelo leitor de tela, o TeleZapp só diz "Descrição na mensagem." (`_ia_resultado`). Testes: `test_be_my_eyes.py` e `test_janela.py`.
+- **Dispositivos de som nas Configurações**: botão "Dispositivos de som (saída e microfone)..." na categoria Mídias (não aparece na busca); abre a janela de dispositivos com a de Configurações como dona (`_escolher_dispositivos(dona=...)`) e devolve o foco ao botão. Teste: `test_botao_de_dispositivos_abre_a_janela_por_cima_das_configuracoes`.
+- **Chamada recebida que fica "tocando" na conversa**: quem desliga ou recusa aqui não recebe o aviso de fim do servidor, então a linha ficava "recebida, tocando". `chamadas_whatsapp` avisa o fim (`encerrada_aqui`) e `_fechar_registro_da_chamada` troca a linha pelo resultado; só a primeira chamada por id tem efeito. Testes em `test_provedor_whatsapp.py`.
+- **Lista de opções (PR #125)**: `fechar_chamada_ao_encerrar` entra no grupo de Chamadas de voz e vídeo em `nucleo/configuracoes.py` (`test_grupos_de_opcoes.py`).
+
 ## 2026.12.11.2
 
 - **Fechar a janela da chamada ao terminar** (PR #125, de Tadeu): opção `fechar_chamada_ao_encerrar` (Configurações, Mídias, Chamadas de voz e vídeo; desligada) e caixa na janela da chamada; `_atualizar_dialogo_chamada` fecha a janela quando a chamada acaba e `DialogoChamada.fechar` ignora segunda chamada. Teste: `test_fechar_a_janela_ao_encerrar_so_com_a_opcao`; a janela real foi conferida em área oculta (caixa depois de Ocultar e antes da lista).

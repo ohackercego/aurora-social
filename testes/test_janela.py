@@ -12006,3 +12006,73 @@ def test_filtrar_so_em_grupo(j):
     x = msg("9", "oi", conversa="20")
     x.remetente = "ana@lid"
     assert not j._pode_filtrar_autor(x)
+
+
+def test_menu_da_imagem_tem_descrever_com_o_be_my_eyes_so_se_instalado(
+        j, monkeypatch, tmp_path):
+    x, _ = _ia_pronta(j, monkeypatch, tmp_path, tipo=m.FOTO,
+                      nome="foto.jpg")
+    monkeypatch.setattr(jm.be_my_eyes, "instalado", lambda: False)
+    assert "Descrever com o Be My Eyes" not in [
+        r for r, _ in j._opcoes_ia(x)]
+    monkeypatch.setattr(jm.be_my_eyes, "instalado", lambda: True)
+    opcoes = dict(j._opcoes_ia(x))
+    assert "Descrever com o Be My Eyes" in opcoes
+    # o botao depois da lista continua so com a primeira opcao de IA
+    assert "Descrever com o Be My Eyes" not in [
+        r for r, _ in j._acoes_de_midia(x)]
+    abertas = []
+    monkeypatch.setattr(jm.be_my_eyes, "preparar",
+                        lambda origem, pasta: abertas.append(origem) or "c.jpg")
+    monkeypatch.setattr(jm.be_my_eyes, "abrir", lambda c: True)
+    monkeypatch.setattr(jm.be_my_eyes, "apagar_depois", lambda c: None)
+    monkeypatch.setattr(jm.be_my_eyes, "iniciar_leitura", lambda **kw: None)
+    opcoes["Descrever com o Be My Eyes"]()
+    assert len(abertas) == 1
+
+
+def test_be_my_eyes_traz_a_descricao_para_a_mensagem(
+        j, monkeypatch, tmp_path):
+    x, _ = _ia_pronta(j, monkeypatch, tmp_path, tipo=m.FOTO,
+                      nome="foto.jpg")
+    monkeypatch.setattr(jm.be_my_eyes, "preparar",
+                        lambda origem, pasta: "c.jpg")
+    monkeypatch.setattr(jm.be_my_eyes, "abrir", lambda c: True)
+    monkeypatch.setattr(jm.be_my_eyes, "apagar_depois", lambda c: None)
+    pedidos = []
+    monkeypatch.setattr(jm.be_my_eyes, "iniciar_leitura",
+                        lambda **kw: pedidos.append(kw) or "proc")
+    monkeypatch.setattr(jm.be_my_eyes, "ler_resposta",
+                        lambda proc: "Uma casa vermelha.")
+    monkeypatch.setattr(jm.wx, "CallAfter", lambda f, *a: f(*a))
+    j.cfg.set("be_my_eyes_capturar", True)
+    j.cfg.set("be_my_eyes_fechar", True)
+    ditas = []
+    j.fala.falar = lambda t, interromper=False: ditas.append(t)
+    j._bme_descrever(x)
+    for t in jm.threading.enumerate():
+        if t.name == "bme-leitura":
+            t.join(5)
+    assert pedidos == [{"fechar": True}]
+    ia = m.extras_de(x)["ia"]
+    assert ia["texto"] == "Uma casa vermelha."
+    assert ia["provedor"] == "Be My Eyes"
+    # o Be My Eyes ja falou o texto: o TeleZapp nao repete
+    assert not any("casa vermelha" in t for t in ditas)
+    assert "Descrição na mensagem." in ditas
+
+
+def test_be_my_eyes_sem_captura_so_abre_a_imagem(j, monkeypatch, tmp_path):
+    x, _ = _ia_pronta(j, monkeypatch, tmp_path, tipo=m.FOTO,
+                      nome="foto.jpg")
+    monkeypatch.setattr(jm.be_my_eyes, "preparar",
+                        lambda origem, pasta: "c.jpg")
+    monkeypatch.setattr(jm.be_my_eyes, "abrir", lambda c: True)
+    monkeypatch.setattr(jm.be_my_eyes, "apagar_depois", lambda c: None)
+    chamadas = []
+    monkeypatch.setattr(jm.be_my_eyes, "iniciar_leitura",
+                        lambda **kw: chamadas.append(kw))
+    j.cfg.set("be_my_eyes_capturar", False)
+    j._bme_descrever(x)
+    assert chamadas == []
+    assert not m.extras_de(x)["ia"].get("texto")

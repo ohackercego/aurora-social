@@ -530,7 +530,7 @@ Mídias maiores que o limite de confirmação perguntam antes de baixar.
 "Ver quanto espaço as mídias ocupam" fala o total.
 
 # Dispositivos de som
-Em Mídias, "Dispositivos de som (saída e microfone)" abre uma janela com três listas. Cada uma começa por "Padrão do Windows", que segue o que o Windows estiver usando.
+Em Mídias, "Dispositivos de som (saída e microfone)" abre uma janela com três listas. O mesmo botão fica em Configurações, na categoria Mídias. Cada uma começa por "Padrão do Windows", que segue o que o Windows estiver usando.
 
 Saída de som: alto-falantes ou fone.
 Microfone.

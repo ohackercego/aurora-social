@@ -42,10 +42,13 @@ OPCOES_DOS_BOTS_DE_IA = {
 
 class DialogoConfiguracoes(wx.Dialog):
     def __init__(self, pai, cfg, aplicador, categoria_inicial=None,
-                 fala=None, privacidade=None, ia=None, atalhos=None):
-        """aplicador(chave, valor) executa uma mudanca (efeitos incluidos)."""
+                 fala=None, privacidade=None, ia=None, atalhos=None,
+                 dispositivos=None):
+        """aplicador(chave, valor) executa uma mudanca (efeitos incluidos).
+        dispositivos(dona) abre a janela de dispositivos de som."""
         super().__init__(pai, title="Configurações do TeleZapp",
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+        self.dispositivos = dispositivos
         self.modelo = ModeloConfiguracoes(cfg)
         self.modelo.registro = atalhos   # funcoes que aceitam atalho
         self.lista_atalhos = None        # lista de funcoes, se aberta
@@ -189,6 +192,9 @@ class DialogoConfiguracoes(wx.Dialog):
             self._criar_botao_filtros()
         if categoria == "Mensagens" and not self.modelo.busca.strip():
             self._criar_botao_lista_mensagens()
+        if categoria == "Mídias" and not self.modelo.busca.strip() \
+                and self.dispositivos is not None:
+            self._criar_botao_dispositivos()
         if categoria == "Privacidade" and self.privacidade is not None \
                 and not self.modelo.busca.strip():
             self._criar_privacidade_conta()
@@ -796,6 +802,20 @@ class DialogoConfiguracoes(wx.Dialog):
             dlg.ShowModal()
         finally:
             dlg.Destroy()
+
+    def _criar_botao_dispositivos(self):
+        """Botao que abre a escolha da saida de som e do microfone."""
+        b = wx.Button(self.painel,
+                      label="Dispositivos de som (saída e microfone)...")
+        b.Bind(wx.EVT_BUTTON, lambda e: self._abrir_dispositivos())
+        self.lay_painel.Add(b, 0, wx.ALL, 8)
+        self.controles["dispositivos_som"] = b
+
+    def _abrir_dispositivos(self):
+        self.dispositivos(self)
+        b = self.controles.get("dispositivos_som")
+        if b:
+            b.SetFocus()
 
     def _criar_botao_lista_mensagens(self):
         """Botao que abre o que a lista de mensagens mostra e a ordem."""

@@ -1663,6 +1663,19 @@ def _opcoes_de_ia():
               "Inteligência artificial", True, "Nas conversas em que você "
               "ligou a transcrição e descrição automáticas, descreve as "
               "fotos e figurinhas que chegam. A mídia é baixada sozinha."),
+        Opcao("be_my_eyes_capturar", "Trazer a descrição do Be My Eyes para a "
+              "mensagem", "Inteligência artificial", True, "Ao usar Descrever "
+              "com o Be My Eyes, o TeleZapp lê a resposta na janela do "
+              "aplicativo e a grava na linha da mensagem, como uma descrição. "
+              "Desmarcada, a imagem só é aberta no Be My Eyes e a resposta "
+              "fica lá. Depende da janela do aplicativo: se uma atualização "
+              "dele mudar o jeito de mostrar a resposta, ela pode deixar de "
+              "ser lida, e a descrição continua na janela dele."),
+        Opcao("be_my_eyes_fechar", "Fechar a janela do Be My Eyes depois de "
+              "trazer a descrição", "Inteligência artificial", False,
+              "Depois de ler a descrição, fecha a janela do Be My Eyes. "
+              "Desmarcada, ela fica aberta para você conversar com ele sobre "
+              "a imagem."),
         Opcao("ia_bot_traducao_nome", "Bot do Telegram para traduzir",
               "Inteligência artificial", "@traduciendobot", "O @nome do bot "
               "do Telegram que traduz. Marcado na lista de provedores de "
