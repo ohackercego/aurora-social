@@ -116,3 +116,13 @@ def test_botao_de_redefinir_so_vale_se_confirmar(tmp_path, monkeypatch):
     assert modelo.pendentes["enter_envia"] == config.PADROES["enter_envia"]
     assert mostradas == ["Avançado"]
     assert "Padrões de fábrica" in falado[0]
+
+
+def test_botao_de_dispositivos_abre_a_janela_por_cima_das_configuracoes():
+    d = object.__new__(DialogoConfiguracoes)
+    botao = wx_falso.Button()
+    d.controles = {"dispositivos_som": botao}
+    donas = []
+    d.dispositivos = donas.append
+    d._abrir_dispositivos()
+    assert donas == [d]          # a janela nasce da de Configuracoes

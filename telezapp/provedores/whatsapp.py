@@ -8472,6 +8472,7 @@ class ProvedorWhatsApp(Provedor):
             self._voz.destino_video = self._destino_video
             self._voz.oferta_velha = self._oferta_velha
             self._voz.atendida_aqui = self._chamada_atendida_aqui
+            self._voz.encerrada_aqui = self._chamada_encerrada_aqui
             self._ligar_chamadas_em_grupo()
             self._voz.iniciar()
             log.info("chamadas de voz do WhatsApp ligadas (video: %s)",
@@ -8906,33 +8907,52 @@ class ProvedorWhatsApp(Provedor):
             if meta.callID in self._chamadas_ocultas:
                 self._chamadas_ocultas.discard(meta.callID)
                 return
-            dados = self._chamadas.pop(meta.callID, None)
-            if dados is None:
-                return
-            motivo = (e.reason or "").lower()
-            fim = float(meta.timestamp or time.time())
-            if dados["atendida"]:
-                fase = "atendida"
-                segundos = max(0, int(fim - dados["atendida"]))
-            elif "reject" in motivo or "declin" in motivo:
-                fase, segundos = "recusada", 0
-            else:
-                fase, segundos = "perdida", 0
-            if fase == "atendida" and dados.get("aqui"):
-                fase = "atendida_aqui"
-            texto = ch.texto_na_conversa(dados["video"], fase, segundos)
-
-            def aplicar(x):
-                x.texto = texto
-            self._alterar(dados["cid"], "chamada-" + meta.callID, aplicar,
-                          "chamada")
-            if dados["velha"]:
-                return                 # so a linha na conversa, sem aviso
-            self.barramento.publicar(ev.ChamadaWhatsApp(
-                self.conta.id, dados["cid"], dados["nome"], dados["video"],
-                fase, meta.callID, segundos))
+            self._fechar_registro_da_chamada(
+                meta.callID, e.reason or "", float(meta.timestamp or
+                                                   time.time()))
         except Exception:
             log.exception("erro ao tratar o fim da chamada")
+
+    def _chamada_encerrada_aqui(self, chamada, motivo=""):
+        """O modulo de voz encerrou a chamada (desliguei ou recusei aqui): o
+        servidor nao manda o aviso de fim para quem desligou, entao a linha
+        da conversa ficava "recebida, tocando". Se o aviso do servidor ja
+        fechou a linha, nao faz nada."""
+        try:
+            if chamada in self._chamadas_ocultas:
+                self._chamadas_ocultas.discard(chamada)
+                return
+            self._fechar_registro_da_chamada(chamada, motivo, time.time())
+        except Exception:
+            log.exception("erro ao fechar a linha da chamada")
+
+    def _fechar_registro_da_chamada(self, chamada, motivo, fim):
+        """Troca a linha "tocando" da conversa pelo resultado da chamada e
+        avisa a interface. So a primeira chamada por id tem efeito."""
+        dados = self._chamadas.pop(chamada, None)
+        if dados is None:
+            return
+        motivo = (motivo or "").lower()
+        if dados["atendida"]:
+            fase = "atendida"
+            segundos = max(0, int(fim - dados["atendida"]))
+        elif any(t in motivo for t in ("reject", "declin", "recusad")):
+            fase, segundos = "recusada", 0
+        else:
+            fase, segundos = "perdida", 0
+        if fase == "atendida" and dados.get("aqui"):
+            fase = "atendida_aqui"
+        texto = ch.texto_na_conversa(dados["video"], fase, segundos)
+
+        def aplicar(x):
+            x.texto = texto
+        self._alterar(dados["cid"], "chamada-" + chamada, aplicar,
+                      "chamada")
+        if dados["velha"]:
+            return                     # so a linha na conversa, sem aviso
+        self.barramento.publicar(ev.ChamadaWhatsApp(
+            self.conta.id, dados["cid"], dados["nome"], dados["video"],
+            fase, chamada, segundos))
 
     def _anotar_reenvio(self, origem):
         """Pedido de reenvio do meu proprio numero: e um aparelho meu que nao
