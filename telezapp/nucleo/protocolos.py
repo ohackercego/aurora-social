@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""O TeleZapp como uma das opções para abrir links tg:// e whatsapp://.
+"""O Aurora Social como uma das opções para abrir links tg:// e whatsapp://.
 
 So em HKCU, sem administrador. Declara as "capacidades" do programa, que o
 fazem aparecer em Aplicativos padrao e na pergunta do Windows. O dono atual do
@@ -16,7 +16,7 @@ from telezapp.nucleo import instalacao
 
 ARGUMENTO = "--link"
 PROTOCOLOS = {"tg": "Telegram", "whatsapp": "WhatsApp"}
-CHAVE_APP = r"Software\TeleZapp"
+CHAVE_APP = r"Software\Aurora Social"
 CHAVE_CAPACIDADES = CHAVE_APP + r"\Capabilities"
 CHAVE_REGISTRADOS = r"Software\RegisteredApplications"
 CLASSES = r"Software\Classes"
@@ -59,7 +59,7 @@ def _existe(reg, protocolo):
 
 
 def _classe(protocolo):
-    return "TeleZapp.Url." + protocolo
+    return "Aurora Social.Url." + protocolo
 
 
 def _gravar_abertura(reg, chave, descricao, linha, icone):
@@ -69,7 +69,7 @@ def _gravar_abertura(reg, chave, descricao, linha, icone):
 
 
 def registrar(linha=None, base=CHAVE_APP, reg=None):
-    """Declara o TeleZapp como opção. False se o Windows recusou. `base` e so
+    """Declara o Aurora Social como opção. False se o Windows recusou. `base` e so
     para testes (as demais chaves ficam embaixo dela)."""
     reg = reg or _winreg()
     if reg is None:
@@ -120,7 +120,7 @@ def _apagar_arvore(reg, chave):
 
 
 def _e_nosso(reg, chave):
-    """A chave `tg` ou `whatsapp` deste usuario abre o TeleZapp?"""
+    """A chave `tg` ou `whatsapp` deste usuario abre o Aurora Social?"""
     try:
         with reg.OpenKey(reg.HKEY_CURRENT_USER,
                          chave + r"\shell\open\command") as k:

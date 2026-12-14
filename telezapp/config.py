@@ -3,7 +3,7 @@
 """Pasta de dados, configuracoes e registro (log).
 
 Tudo o que da acesso as contas (sessoes) e o banco local ficam em
-%APPDATA%\\TeleZapp, fora da pasta do programa e do repositorio. A variavel
+%APPDATA%\\Aurora Social, fora da pasta do programa e do repositorio. A variavel
 de ambiente TELEZAPP_DADOS troca essa pasta (usada nos testes).
 
 O registro nunca grava o texto das mensagens, numeros de telefone completos,
@@ -178,7 +178,7 @@ def definir_cfg(cfg):
 
 
 def cfg_ativa():
-    """A configuracao ativa (None antes de o TeleZapp abrir)."""
+    """A configuracao ativa (None antes de o Aurora Social abrir)."""
     return _cfg_de_contas
 
 
@@ -317,7 +317,7 @@ class Opcao:
     grupo: str = ""          # botao da categoria que abre estas opcoes juntas
     texto: bool = False      # texto digitado
     pasta: bool = False      # o texto e uma pasta: ganha o botao de escolher
-    # so vale quando o TeleZapp abre de novo: ao dar OK nas configuracoes
+    # so vale quando o Aurora Social abre de novo: ao dar OK nas configuracoes
     # com uma destas mudada, ele oferece reiniciar
     reabrir: bool = False
     # so aparece nas configuracoes quando ha uma conta deste servico
@@ -338,9 +338,9 @@ OPCAO_MODO_EXIBICAO = Opcao(
           "com cada mensagem numa linha. Visual: para quem lê na tela, com "
           "as mensagens longas quebradas em várias linhas e as suas "
           "destacadas. Os atalhos e os menus são os mesmos nos dois. "
-          "Automático: ao abrir, o TeleZapp usa o modo para leitor de tela "
+          "Automático: ao abrir, o Aurora Social usa o modo para leitor de tela "
           "se houver um leitor de tela ligado, e o visual se não houver. "
-          "Vale na próxima vez que o TeleZapp abrir.",
+          "Vale na próxima vez que o Aurora Social abrir.",
           escolhas=(("automatico", "Automático, conforme haja leitor de "
                      "tela ligado"),
                     ("leitor", "Para leitor de tela"),
@@ -358,7 +358,7 @@ OPCOES = (
     Opcao("rotulo_encaminhada",
           "Incluir o rótulo de encaminhada nas mensagens que eu encaminhar",
           "Mensagens", True,
-          "Marcada, a mensagem encaminhada pelo TeleZapp chega com o aviso "
+          "Marcada, a mensagem encaminhada pelo Aurora Social chega com o aviso "
           "\"Encaminhada\", como se fosse encaminhada pelo aplicativo do "
           "serviço. No WhatsApp o aviso vai junto com a mensagem. No "
           "Telegram, para uma conversa da mesma conta, a mensagem é "
@@ -402,13 +402,13 @@ OPCOES = (
     Opcao("online_lista", "Mostrar o tipo de conversa Contatos online",
           "Interface", False,
           "Mostra \"Contatos online\" na caixa e no menu de tipos de "
-          "conversa. Desmarcada, o tipo não aparece e o TeleZapp não faz a "
+          "conversa. Desmarcada, o tipo não aparece e o Aurora Social não faz a "
           "verificação de quem está conectado. As opções abaixo só valem com "
           "o tipo à mostra; o aviso de \"ficou online\" é independente.",
           servico="whatsapp,telegram", grupo="Contatos online"),
     Opcao("online_origem", "Contatos online: quem verificar",
           "Interface", "conversas",
-          "No tipo de conversa Contatos online, escolhe de quem o TeleZapp "
+          "No tipo de conversa Contatos online, escolhe de quem o Aurora Social "
           "pergunta ao WhatsApp e ao Telegram se está conectado. \"Pessoas "
           "com quem tenho "
           "conversa iniciada\" olha as suas conversas individuais; \"Só os "
@@ -439,7 +439,7 @@ OPCOES = (
           "está conversando. \"De todas as pessoas verificadas\" acompanha as "
           "40 pessoas mais recentes (e as fixadas) com o programa aberto: "
           "para isso, no WhatsApp, a sua conta aparece online enquanto a "
-          "janela do TeleZapp está em uso, e 20 segundos depois de você sair "
+          "janela do Aurora Social está em uso, e 20 segundos depois de você sair "
           "dela volta ao normal, para o celular tocar. Só chega se você "
           "também aparecer online, e não vale para quem esconde a conexão.",
           escolhas=online.AVISOS, servico="whatsapp,telegram",
@@ -454,12 +454,12 @@ OPCOES = (
           servico="whatsapp,telegram", grupo="Contatos online"),
     Opcao("avisar_chamadas_whatsapp", "Avisar chamadas recebidas",
           "Mídias", True,
-          "Quando alguém liga pelo WhatsApp ou pelo Telegram, o TeleZapp "
+          "Quando alguém liga pelo WhatsApp ou pelo Telegram, o Aurora Social "
           "avisa: no WhatsApp, quando ele não consegue atender (sem o "
           "componente de chamadas), abre uma janela dizendo quem está "
           "chamando e se é por voz ou por vídeo, com os botões OK e "
           "Conversar (atenda em outro dispositivo); no Telegram, toca e abre "
-          "a janela da chamada para você atender. Desmarcada, o TeleZapp "
+          "a janela da chamada para você atender. Desmarcada, o Aurora Social "
           "ignora as chamadas recebidas por completo: sem janela, som nem "
           "fala. No WhatsApp também some a linha da chamada na conversa e "
           "ela não conta como mensagem não lida, como se não tivesse "
@@ -472,10 +472,10 @@ OPCOES = (
           "Com uma só conta do WhatsApp escolhida na caixa de contas, mostra "
           "a caixa Lista para ver só as conversas de uma das suas listas, e "
           "o botão Listas, nos detalhes da conversa, para pôr ou tirar a "
-          "conversa de uma lista. Na primeira vez, o TeleZapp baixa as "
+          "conversa de uma lista. Na primeira vez, o Aurora Social baixa as "
           "listas do celular (o que pode repetir avisos antigos de "
           "conversas arquivadas ou fixadas). Desmarcada, a caixa e o botão "
-          "somem e o TeleZapp não baixa nada.", servico="whatsapp"),
+          "somem e o Aurora Social não baixa nada.", servico="whatsapp"),
     Opcao("chat_de_voz_telegram",
           "Chat de voz de grupo e lives de canal do Telegram",
           CATEGORIA_EXPERIMENTAL, False,
@@ -487,32 +487,32 @@ OPCOES = (
           "pequenos). Nas lives de canal você só ouve. Entrar nunca cria um "
           "chat de voz. Ainda não sabemos se funciona bem em todos os "
           "computadores e contas; se o desempenho não for satisfatório, o "
-          "recurso pode sair do TeleZapp nas próximas versões. Desmarcada, "
+          "recurso pode sair do Aurora Social nas próximas versões. Desmarcada, "
           "os botões e o item do menu somem.", servico="telegram"),
     Opcao("chat_de_voz_avisar_inicio",
           "Avisar chats de voz e lives que começam nas suas conversas",
           CATEGORIA_EXPERIMENTAL, False,
           "Experimental. Quando um chat de voz ou uma live começa num grupo "
-          "ou canal do Telegram, o TeleZapp fala o aviso, e a linha da "
+          "ou canal do Telegram, o Aurora Social fala o aviso, e a linha da "
           "conversa na lista passa a dizer \"chat de voz em andamento\" ou "
-          "\"live em andamento\" enquanto durar. Ao abrir o TeleZapp, a "
+          "\"live em andamento\" enquanto durar. Ao abrir o Aurora Social, a "
           "marca vale para o que já estava em andamento. Não precisa da "
           "caixa do chat de voz marcada, mas sem ela você não consegue "
           "entrar por aqui. Se o desempenho não for satisfatório, o recurso "
-          "pode sair do TeleZapp nas próximas versões.",
+          "pode sair do Aurora Social nas próximas versões.",
           servico="telegram"),
     Opcao("chamada_em_espera",
           "Aviso de segunda chamada (chamada em espera)",
           CATEGORIA_EXPERIMENTAL, False,
           "Experimental. Quando uma chamada chega com outra em andamento, "
-          "no WhatsApp ou no Telegram, o TeleZapp avisa em vez de recusar "
+          "no WhatsApp ou no Telegram, o Aurora Social avisa em vez de recusar "
           "sozinho: você escolhe entre Recusar, que mantém a chamada atual, "
           "e Encerrar e aceitar, que desliga a atual e atende a nova. Não há "
           "colocar a primeira em espera: ao trocar, ela termina. Com a "
           "chamada em espera tocando, o atalho de atender faz Encerrar e "
           "aceitar e o de recusar recusa só a nova. Desmarcada, a segunda "
           "chamada é recusada em silêncio, como antes. Se o desempenho não "
-          "for satisfatório, o recurso pode sair do TeleZapp nas próximas "
+          "for satisfatório, o recurso pode sair do Aurora Social nas próximas "
           "versões."),
     Opcao("chamada_grupo_whatsapp",
           "Chamadas em grupo do WhatsApp",
@@ -524,7 +524,7 @@ OPCOES = (
           "nome do grupo, e a janela da chamada mostra quem está nela. "
           "Só voz, sem vídeo. Desmarcada, uma chamada em grupo que chega "
           "toca como antes, sem ser reconhecida como de grupo. Se o "
-          "desempenho não for satisfatório, o recurso pode sair do TeleZapp "
+          "desempenho não for satisfatório, o recurso pode sair do Aurora Social "
           "nas próximas versões.", servico="whatsapp"),
     Opcao("chamada_grupo_video_whatsapp",
           "Vídeo nas chamadas em grupo do WhatsApp",
@@ -537,17 +537,17 @@ OPCOES = (
           "em grupo e de entrar em chamadas que já começaram marcadas. As "
           "chamadas por link já levam vídeo sem esta caixa. Se o "
           "desempenho não for satisfatório, o recurso pode sair do "
-          "TeleZapp nas próximas versões.", servico="whatsapp"),
+          "Aurora Social nas próximas versões.", servico="whatsapp"),
     Opcao("chamada_em_andamento_whatsapp",
           "Entrar em chamadas em grupo do WhatsApp que já começaram",
           CATEGORIA_EXPERIMENTAL, False,
           "Experimental. Quando chega o convite de uma chamada em grupo, mesmo "
-          "sem você atender, o TeleZapp guarda: enquanto a chamada durar, o "
+          "sem você atender, o Aurora Social guarda: enquanto a chamada durar, o "
           "botão da conversa do grupo vira Entrar na chamada em "
           "andamento. Só vale para chamadas cujo convite chegou com o "
-          "TeleZapp aberto. Precisa da caixa das chamadas em grupo marcada. "
+          "Aurora Social aberto. Precisa da caixa das chamadas em grupo marcada. "
           "Se o desempenho não for satisfatório, o recurso pode sair do "
-          "TeleZapp nas próximas versões.", servico="whatsapp"),
+          "Aurora Social nas próximas versões.", servico="whatsapp"),
     Opcao("chamada_adicionar_whatsapp",
           "Adicionar participantes a uma chamada do WhatsApp",
           CATEGORIA_EXPERIMENTAL, False,
@@ -557,7 +557,7 @@ OPCOES = (
           "entraram; quem já foi chamado e não entrou é chamado de novo. "
           "Numa chamada individual, oferece os seus contatos salvos, e a "
           "chamada passa a ter várias pessoas, como no WhatsApp. Se o "
-          "desempenho não for satisfatório, o recurso pode sair do TeleZapp "
+          "desempenho não for satisfatório, o recurso pode sair do Aurora Social "
           "nas próximas versões.", servico="whatsapp"),
     Opcao("enquetes_avancadas_whatsapp",
           "Enquetes avançadas do WhatsApp",
@@ -577,7 +577,7 @@ OPCOES = (
           "Experimental. Entre em uma chamada a partir de um link "
           "call.whatsapp.com: ao abrir o link de uma mensagem (Enter na "
           "mensagem, Abrir link) ou pelo item Entrar em chamada por link, "
-          "no menu Chamadas, o TeleZapp entra na chamada. Se o anfitrião "
+          "no menu Chamadas, o Aurora Social entra na chamada. Se o anfitrião "
           "exigir aprovação, você fica na sala de espera até ele deixar "
           "entrar. O item Criar link de chamada, no mesmo menu, cria um "
           "link de voz ou de vídeo para você mandar a outras pessoas. Nos "
@@ -587,20 +587,20 @@ OPCOES = (
           "Se você administra o link, o menu Chamadas tem a Sala de espera "
           "(deixar entrar ou recusar, com aviso falado de quem pede para "
           "entrar) e a opção de exigir aprovação; qualquer pessoa pode "
-          "reagir e levantar a mão, e o TeleZapp avisa quando outros fazem "
+          "reagir e levantar a mão, e o Aurora Social avisa quando outros fazem "
           "isso ou compartilham a tela. "
           "Desmarcada, o link abre no navegador, como antes. Se o "
           "desempenho não for satisfatório, o recurso pode sair do "
-          "TeleZapp nas próximas versões.", servico="whatsapp"),
+          "Aurora Social nas próximas versões.", servico="whatsapp"),
     Opcao("chat_de_voz_iniciar",
           "Poder iniciar um chat de voz em grupos e canais do Telegram",
           CATEGORIA_EXPERIMENTAL, False,
           "Experimental. Liga o item Iniciar um chat de voz nesta conversa, "
           "no menu Chamadas, para criar um chat de voz onde ainda não há "
           "nenhum. Isso avisa os membros do grupo ou canal, por isso o "
-          "TeleZapp sempre pergunta antes; só administradores podem. Precisa "
+          "Aurora Social sempre pergunta antes; só administradores podem. Precisa "
           "da caixa do chat de voz marcada. Se o desempenho não for "
-          "satisfatório, o recurso pode sair do TeleZapp nas próximas "
+          "satisfatório, o recurso pode sair do Aurora Social nas próximas "
           "versões.", servico="telegram"),
     Opcao("chat_de_voz_video",
           "Mostrar o vídeo e a tela compartilhada dos chats de voz e lives",
@@ -611,7 +611,7 @@ OPCOES = (
           "internet, e vale na próxima vez que você entrar. O som funciona "
           "igual com ou sem esta caixa. Precisa da caixa do chat de voz "
           "marcada. Se o desempenho não for satisfatório, o recurso pode "
-          "sair do TeleZapp nas próximas versões.", servico="telegram"),
+          "sair do Aurora Social nas próximas versões.", servico="telegram"),
     Opcao("como_me_chamar", "Como me chamar nas mensagens", "Mensagens", "",
           "O nome que aparece no lugar de Você quando o autor é você: nas "
           "mensagens, na lista de conversas, nas reações, nos votos, na busca "
@@ -621,20 +621,20 @@ OPCOES = (
     Opcao("falar_novas", "Falar mensagens novas na conversa aberta",
           "Interface", False,
           "O leitor de tela fala o autor e o conteúdo de cada mensagem nova "
-          "da conversa que está aberta, com o TeleZapp em uso. Não depende "
+          "da conversa que está aberta, com o Aurora Social em uso. Não depende "
           "dos sons.",
           grupo="Conteúdo falado"),
     Opcao("falar_novas_outras_conversas",
           "Falar mensagens novas de outras conversas", "Interface", False,
-          "Com o TeleZapp em uso, fala o nome da conversa, o autor e o "
+          "Com o Aurora Social em uso, fala o nome da conversa, o autor e o "
           "conteúdo das mensagens que chegam em outra conversa que não é a "
           "aberta (ou quando nenhuma está aberta). Não depende dos "
           "sons.",
           grupo="Conteúdo falado"),
     Opcao("falar_novas_fora_do_telezapp",
-          "Falar mensagens novas fora do TeleZapp", "Interface", False,
+          "Falar mensagens novas fora do Aurora Social", "Interface", False,
           "Fala as mensagens novas também quando você está em outro "
-          "programa ou com a janela do TeleZapp minimizada, de qualquer "
+          "programa ou com a janela do Aurora Social minimizada, de qualquer "
           "conversa. Não depende dos sons.",
           grupo="Conteúdo falado"),
     Opcao("falar_voz_preparando",
@@ -680,14 +680,14 @@ OPCOES = (
           "Privacidade", True,
           "Depois de digitar o código, as trancadas ficam à mostra. Marcada, "
           "elas voltam a ficar escondidas assim que você troca para outro "
-          "programa (ou o TeleZapp deixa de estar na frente). Minimizar a "
+          "programa (ou o Aurora Social deixa de estar na frente). Minimizar a "
           "janela e apertar Esc na lista de conversas também as escondem.",
           grupo="Conversas trancadas"),
     Opcao("trancadas_esconder_minutos",
           "Esconder as conversas trancadas depois de quantos minutos sem "
           "usar o teclado (0 para nunca)", "Privacidade", 5,
           "Com as trancadas à mostra, se você não apertar nenhuma tecla do "
-          "TeleZapp por este tempo, elas voltam a ficar escondidas e é "
+          "Aurora Social por este tempo, elas voltam a ficar escondidas e é "
           "preciso digitar o código de novo. 0 desliga.",
           numero=(0, 1440), grupo="Conversas trancadas"),
     Opcao("online_trancadas",
@@ -695,7 +695,7 @@ OPCOES = (
           "Privacidade", False,
           "No tipo Contatos online, inclui as pessoas cujas conversas você "
           "trancou, mesmo com as trancadas escondidas. Para abrir a "
-          "conversa ou usar o menu dela, o TeleZapp pede o código secreto. "
+          "conversa ou usar o menu dela, o Aurora Social pede o código secreto. "
           "Desmarcada, essas pessoas só aparecem em Contatos online depois "
           "que você digita o código. Só vale com o tipo Contatos online à "
           "mostra (Interface).",
@@ -704,28 +704,28 @@ OPCOES = (
           "Apagar daqui as mensagens temporárias quando o prazo acabar",
           "Privacidade", True,
           "Nas conversas com mensagens temporárias (WhatsApp e Telegram), "
-          "cada celular apaga a mensagem no prazo. Marcada, o TeleZapp "
+          "cada celular apaga a mensagem no prazo. Marcada, o Aurora Social "
           "também apaga daqui, com a mídia baixada, quando o prazo acaba "
           "(e confere ao abrir, para o que venceu com ele fechado). "
           "Desmarcada, as mensagens ficam guardadas aqui, marcadas como "
-          "vencidas. O que o TeleZapp apaga não volta numa nova sincronia."),
-    Opcao("seguranca_ao_entrar", "Pedir autenticação ao abrir o TeleZapp",
+          "vencidas. O que o Aurora Social apaga não volta numa nova sincronia."),
+    Opcao("seguranca_ao_entrar", "Pedir autenticação ao abrir o Aurora Social",
           "Privacidade", False,
-          "Protege o TeleZapp contra o uso por outra pessoa. Ao marcar e dar "
-          "OK, você cria um PIN do TeleZapp. Depois, ao abrir, neste "
+          "Protege o Aurora Social contra o uso por outra pessoa. Ao marcar e dar "
+          "OK, você cria um PIN do Aurora Social. Depois, ao abrir, neste "
           "computador vale o Windows Hello (digital, rosto ou o PIN do "
-          "Windows), se ele estiver configurado; senão, o PIN do TeleZapp. "
-          "Se a pasta do TeleZapp for copiada ou levada para outro "
-          "computador, lá vale só o PIN do TeleZapp. Para desmarcar, o "
-          "TeleZapp pede a autenticação. Guarde o PIN: sem ele não dá para "
+          "Windows), se ele estiver configurado; senão, o PIN do Aurora Social. "
+          "Se a pasta do Aurora Social for copiada ou levada para outro "
+          "computador, lá vale só o PIN do Aurora Social. Para desmarcar, o "
+          "Aurora Social pede a autenticação. Guarde o PIN: sem ele não dá para "
           "abrir. A proteção vale para o uso do programa; os arquivos da "
           "pasta de dados não são cifrados."),
     Opcao("seguranca_usar_hello",
           "Usar o Windows Hello para entrar, quando disponível",
           "Privacidade", True,
           "Com a autenticação ao abrir ligada, usa o Windows Hello deste "
-          "computador em vez de pedir o PIN do TeleZapp. Desmarcada, pede "
-          "sempre o PIN do TeleZapp."),
+          "computador em vez de pedir o PIN do Aurora Social. Desmarcada, pede "
+          "sempre o PIN do Aurora Social."),
     Opcao("limpar_manter_favoritas",
           "Manter as mensagens favoritas ao limpar a conversa",
           "Privacidade", True,
@@ -738,9 +738,9 @@ OPCOES = (
     Opcao("manter_apagadas",
           "Manter as mensagens que quem enviou apagar para todos",
           "Privacidade", False,
-          "Quando alguém apaga uma mensagem para todos depois de o TeleZapp "
+          "Quando alguém apaga uma mensagem para todos depois de o Aurora Social "
           "tê-la recebido, o WhatsApp e o Telegram tiram o conteúdo do "
-          "celular. Marcada, o TeleZapp guarda o que já tinha (texto, "
+          "celular. Marcada, o Aurora Social guarda o que já tinha (texto, "
           "áudio e outras mídias baixadas) e só acrescenta \"apagada pelo "
           "autor\" na linha da mensagem. Desmarcada, ela vira Mensagem "
           "apagada e a mídia baixada é descartada. Só vale para o que "
@@ -754,7 +754,7 @@ OPCOES = (
           "neste computador, com as mídias já baixadas. Uma mensagem sua "
           "apagada para todos fica marcada como apagada pelo autor. "
           "Desmarcada, o que você apaga lá também é apagado aqui. O que "
-          "você apaga pelo próprio TeleZapp continua sendo apagado neste "
+          "você apaga pelo próprio Aurora Social continua sendo apagado neste "
           "computador. Só vale para o que for apagado depois de marcar; o "
           "que já saiu não volta."),
     Opcao("apagar_dos_silenciados",
@@ -765,34 +765,34 @@ OPCOES = (
           "chegarem depois, sem avisar. No WhatsApp elas saem também do "
           "celular, como \"apagar para mim\": só a sua conta é afetada e os "
           "outros membros do grupo não ficam sabendo. No Telegram saem só "
-          "do TeleZapp, porque lá apagar em grupo grande é para todos. Ao "
-          "silenciar, o TeleZapp pede confirmação, e as mensagens apagadas "
+          "do Aurora Social, porque lá apagar em grupo grande é para todos. Ao "
+          "silenciar, o Aurora Social pede confirmação, e as mensagens apagadas "
           "não voltam, mesmo que você deixe de silenciar a pessoa. "
           "Desmarcada, silenciar só esconde as mensagens deste computador."),
     Opcao("verificar_atualizacoes",
-          "Avisar quando houver versão nova do TeleZapp", "Atualizações",
+          "Avisar quando houver versão nova do Aurora Social", "Atualizações",
           True,
           "Ao abrir, consulta as versões publicadas no GitHub. Sem versão "
           "nova, não diz nada. Havendo, abre a janela com as novidades e você "
-          "escolhe se instala. Se responder Não, o TeleZapp pergunta se você "
+          "escolhe se instala. Se responder Não, o Aurora Social pergunta se você "
           "quer \"Não me avise mais sobre essa versão\" (só volta a avisar "
           "quando sair outra) ou \"Talvez mais tarde\" (a janela volta na "
-          "próxima vez que abrir o TeleZapp). Só lê a lista de "
+          "próxima vez que abrir o Aurora Social). Só lê a lista de "
           "versões; não baixa nada sem você aceitar. O GitHub vê o endereço "
           "de internet do computador, como em qualquer site. Desmarcada, só "
           "consulta quando você pedir, em Ajuda, Verificar atualizações."),
     Opcao("atualizacoes_periodicas",
-          "Buscar atualizações periodicamente com o TeleZapp aberto",
+          "Buscar atualizações periodicamente com o Aurora Social aberto",
           "Atualizações", True,
           "Além de consultar ao abrir, volta a consultar de tempos em tempos "
-          "enquanto o TeleZapp estiver aberto, mesmo em segundo plano. As "
+          "enquanto o Aurora Social estiver aberto, mesmo em segundo plano. As "
           "regras são as mesmas: sem versão nova, não diz nada. Em segundo "
-          "plano, o TeleZapp só avisa em voz alta, e a janela com as novidades "
+          "plano, o Aurora Social só avisa em voz alta, e a janela com as novidades "
           "abre quando você o trouxer de volta. Durante uma chamada, ou com "
           "outra janela aberta, ele espera."),
     Opcao("atualizacoes_intervalo", "Intervalo da busca por atualizações",
           "Atualizações", 24,
-          "De quanto em quanto tempo consultar, enquanto o TeleZapp estiver "
+          "De quanto em quanto tempo consultar, enquanto o Aurora Social estiver "
           "aberto.",
           escolhas=((1, "1 hora"), (6, "6 horas"), (12, "12 horas"),
                     (24, "24 horas"))),
@@ -802,15 +802,15 @@ OPCOES = (
           "e os telefones dessas mensagens. Ao desligar, tudo é apagado."),
     Opcao("log_detalhado_whatsapp", "Registro técnico detalhado do WhatsApp",
           "Avançado", False,
-          "Grava no log cada pacote que o WhatsApp troca com o TeleZapp "
+          "Grava no log cada pacote que o WhatsApp troca com o Aurora Social "
           "(sem o texto das mensagens, que vai criptografado). Serve para "
           "investigar erros de envio; deixa o log grande. Vale na próxima "
-          "abertura do TeleZapp."),
+          "abertura do Aurora Social."),
     Opcao("previa_links", "Prévia dos links nas mensagens", "Mensagens",
           "completa",
           "Quando quem enviou mandou junto a prévia de um link (título e "
           "descrição), ela é lida na linha da mensagem, antes do texto, "
-          "seja a mensagem só o link ou um texto com link. O TeleZapp não abre "
+          "seja a mensagem só o link ou um texto com link. O Aurora Social não abre "
           "o link para montar uma prévia. Nos detalhes da mensagem (Alt "
           "Enter) a prévia aparece sempre.",
           (("completa", "Título e descrição"), ("titulo", "Só o título"),
@@ -818,7 +818,7 @@ OPCOES = (
           grupo="Prévia de links"),
     Opcao("previa_receber", "Buscar a prévia dos links recebidos",
           "Mensagens", False,
-          "Quando chega uma mensagem com um link sem prévia, o TeleZapp abre "
+          "Quando chega uma mensagem com um link sem prévia, o Aurora Social abre "
           "a página para ler o título e a descrição. O site fica sabendo do "
           "IP deste computador e de que o link foi aberto. Só vale para "
           "mensagens que chegam com o programa aberto; endereços da rede "
@@ -826,7 +826,7 @@ OPCOES = (
           grupo="Prévia de links"),
     Opcao("previa_enviar", "Gerar a prévia dos links que eu envio",
           "Mensagens", False,
-          "No WhatsApp, o TeleZapp abre o primeiro link da mensagem que você "
+          "No WhatsApp, o Aurora Social abre o primeiro link da mensagem que você "
           "envia e manda junto o título e a descrição, para quem recebe ver a "
           "prévia (o envio espera até 5 segundos). No Telegram, desmarcada, "
           "a mensagem sai sem a prévia de link. O site fica sabendo do IP "
@@ -868,9 +868,9 @@ OPCOES = (
           "e os atalhos continuam funcionando. Os atalhos podem ser "
           "mudados em Configurações, Atalhos."),
     Opcao("trazer_contatos_ao_abrir",
-          "Obter os contatos das contas ao abrir o TeleZapp", "Interface",
+          "Obter os contatos das contas ao abrir o Aurora Social", "Interface",
           True,
-          "Ao conectar cada conta, copia para a agenda do TeleZapp os "
+          "Ao conectar cada conta, copia para a agenda do Aurora Social os "
           "contatos que ela já tem (os salvos no celular ou só no "
           "WhatsApp), para as conversas e os autores aparecerem com o nome "
           "e não com o número. Não troca o nome de quem você já nomeou "
@@ -879,9 +879,9 @@ OPCOES = (
     Opcao("varrer_ao_reconectar",
           "Buscar sozinho as mensagens que faltam ao reconectar", "Mensagens",
           True,
-          "Quando o TeleZapp reconecta depois de ficar fechado, o WhatsApp "
+          "Quando o Aurora Social reconecta depois de ficar fechado, o WhatsApp "
           "entrega só a parte final das mensagens que chegaram nesse tempo. "
-          "Com esta caixa marcada, o TeleZapp pede ao celular, uma conversa "
+          "Com esta caixa marcada, o Aurora Social pede ao celular, uma conversa "
           "de cada vez, as mensagens que ficaram faltando antes dessas e "
           "avisa quando encontra alguma. O celular precisa estar ligado e "
           "com internet. Desmarcada, só a busca que você pede em Buscar "
@@ -889,7 +889,7 @@ OPCOES = (
     Opcao("falar_fim_da_busca_sozinha",
           "Falar quando a busca sozinha de mensagens terminar", "Interface",
           True,
-          "Ao reconectar, o TeleZapp busca no celular as mensagens que "
+          "Ao reconectar, o Aurora Social busca no celular as mensagens que "
           "faltam, uma conversa de cada vez. Marcada, ele fala quando a "
           "busca acaba em todas as conversas, dizendo quantas mensagens "
           "encontrou ou que não faltava nenhuma. Desmarcada, o aviso "
@@ -899,7 +899,7 @@ OPCOES = (
           "Compartilhar informações de uso com o desenvolvedor", "Avançado",
           False,
           "Ajuda a saber quais recursos ficam lentos ou dão erro em outros "
-          "computadores. Marcada, o TeleZapp envia, no máximo uma vez por "
+          "computadores. Marcada, o Aurora Social envia, no máximo uma vez por "
           "dia, só números: versão do programa e do Windows, leitor de tela, "
           "quantas contas de cada serviço, faixa de quantidade de conversas, "
           "recursos experimentais ligados, tempo de abertura e do F5, e o "
@@ -930,55 +930,55 @@ OPCOES = (
     Opcao("segundo_plano", "Continuar em segundo plano ao fechar a janela",
           "Sistema", False,
           "Fechar a janela (o botão de fechar ou Alt F4) só a minimiza: o "
-          "TeleZapp segue conectado, dando os avisos de mensagens, o botão "
+          "Aurora Social segue conectado, dando os avisos de mensagens, o botão "
           "continua na barra de tarefas e um ícone fica na área de "
           "notificação do Windows. Para voltar, use a barra de tarefas, o "
-          "ícone ou o atalho de chamar o TeleZapp (Configurações, Atalhos, "
-          "\"Chamar o TeleZapp\"). Para encerrar de verdade, use Sair, em "
+          "ícone ou o atalho de chamar o Aurora Social (Configurações, Atalhos, "
+          "\"Chamar o Aurora Social\"). Para encerrar de verdade, use Sair, em "
           "Ferramentas (Control Q), o botão Sair ou o menu do ícone."),
     Opcao("abrir_links_no_telezapp",
-          "Oferecer o TeleZapp para abrir links do Telegram e do WhatsApp",
+          "Oferecer o Aurora Social para abrir links do Telegram e do WhatsApp",
           "Sistema", True,
-          "Faz o TeleZapp aparecer entre as opções do Windows para abrir links "
+          "Faz o Aurora Social aparecer entre as opções do Windows para abrir links "
           "tg:// e whatsapp://. Quem abre continua sendo o programa que você "
           "escolheu: troque em Configurações do Windows, Aplicativos padrão."),
     Opcao("avisar_pedidos_de_entrada",
           "Avisar pedidos de entrada nos meus grupos", "Mensagens", False,
           "Nos grupos do WhatsApp em que você é administrador e que exigem "
-          "aprovação, o TeleZapp olha se há pedidos de entrada esperando: "
+          "aprovação, o Aurora Social olha se há pedidos de entrada esperando: "
           "ao abrir e, depois, de tempos em tempos (veja o intervalo "
           "abaixo). Ao abrir, mostra uma janela de aviso com quantos pedidos "
           "esperam e em quais grupos; depois, só quando chegar pedido novo. "
           "A janela pergunta se você quer ver os pedidos agora; a lista "
-          "continua em Detalhes do grupo. Desmarcada, o TeleZapp não "
+          "continua em Detalhes do grupo. Desmarcada, o Aurora Social não "
           "consulta nada."),
     Opcao("pedidos_de_entrada_intervalo",
           "Intervalo da consulta de pedidos de entrada", "Mensagens", 15,
           "De quanto em quanto tempo consultar os pedidos, enquanto o "
-          "TeleZapp estiver aberto.",
+          "Aurora Social estiver aberto.",
           escolhas=((5, "5 minutos"), (15, "15 minutos"), (30, "30 minutos"),
                     (60, "1 hora"))),
     Opcao("avisar_disco_externo",
           "Avisar quando os dados estão em disco externo", "Sistema", True,
-          "Se a pasta de dados do TeleZapp está em um pendrive, disco "
+          "Se a pasta de dados do Aurora Social está em um pendrive, disco "
           "externo (USB) ou disco de rede, mostra ao abrir um aviso com os "
           "cuidados para não danificar o banco de conversas: fechar o "
-          "TeleZapp antes de ejetar o disco, não deixar o computador "
+          "Aurora Social antes de ejetar o disco, não deixar o computador "
           "suspender com o programa aberto e usar Backup e Restaurar para "
           "levar os dados para outro lugar. Desmarque para não ver mais "
           "esse aviso."),
-    Opcao("iniciar_com_windows", "Abrir o TeleZapp ao entrar no Windows",
+    Opcao("iniciar_com_windows", "Abrir o Aurora Social ao entrar no Windows",
           "Sistema", False,
-          "Abre o TeleZapp sozinho quando você entra na sua conta do "
+          "Abre o Aurora Social sozinho quando você entra na sua conta do "
           "Windows. Com \"Continuar em segundo plano\" ligado, ele abre "
           "minimizado na barra de tarefas, sem tirar o foco do que você "
           "está fazendo."),
-    Opcao("prioridade_abertura", "Dar prioridade ao TeleZapp ao abrir",
+    Opcao("prioridade_abertura", "Dar prioridade ao Aurora Social ao abrir",
           "Sistema", True,
-          "Ao abrir, o TeleZapp pede ao Windows prioridade acima do normal "
+          "Ao abrir, o Aurora Social pede ao Windows prioridade acima do normal "
           "(e sai do modo de economia de energia) por cerca de meio minuto, "
           "para não esperar atrás dos outros programas que abrem junto, "
-          "como ao ligar o computador. Se o TeleZapp demora a responder "
+          "como ao ligar o computador. Se o Aurora Social demora a responder "
           "quando é aberto depois de outros aplicativos, deixe marcada. "
           "Vale na próxima abertura.", reabrir=True),
     # As duas opcoes abaixo aparecem em Gerenciar contas (nao em
@@ -988,14 +988,14 @@ OPCOES = (
           "Sistema", False,
           "Cada conta tem uma pasta própria, com o banco de conversas, as "
           "sessões e as mídias dentro dela. Desmarcada, todas as contas "
-          "dividem os mesmos dados na pasta de dados do TeleZapp, como nas "
+          "dividem os mesmos dados na pasta de dados do Aurora Social, como nas "
           "versões antigas: um banco só. Ao marcar, na próxima abertura o "
-          "TeleZapp separa os dados de cada conta; ao desmarcar, ele os "
+          "Aurora Social separa os dados de cada conta; ao desmarcar, ele os "
           "junta de novo. Vale na próxima abertura.",
           reabrir=True),
     Opcao("contas_pasta", "Pasta dos dados das contas", "Sistema", "",
           "A pasta em que ficam as pastas das contas, uma subpasta para "
-          "cada conta. Vazia, usa a pasta padrão do TeleZapp. Só vale com "
+          "cada conta. Vazia, usa a pasta padrão do Aurora Social. Só vale com "
           "a separação por conta marcada. Na próxima abertura, o que "
           "estiver na pasta padrão vai para a escolhida (no mesmo disco "
           "é instantâneo; em outro disco é preciso ter espaço livre para "
@@ -1063,7 +1063,7 @@ OPCOES = (
           "a mensagem digitada\"."),
     Opcao("ocultar_telefone_sem_nome",
           "Ocultar o telefone de remetentes sem nome", "Mensagens", False,
-          "Quando o TeleZapp não acha o nome de quem enviou, a mensagem começa "
+          "Quando o Aurora Social não acha o nome de quem enviou, a mensagem começa "
           "direto pelo conteúdo, sem o número de telefone, na lista de "
           "mensagens, na fala e na lista de conversas. O telefone continua "
           "nos detalhes e nas conversas salvas.",),
@@ -1076,7 +1076,7 @@ OPCOES = (
           "programa."),
     Opcao("falar_descricoes", "Falar a descrição de cada opção",
           "Interface", True,
-          "Na janela de configurações, o TeleZapp fala a explicação de cada "
+          "Na janela de configurações, o Aurora Social fala a explicação de cada "
           "opção logo depois que você chega nela. Desmarcada, a explicação "
           "só é falada com F1.",
           grupo="Conteúdo falado"),
@@ -1087,7 +1087,7 @@ OPCOES = (
           texto=True, pasta=True),
     Opcao("salvar_direto", "Guardar direto na pasta, sem perguntar", "Mídias",
           False,
-          "Marcada, o arquivo vai direto para a pasta definida e o TeleZapp "
+          "Marcada, o arquivo vai direto para a pasta definida e o Aurora Social "
           "diz onde ficou; se já houver um com o mesmo nome, nada é "
           "sobrescrito e o novo ganha um número. Desmarcada, a janela de "
           "salvar abre em cada salvamento, começando nessa pasta. Só vale com "
@@ -1149,7 +1149,7 @@ OPCOES = (
           "Calar os avisos de mensagens enquanto grava voz",
           "Mídias", True,
           "Enquanto uma gravação de voz está em andamento (inclusive "
-          "pausada), o TeleZapp não toca os sons nem fala os avisos de "
+          "pausada), o Aurora Social não toca os sons nem fala os avisos de "
           "mensagens novas, reações, votos de enquete e mensagens editadas "
           "ou apagadas, para não entrarem na gravação. Os avisos que "
           "chegam nesse tempo não são repetidos depois; as mensagens "
@@ -1160,7 +1160,7 @@ OPCOES = (
           "Calar os avisos de mensagens durante uma chamada",
           "Mídias", False,
           "Enquanto você está numa chamada (conectando ou conversando), o "
-          "TeleZapp não toca os sons nem fala os avisos de mensagens novas, "
+          "Aurora Social não toca os sons nem fala os avisos de mensagens novas, "
           "reações, votos de enquete e mensagens editadas ou apagadas. Serve "
           "para a outra pessoa não ouvir os bips quando você compartilha o "
           "som do computador. Os avisos que chegam nesse tempo não são "
@@ -1182,7 +1182,7 @@ OPCOES = (
           "grande, demora mais de um segundo, abre uma janela com uma barra "
           "de progresso. O leitor de tela acompanha a "
           "barra (o NVDA toca bipes que sobem do grave ao agudo conforme ela "
-          "avança). O TeleZapp não fala nem escreve a "
+          "avança). O Aurora Social não fala nem escreve a "
           "porcentagem: quem decide se a barra fala, bipa, os dois ou fica "
           "quieta é a configuração de barras de progresso do próprio leitor de "
           "tela (no NVDA, Configurações, Apresentação de objetos). No "
@@ -1385,10 +1385,10 @@ OPCOES = (
           grupo="Sequência de áudio"),
     Opcao("chamada_janela_ao_tocar", "Abrir a janela da chamada quando "
           "alguém me ligar", "Mídias", True,
-          "Marcada, ao receber uma chamada o TeleZapp abre a janela da "
+          "Marcada, ao receber uma chamada o Aurora Social abre a janela da "
           "chamada e põe o foco no botão Atender: se você estiver digitando, "
           "a barra de espaço ou o Enter podem atender sem querer. Desmarcada, "
-          "a janela não abre e o foco não sai de onde está: o TeleZapp toca e "
+          "a janela não abre e o foco não sai de onde está: o Aurora Social toca e "
           "diz quem está ligando, e você atende ou recusa pelos atalhos "
           "Atender a chamada que está tocando e Recusar a chamada que está "
           "tocando, em Configurações, Atalhos, categoria Chamadas. A janela "
@@ -1398,7 +1398,7 @@ OPCOES = (
           grupo="Chamadas de voz e vídeo", servico="whatsapp,telegram"),
     Opcao("chamada_eco", "Cancelar o eco nas chamadas de voz", "Mídias", True,
           "Quando você ouve a chamada pelo alto-falante, o microfone capta "
-          "a voz da outra pessoa e ela se ouve de volta. Marcada, o TeleZapp "
+          "a voz da outra pessoa e ela se ouve de volta. Marcada, o Aurora Social "
           "tira esse eco do que envia, também quando ele volta atrasado "
           "por uma mesa de som com retorno. Use fone para o melhor "
           "resultado. Vale a partir da próxima chamada. Desmarque se a "
@@ -1422,14 +1422,14 @@ OPCOES = (
           "recebida ficar sem som", "Mídias", True,
           "Às vezes você atende uma chamada do WhatsApp e o som da outra "
           "pessoa não chega. Marcada, depois de 20 segundos sem som o "
-          "TeleZapp encerra a chamada e liga de volta para a mesma pessoa, "
+          "Aurora Social encerra a chamada e liga de volta para a mesma pessoa, "
           "o que costuma funcionar. A pessoa verá a chamada cair e receberá "
-          "outra. Desmarcada, o TeleZapp só encerra e avisa.",
+          "outra. Desmarcada, o Aurora Social só encerra e avisa.",
           grupo="Chamadas de voz e vídeo"),
     Opcao("chamada_avisar_silencio", "Avisar quando o outro lado ficar em "
           "silêncio na chamada", "Mídias", True,
           "Marcada, se nenhum som do outro lado chegar por 20 segundos "
-          "durante uma chamada de voz do WhatsApp, o TeleZapp avisa e mostra "
+          "durante uma chamada de voz do WhatsApp, o Aurora Social avisa e mostra "
           "o botão Permanecer na chamada. Se você não tocar nele em 60 "
           "segundos, a chamada é encerrada, porque provavelmente a conexão "
           "caiu sem aviso. Se você sabe que haverá um silêncio, toque em "
@@ -1441,7 +1441,7 @@ OPCOES = (
           "Quando a outra pessoa usa uma mesa de som com retorno (monitor) "
           "ou ouve a chamada pelo alto-falante, a sua voz volta para você, "
           "atrasada, misturada com a dela, e você se ouve. Marcada, o "
-          "TeleZapp mede se isso está acontecendo e, só então, tira esse "
+          "Aurora Social mede se isso está acontecendo e, só então, tira esse "
           "retorno do que você ouve. Sem retorno, a voz dela passa "
           "intacta. Vale a partir da próxima chamada. A solução de verdade "
           "é do lado dela: um retorno sem a sua voz (mix-minus).",
@@ -1470,7 +1470,7 @@ OPCOES = (
           "",
           "A pasta onde ficam as gravações das chamadas. Vazia, vale a "
           "Pasta dos arquivos salvos (se houver uma) e, sem ela, a pasta "
-          "gravacoes_de_chamadas dentro dos dados do TeleZapp, que "
+          "gravacoes_de_chamadas dentro dos dados do Aurora Social, que "
           "desinstalar apaga junto com os dados.",
           texto=True, pasta=True, grupo="Chamadas de voz e vídeo",
           servico="whatsapp"),
@@ -1478,7 +1478,7 @@ OPCOES = (
           "gravar uma chamada", "Mídias", False,
           "Marcada, três bipes que sobem tocam quando a gravação começa e "
           "três que descem quando termina. Os bipes saem pelo som de avisos "
-          "do TeleZapp, que a outra pessoa não ouve, mas um alto-falante "
+          "do Aurora Social, que a outra pessoa não ouve, mas um alto-falante "
           "pode ser captado pelo microfone. Desmarcada, só o leitor de tela "
           "avisa. Os sons podem ser trocados em Configurações, Sons.",
           grupo="Chamadas de voz e vídeo", servico="whatsapp"),
@@ -1498,7 +1498,7 @@ OPCOES = (
           "De quanto em quanto o avanço de um download pedido por você, ou "
           "de um arquivo que você envia, é falado (por exemplo, 10 por "
           "cento, 20 por cento). No WhatsApp o avanço só existe com a DLL do "
-          "neonize que o TeleZapp usa; com a oficial, a mídia vai e vem "
+          "neonize que o Aurora Social usa; com a oficial, a mídia vai e vem "
           "inteira de uma vez, sem porcentagens no meio. A barra de situação "
           "e o título da janela mostram o avanço mesmo com a fala desligada.",
           ((25, "A cada 25%"), (20, "A cada 20%"), (10, "A cada 10%"),
@@ -1518,7 +1518,7 @@ if _aparencia.MODO_VISUAL_DISPONIVEL:
 
 
 # Sons dos eventos: (nome em acessibilidade.fala.bipe, rotulo, descricao).
-# O valor guardado e "" (som padrao do TeleZapp), "desligado" ou o caminho de
+# O valor guardado e "" (som padrao do Aurora Social), "desligado" ou o caminho de
 # um arquivo de som (WAV, Ogg, MP3, FLAC...).
 EVENTOS_SOM = (
     ("nova", "mensagem recebida",
@@ -1608,7 +1608,7 @@ EVENTOS_SOM = (
      "Tocado quando o seu voto numa enquete é enviado. Com o som padrão, "
      "toca o mesmo som de mensagem enviada."),
     ("escondido", "janela escondida em segundo plano",
-     "Tocado quando a janela some e o TeleZapp segue rodando em segundo "
+     "Tocado quando a janela some e o Aurora Social segue rodando em segundo "
      "plano."),
     ("voltou", "janela trazida de volta",
      "Tocado quando a janela volta do segundo plano, pelo ícone ou pelo "
@@ -1661,14 +1661,14 @@ def _opcoes_de_ia():
               "do Telegram que traduz. Marcado na lista de provedores de "
               "tradução, \"Traduzir o texto digitado\" e \"Traduzir a mensagem "
               "selecionada\" tentam primeiro esse bot, pela sua conta do "
-              "Telegram, sem abrir janela. O TeleZapp pergunta o idioma, manda "
+              "Telegram, sem abrir janela. O Aurora Social pergunta o idioma, manda "
               "o texto como uma mensagem comum e, se o bot pedir para "
               "escolher o idioma por botões, aperta o botão desse idioma e "
               "espera a tradução. O bot tem de responder sozinho, sem "
               "comando. Se ele não responder a tempo, ou não tiver o botão "
               "do idioma, vale a ordem dos provedores, como sempre. "
               "Privacidade: o bot é um serviço de terceiros, que não é do "
-              "TeleZapp nem do Telegram. O texto vai para quem mantém o bot, "
+              "Aurora Social nem do Telegram. O texto vai para quem mantém o bot, "
               "pela sua conta do Telegram, e o que ele faz com os dados "
               "depende dele. O pedido e a resposta ficam na sua conversa com "
               "o bot. Marque só se aceita isso, e evite com textos "
@@ -1721,18 +1721,18 @@ OPCOES = OPCOES + (
 # categoria Interface). As que protegem a conta e os dados (excluir conta,
 # restaurar, desinstalar, enviar a uma IA, permissoes de robos) nao entram.
 _SEM_PERGUNTA_APAGA_MENOS = (
-    " Desmarcada, o TeleZapp apaga sem perguntar e faz a escolha que menos "
+    " Desmarcada, o Aurora Social apaga sem perguntar e faz a escolha que menos "
     "apaga: ")
 OPCOES = OPCOES + (
     Opcao("confirmar_apagar_mensagens", "Perguntar antes de apagar mensagens",
           "Interface", True,
-          "Ao apagar uma mensagem, ou várias marcadas, o TeleZapp pergunta "
+          "Ao apagar uma mensagem, ou várias marcadas, o Aurora Social pergunta "
           "antes e, nas suas, se é para todos ou só para você."
           + _SEM_PERGUNTA_APAGA_MENOS + "as suas mensagens saem só para "
           "você, nunca para todos.", grupo="Confirmações"),
     Opcao("confirmar_apagar_conversas", "Perguntar antes de apagar conversas",
           "Interface", True,
-          "Ao apagar uma conversa, ou várias marcadas, o TeleZapp pergunta "
+          "Ao apagar uma conversa, ou várias marcadas, o Aurora Social pergunta "
           "antes e, quando dá para apagar também no celular, se é aqui e no "
           "celular ou só aqui." + _SEM_PERGUNTA_APAGA_MENOS + "a conversa "
           "sai só deste computador. Sair de um grupo continua perguntando.",
@@ -1748,7 +1748,7 @@ OPCOES = OPCOES + (
           "Interface", True,
           "Ao limpar uma conversa (o item Limpar a conversa do menu "
           "Conversas ou a opção de limpar ao apagar um grupo), ou várias "
-          "marcadas, o TeleZapp pergunta antes e, quando dá "
+          "marcadas, o Aurora Social pergunta antes e, quando dá "
           "para limpar também no celular, se é aqui e no celular ou só aqui. "
           "Desmarcada, limpa na hora, aqui e também no celular quando a conta "
           "está conectada e deixa (o lembrete de abrir o WhatsApp no celular "
@@ -1758,7 +1758,7 @@ OPCOES = OPCOES + (
     Opcao("confirmar_aviso_celular",
           "Lembrar de abrir o WhatsApp no celular antes de apagar lá",
           "Interface", True,
-          "Quando você escolhe apagar também no celular, o TeleZapp lembra "
+          "Quando você escolhe apagar também no celular, o Aurora Social lembra "
           "de deixar o WhatsApp aberto na tela do celular, para ele apagar "
           "junto, e espera o OK. Desmarcada, segue sem esse aviso.",
           grupo="Confirmações", servico="whatsapp"),
@@ -1774,10 +1774,10 @@ OPCOES = OPCOES + (
           "Interface", True,
           "Quando as mudanças feitas no celular (favoritar, apagar, "
           "silenciar, arquivar) deixam de chegar porque o celular não "
-          "mandou a cópia do estado, o TeleZapp fala que é preciso abrir o "
+          "mandou a cópia do estado, o Aurora Social fala que é preciso abrir o "
           "WhatsApp no celular por um minuto. Desmarcada, o aviso não é "
           "falado: aparece só na barra de status e no registro, e o "
-          "TeleZapp continua tentando de novo sozinho.",
+          "Aurora Social continua tentando de novo sozinho.",
           grupo="Conteúdo falado", servico="whatsapp"),
     Opcao("confirmar_bloqueio",
           "Perguntar antes de bloquear ou desbloquear contatos",
@@ -1788,19 +1788,19 @@ OPCOES = OPCOES + (
     Opcao("confirmar_remover_pessoas",
           "Perguntar antes de remover contatos e participantes",
           "Interface", True,
-          "Pergunta antes de remover alguém dos contatos do TeleZapp, de "
+          "Pergunta antes de remover alguém dos contatos do Aurora Social, de "
           "remover um participante de um grupo e de recusar pedidos de "
           "entrada. Desmarcada, faz na hora.", grupo="Confirmações"),
     Opcao("abrir_links_em", "Ao abrir um link", "Interface", "interno",
           "Por onde abrir os links http e https das mensagens, dos botões e "
-          "dos robôs. Navegador interno: a janela do TeleZapp, como sempre. "
+          "dos robôs. Navegador interno: a janela do Aurora Social, como sempre. "
           "Navegador padrão: o que está definido no Windows. Perguntar: abre "
           "uma lista com o navegador interno, o padrão e os navegadores "
           "instalados no computador, e você escolhe a cada link (nela dá "
           "para marcar Lembrar). Navegador escolhido: sempre o que você "
           "marcou para lembrar na pergunta. Os links do Telegram e do "
-          "WhatsApp continuam sendo abertos pelo TeleZapp.",
-          escolhas=(("interno", "Navegador interno do TeleZapp"),
+          "WhatsApp continuam sendo abertos pelo Aurora Social.",
+          escolhas=(("interno", "Navegador interno do Aurora Social"),
                     ("padrao", "Navegador padrão do Windows"),
                     ("perguntar", "Perguntar a cada link"),
                     ("escolhido", "Sempre o navegador que escolhi na "
@@ -1818,7 +1818,7 @@ OPCOES = OPCOES + (
           "as senhas que você mandar guardar (cifradas, só neste computador, a "
           "não ser que você crie a frase no botão logo abaixo, para levar "
           "tudo junto na cópia portátil). "
-          "Desmarcada, não guarda nem preenche nada. Ao desmarcar, o TeleZapp "
+          "Desmarcada, não guarda nem preenche nada. Ao desmarcar, o Aurora Social "
           "pergunta se apaga o que já foi guardado.",
           grupo="Navegador interno"),
     Opcao("navegador_pasta_downloads",
@@ -1857,7 +1857,7 @@ EVENTOS_SOM = _com_variantes_por_servico(EVENTOS_SOM)
 
 
 def precisa_reabrir(chave):
-    """True se a opcao so vale quando o TeleZapp abre de novo."""
+    """True se a opcao so vale quando o Aurora Social abre de novo."""
     for o in OPCOES + (OPCAO_MODO_EXIBICAO,):
         if o.chave == chave:
             return o.reabrir
@@ -2040,7 +2040,7 @@ class Config:
 TELEGRAM_API_ID = 0
 TELEGRAM_API_HASH = ""
 
-ARQUIVO_TESTES = r"C:\TeleZapp\configuracao-telegram.txt"
+ARQUIVO_TESTES = r"C:\Aurora Social\configuracao-telegram.txt"
 
 
 def ler_chaves(caminho):
@@ -2083,7 +2083,7 @@ def credenciais_telegram(config, arquivo_testes=ARQUIVO_TESTES):
     """(api_id, api_hash) ou None se ainda nao houver.
 
     Ordem: as embutidas no programa, as da configuracao e, por fim, as do
-    arquivo dos testes de viabilidade (C:\\TeleZapp), que sao copiadas para a
+    arquivo dos testes de viabilidade (C:\\Aurora Social), que sao copiadas para a
     configuracao para nao precisar digita-las.
     """
     if credenciais_validas(TELEGRAM_API_ID, TELEGRAM_API_HASH):

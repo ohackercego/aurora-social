@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Navegador interno simples: abre um link dentro do TeleZapp pelo WebView2
+"""Navegador interno simples: abre um link dentro do Aurora Social pelo WebView2
 (Edge), em vez do navegador padrao do Windows. So a pagina, Voltar, Avancar,
 Recarregar e Fechar - sem barra de endereco, porque a pessoa so chega aqui
 por um link, nunca digita um endereco a mao.
@@ -24,7 +24,7 @@ MANIPULADOR = "telezappNavegador"
 # O foco fica dentro da pagina, que e um controle do Edge: as teclas nem
 # chegam ao wx (por isso o menu e o Esc da janela nao respondiam, e o Alt
 # ficava com o Edge, que fazia o NVDA demorar). O script pega as duas na
-# pagina e avisa o TeleZapp: Esc fecha e Alt, sozinho, abre o menu.
+# pagina e avisa o Aurora Social: Esc fecha e Alt, sozinho, abre o menu.
 SCRIPT_DAS_TECLAS = """
 (function () {
   var so_alt = false;
@@ -50,9 +50,9 @@ SCRIPT_DAS_TECLAS = """
 """ % {"m": MANIPULADOR}
 
 # Lembrar o que a pessoa marca e preenche, e a senha. So a pagina de cima
-# (nao os quadros dentro dela). Manda ao TeleZapp so o que a PESSOA mexeu
+# (nao os quadros dentro dela). Manda ao Aurora Social so o que a PESSOA mexeu
 # (evento confiavel); o que o proprio script devolve a pagina nao conta.
-# O TeleZapp devolve tudo pelas duas funcoes do fim (__tzRestaurar e
+# O Aurora Social devolve tudo pelas duas funcoes do fim (__tzRestaurar e
 # __tzPreencherSenha), depois que a pagina carrega, e elas ficam atentas
 # ate 15 s a campos que a pagina monte depois.
 SCRIPT_DOS_SITES = r"""
@@ -484,7 +484,7 @@ class JanelaNavegador(wx.Frame):
 
     def _ao_navegar(self, evt):
         """Link do WhatsApp ou do Telegram (wa.me, tg:, whatsapp:...): usa a
-        mesma abertura por dentro do TeleZapp, em vez de carregar a pagina."""
+        mesma abertura por dentro do Aurora Social, em vez de carregar a pagina."""
         from telezapp.nucleo import links_externos as links
         url = evt.GetURL()
         esquema = url.lower().split(":", 1)[0]

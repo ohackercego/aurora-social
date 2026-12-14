@@ -28,7 +28,7 @@ def _copia_sem_acento(caminho):
     for base in (os.environ.get("PUBLIC"), os.environ.get("ProgramData")):
         if not base or not base.isascii():
             continue
-        pasta = os.path.join(base, "TeleZapp")
+        pasta = os.path.join(base, "Aurora Social")
         destino = os.path.join(pasta, "magic.mgc")
         try:
             os.makedirs(pasta, exist_ok=True)

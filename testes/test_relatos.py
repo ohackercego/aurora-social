@@ -71,7 +71,7 @@ def test_envio_com_logs_autoriza_e_preenche_a_descricao(tmp_path):
     pedido = pedidos[0]
     corpo = pedido.data.decode("utf-8")
     assert pedido.full_url == rl.ENDERECO
-    assert pedido.get_header("User-agent") == "TeleZapp/" + VERSAO
+    assert pedido.get_header("User-agent") == "Aurora Social/" + VERSAO
     assert pedido.get_header("Origin") is None
     assert 'name="consentimento"\r\n\r\nsim' in corpo
     assert 'name="log"; filename="telezapp.log"' in corpo

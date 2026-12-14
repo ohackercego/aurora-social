@@ -153,7 +153,7 @@ def enviar(tipo, nome, contato, descricao, quando, com_logs, abrir=abrir_url,
     pedido = urllib.request.Request(
         ENDERECO, data=corpo_do_envio(campos, logs, fronteira), headers={
             "Content-Type": "multipart/form-data; boundary=" + fronteira,
-            "User-Agent": "TeleZapp/" + VERSAO})
+            "User-Agent": "Aurora Social/" + VERSAO})
     try:
         with abrir(pedido, 60) as r:
             r.read()

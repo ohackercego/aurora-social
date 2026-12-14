@@ -247,7 +247,7 @@ def _servidor(resposta, status=200):
 @pytest.mark.parametrize("resposta,esperado", [
     (b'{"ok":true}', True),
     # o Worker antigo respondia 200 a qualquer endereco: nao e envio
-    (b"TeleZapp: recebimento de relatos.", False),
+    (b"Aurora Social: recebimento de relatos.", False),
     (b'{"erro":"Formato invalido."}', False),
     (b'{"ok":false}', False),
     (b"[]", False),

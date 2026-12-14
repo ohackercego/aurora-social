@@ -57,7 +57,7 @@ log = logging.getLogger("telezapp.whatsapp")
 # O neonize poe <bot biz_bot="1"/> em toda mensagem de conversa privada, e o
 # destinatario ve o selo "IA" com botoes de avaliacao. Desligado ja ao carregar
 # o modulo (e de novo a cada conexao), antes de qualquer envio, para nunca
-# depender da ordem em que as coisas abrem. A DLL do TeleZapp tambem nasce com
+# depender da ordem em que as coisas abrem. A DLL do Aurora Social tambem nasce com
 # o selo desligado; so "on" o liga.
 os.environ["NEONIZE_BOT_TAG"] = "off"
 
@@ -115,8 +115,8 @@ RECIBO_OUVIDO_POR_MIM = 7     # toquei a voz ou audio no celular
 RECIBO_REENVIO = 3            # o aparelho nao decifrou e pede de novo
 TEXTO_SESSAO_COM_DEFEITO = (
     "O celular não conseguiu ler o pedido, porque a conexão segura entre ele e "
-    "o TeleZapp está com defeito. No celular, em Aparelhos conectados, "
-    "desconecte o TeleZapp. Depois, conecte esta conta de novo em Ferramentas, "
+    "o Aurora Social está com defeito. No celular, em Aparelhos conectados, "
+    "desconecte o Aurora Social. Depois, conecte esta conta de novo em Ferramentas, "
     "Gerenciar contas.")
 MAX_GUARDADAS = 2000
 # Sem o aviso de fim da sincronia, os avisos voltam depois deste tempo sem
@@ -247,7 +247,7 @@ def motivo_do_codigo(erro):
 def arquitetura_do_processo():
     """O neonize escolhe a DLL pelo platform.machine(), que no Python 3.12+
     devolve o processador real. Num Windows ARM (maquina virtual em Mac, por
-    exemplo) o TeleZapp x64 roda emulado e a conta pedia a DLL arm64, que
+    exemplo) o Aurora Social x64 roda emulado e a conta pedia a DLL arm64, que
     nao existe: durante a importacao, diz a arquitetura do proprio processo."""
     real = platform.machine
     if sysconfig.get_platform() == "win-amd64" and \
@@ -261,7 +261,7 @@ def arquitetura_do_processo():
 
 
 def go_sem_preempcao_assincrona(ambiente=None):
-    """Num Windows ARM o TeleZapp x64 roda emulado, e a DLL em Go do neonize
+    """Num Windows ARM o Aurora Social x64 roda emulado, e a DLL em Go do neonize
     morria sem deixar rastro quando comecava a conectar (relato de pareamento,
     11/11/2026, Windows 11 build 22631). O Go interrompe as threads com
     SuspendThread/SetThreadContext (preempcao assincrona), que o emulador x64
@@ -272,7 +272,7 @@ def go_sem_preempcao_assincrona(ambiente=None):
     if any(x.startswith("asyncpreemptoff=") for x in atual):
         return False
     ambiente["GODEBUG"] = ",".join(atual + ["asyncpreemptoff=1"])
-    log.info("Windows ARM com o TeleZapp x64: GODEBUG=%s", ambiente["GODEBUG"])
+    log.info("Windows ARM com o Aurora Social x64: GODEBUG=%s", ambiente["GODEBUG"])
     return True
 
 
@@ -1137,7 +1137,7 @@ def _texto_da_meta_ai(x):
 
 def previa_do_whatsapp(interna):
     """A previa de link que quem enviou mandou junto do texto (titulo e
-    descricao); o TeleZapp nao abre o link para gerar uma."""
+    descricao); o Aurora Social nao abre o link para gerar uma."""
     if not interna.HasField("extendedTextMessage"):
         return {}
     x = interna.extendedTextMessage
@@ -1360,7 +1360,7 @@ def conteudo_de(interna):
                  x.ConditionalRevealMessageType.Name(
                      x.conditionalRevealMessageType))
         return m.OUTRO, ("mensagem agendada do WhatsApp: o conteúdo ainda "
-                         "está cifrado e o TeleZapp não consegue abri-lo. "
+                         "está cifrado e o Aurora Social não consegue abri-lo. "
                          "Veja no celular"), 0, "", 0
     if "placeholderMessage" in presentes:
         # o WhatsApp esconde o conteudo dos aparelhos conectados (so o celular
@@ -1633,10 +1633,10 @@ def _sem_aparelho(jid):
 
 
 def props_do_aparelho(historico):
-    """DeviceProps: o nome 'TeleZapp' no celular e quanto historico pedir."""
+    """DeviceProps: o nome 'Aurora Social' no celular e quanto historico pedir."""
     from neonize.proto.waCompanionReg.WAWebProtobufsCompanionReg_pb2 \
         import DeviceProps
-    props = DeviceProps(os="TeleZapp", platformType=DeviceProps.DESKTOP)
+    props = DeviceProps(os="Aurora Social", platformType=DeviceProps.DESKTOP)
     dias = OPCOES_HISTORICO.get(historico, OPCOES_HISTORICO["recentes"])[1]
     if dias:
         props.requireFullSync = True
@@ -1782,7 +1782,7 @@ class ProvedorWhatsApp(Provedor):
         # saindo da mesma versao batem no servidor (409)
         self._trava_envio_estado = threading.Lock()
         self._colecoes_fora = set()  # nao adianta enviar ate o celular responder
-        self._apagadas_daqui = set()  # ids que o TeleZapp mandou apagar
+        self._apagadas_daqui = set()  # ids que o Aurora Social mandou apagar
         self._no_limite = False      # o ultimo aviso de estado bateu no 429
         self._enviando_pendentes = False
         self._busca_ativa = False   # laco da busca periodica do estado
@@ -2441,7 +2441,7 @@ class ProvedorWhatsApp(Provedor):
     def _recuperar_colecao(self, nome, reagendar=True):
         """Pede ao celular a copia do estado e espera ela chegar. O iPhone so
         responde com o WhatsApp aberto, entao, se nao vier, a pessoa e
-        avisada (uma vez) e o TeleZapp tenta de novo de tempos em tempos."""
+        avisada (uma vez) e o Aurora Social tenta de novo de tempos em tempos."""
         with self._trava:
             if nome in self._recuperando:
                 return False
@@ -2476,7 +2476,7 @@ class ProvedorWhatsApp(Provedor):
                 self._avisar(
                     "Para as mudanças do celular (favoritar, apagar, "
                     "silenciar, arquivar) voltarem a chegar, abra o WhatsApp "
-                    "no celular e deixe-o aberto por um minuto; o TeleZapp "
+                    "no celular e deixe-o aberto por um minuto; o Aurora Social "
                     "tenta de novo a cada poucos minutos.", False,
                     falar=bool(config.Config().get(
                         "falar_aviso_estado_celular")))
@@ -2676,7 +2676,7 @@ class ProvedorWhatsApp(Provedor):
 
     def _marcar_conversa(self, evento, campo, valor):
         """Poe uma marca (arquivada, trancada) numa conversa que o celular
-        acabou de mudar; so conversas que o TeleZapp ja conhece."""
+        acabou de mudar; so conversas que o Aurora Social ja conhece."""
         cid = self._id_da_conversa(evento.JID)
         with self._trava:
             conv = self._conversas.get(cid)
@@ -2719,7 +2719,7 @@ class ProvedorWhatsApp(Provedor):
 
     def _ao_marcar_lida(self, cliente, evento):
         """Conversa lida no celular (ou em outro aparelho), inclusive o que o
-        celular fez com o TeleZapp fechado e chega na sincronia ao conectar:
+        celular fez com o Aurora Social fechado e chega na sincronia ao conectar:
         zera as nao lidas, a menos que ja haja mensagem mais nova que a
         marca."""
         try:
@@ -2865,7 +2865,7 @@ class ProvedorWhatsApp(Provedor):
             conversa_id, tambem_lid=True)
         if ok and arquivar and estava_fixada:
             # arquivar desafixa no WhatsApp (o whatsmeow manda os dois
-            # avisos juntos); sem isto o celular e o TeleZapp divergem
+            # avisos juntos); sem isto o celular e o Aurora Social divergem
             self.fixar_conversa(conversa_id, False)
             with self._trava:
                 conv.fixada = False
@@ -2894,7 +2894,7 @@ class ProvedorWhatsApp(Provedor):
         if self._mudar_conversa_inteira(conversa_id, ultima, "deleteChat"):
             with self._trava:
                 self._conversas.pop(conversa_id, None)
-            log.info("conversa apagada no celular a pedido do TeleZapp")
+            log.info("conversa apagada no celular a pedido do Aurora Social")
             return True
         return False
 
@@ -2908,7 +2908,7 @@ class ProvedorWhatsApp(Provedor):
         ok = self._mudar_conversa_inteira(conversa_id, ultima, "clearChat",
                                           manter_favoritas)
         if ok:
-            log.info("conversa limpa no celular a pedido do TeleZapp")
+            log.info("conversa limpa no celular a pedido do Aurora Social")
         return ok
 
     def _mudar_conversa_inteira(self, conversa_id, ultima, indice,
@@ -3181,7 +3181,7 @@ class ProvedorWhatsApp(Provedor):
     def entrar_no_grupo_da_comunidade(self, comunidade_id, grupo_id):
         """Entra num grupo de uma comunidade de que a conta ja faz parte (o
         pedido do WhatsApp Web, funcao EntrarEmGrupoDaComunidade da DLL do
-        TeleZapp). Devolve "entrou", "pedido" (um administrador precisa
+        Aurora Social). Devolve "entrou", "pedido" (um administrador precisa
         aprovar) ou "pendente" (ja havia um pedido); levanta se falhar."""
         dll = getattr(self.cliente, "_NewClient__client", None)
         funcao = getattr(dll, "EntrarEmGrupoDaComunidade", None)
@@ -3424,7 +3424,7 @@ class ProvedorWhatsApp(Provedor):
 
     def _mex(self, consulta, variaveis, espera_ms=None):
         """Uma consulta MEX do WhatsApp pela funcao NewsletterMex da DLL do
-        TeleZapp. Devolve o dict `data` da resposta; levanta RuntimeError com
+        Aurora Social. Devolve o dict `data` da resposta; levanta RuntimeError com
         o motivo (DLL sem a funcao, sem conexao, erro do WhatsApp)."""
         if self.cliente is None or not self._conectada:
             raise RuntimeError("A conta do WhatsApp não está conectada.")
@@ -3498,7 +3498,7 @@ class ProvedorWhatsApp(Provedor):
                             "campo %s (chaves: %s)", consulta, campo,
                             ", ".join(sorted(dados))[:200])
                 ultimo = RuntimeError(
-                    "O WhatsApp respondeu de um jeito que o TeleZapp não "
+                    "O WhatsApp respondeu de um jeito que o Aurora Social não "
                     "entende. A busca de canais pode ter mudado.")
                 continue
             if not cursor:         # a lembrada vale a da primeira pagina
@@ -3599,7 +3599,7 @@ class ProvedorWhatsApp(Provedor):
     VALORES_DO_HISTORICO = {"admin": "admin_share", "todos": "all_member_share"}
 
     def _ajuste_da_dll(self, funcao, *args):
-        """Chama uma funcao de ajuste de grupo da DLL do TeleZapp (JSON de
+        """Chama uma funcao de ajuste de grupo da DLL do Aurora Social (JSON de
         volta). RuntimeError com o motivo se a DLL nao a tem."""
         dll = getattr(self.cliente, "_NewClient__client", None)
         f = getattr(dll, funcao, None)
@@ -3824,7 +3824,7 @@ class ProvedorWhatsApp(Provedor):
                 self._conversas[cid] = conv
         self.banco.salvar_conversas([conv])
         self._publicar_conversas()
-        log.info("%s criado pelo TeleZapp", tipo)
+        log.info("%s criado pelo Aurora Social", tipo)
         return True, "", cid
 
     def _criar_grupo(self, tipo, nome, descricao, participantes):
@@ -3876,7 +3876,7 @@ class ProvedorWhatsApp(Provedor):
             x.texto = texto
             m.atualizar_extras(x, editada=True)
         self._alterar(msg.conversa_id, msg.id, aplicar, "editada")
-        log.info("mensagem editada pelo TeleZapp")
+        log.info("mensagem editada pelo Aurora Social")
 
     SAI_DE_GRUPO = True
 
@@ -3890,7 +3890,7 @@ class ProvedorWhatsApp(Provedor):
             return False
         try:
             self.cliente.leave_group(_jid_obj(usuario, servidor))
-            log.info("saiu do grupo a pedido do TeleZapp")
+            log.info("saiu do grupo a pedido do Aurora Social")
             return True
         except Exception:
             log.exception("não consegui sair do grupo")
@@ -3901,13 +3901,13 @@ class ProvedorWhatsApp(Provedor):
         try:
             if evento.FromFullSync:
                 return      # exclusao antiga, de antes: nao apaga daqui
-            # o WhatsApp devolve tambem as que o TeleZapp mandou apagar; a
+            # o WhatsApp devolve tambem as que o Aurora Social mandou apagar; a
             # forma (sem numeros) mostra se o celular usa a mesma que nos
             daqui = evento.MessageID in self._apagadas_daqui
             manter = m.MANTER["do_celular"]
             log.info("mensagem apagada no celular%s (%s; %s)",
                      ": mantida aqui" if manter else "", "aviso que o "
-                     "TeleZapp mandou" if daqui else "feito em outro aparelho",
+                     "Aurora Social mandou" if daqui else "feito em outro aparelho",
                      forma_da_exclusao(jid_texto(evento.ChatJID),
                                        bool(evento.IsFromMe),
                                        jid_texto(evento.SenderJID)))
@@ -3937,7 +3937,7 @@ class ProvedorWhatsApp(Provedor):
 
     def salvar_contato(self, conversa_id, nome, telefone="",
                        na_agenda=False):
-        """O nome dado no TeleZapp passa a valer no WhatsApp da conta: manda
+        """O nome dado no Aurora Social passa a valer no WhatsApp da conta: manda
         o aviso de estado `contact` (o do WhatsApp Web ao adicionar um
         contato). Com `saveOnPrimaryAddressbook` desligado (o padrao), o
         celular reconhece a pessoa sem gravar nada na agenda do aparelho;
@@ -4252,7 +4252,7 @@ class ProvedorWhatsApp(Provedor):
         da_agenda = self.banco.nome_de_contato(
             self.conta.id, jid_texto(alvo), jid_texto(jid))
         if da_agenda:
-            return da_agenda        # o nome dado no TeleZapp vale mais
+            return da_agenda        # o nome dado no Aurora Social vale mais
         pushname = pushname or self._apelidos.get(jid_texto(jid), "")
         empresa = ""
         for tentativa in (alvo, jid) if alvo is not jid else (jid,):
@@ -4381,7 +4381,7 @@ class ProvedorWhatsApp(Provedor):
     def _ao_mutacao_de_contato(self, evento, indice):
         """O celular salvou, renomeou ou apagou um contato: o nome da
         conversa muda na hora, sem esperar a proxima leitura da agenda. O
-        nome dado aqui no TeleZapp (Contatos) continua valendo mais. Num
+        nome dado aqui no Aurora Social (Contatos) continua valendo mais. Num
         download completo (varios de uma vez) a agenda e lida do armazem, nao
         daqui."""
         if evento.FromFullSync or len(indice) < 2:
@@ -4844,11 +4844,11 @@ class ProvedorWhatsApp(Provedor):
                 consulta = re.sub(r"\D", "", r.Query)
                 # a resposta pode trazer o endereco interno (LID), que nao e
                 # telefone: nesse caso vale o telefone consultado (23/11: o
-                # TeleZapp abriu a conversa como "+<LID de 15 digitos>")
+                # Aurora Social abriu a conversa como "+<LID de 15 digitos>")
                 if getattr(r.JID, "Server", "s.whatsapp.net")                         != "s.whatsapp.net" and consulta:
                     # o LID nao diz qual forma (com ou sem o 9) esta
                     # registrada: o mapa LID -> telefone do WhatsApp diz
-                    # (24/11: o TeleZapp abriu a conversa com os 13 digitos
+                    # (24/11: o Aurora Social abriu a conversa com os 13 digitos
                     # e o envio foi recusado, a conta era a de 12)
                     pn = self._pn_do_lid(r.JID)
                     real = getattr(pn, "User", "") if pn is not None and                         getattr(pn, "Server", "") == "s.whatsapp.net" else ""
@@ -6340,7 +6340,7 @@ class ProvedorWhatsApp(Provedor):
     def _tratar_voto(self, evento, cid, info, origem, interna):
         """Voto numa enquete: o WhatsApp o manda cifrado com o segredo da
         enquete, que o neonize guarda quando recebe a pergunta. Votos de
-        enquetes de antes do TeleZapp (sem o segredo) nao dá para ler."""
+        enquetes de antes do Aurora Social (sem o segredo) nao dá para ler."""
         alvo = interna.pollUpdateMessage.pollCreationMessageKey.ID
         try:
             consertar_decifrar_voto(self.cliente)
@@ -6484,14 +6484,14 @@ class ProvedorWhatsApp(Provedor):
     PODE_ENVIAR_CONTATOS = True
 
     # -------------------------------------------- mensagens agendadas
-    # O WhatsApp nao guarda mensagem agendada: o TeleZapp guarda no banco e
+    # O WhatsApp nao guarda mensagem agendada: o Aurora Social guarda no banco e
     # envia na hora marcada, com o programa aberto e a conta conectada.
     PODE_AGENDAR = True
     AGENDA_LOCAL = True
 
     # Agendamento nativo do WhatsApp: o servidor guarda a mensagem (cifrada
     # com uma chave so dele e do destino) e a entrega na hora marcada, mesmo
-    # com o TeleZapp fechado. Vale de 10 minutos a 14 dias, so para texto;
+    # com o Aurora Social fechado. Vale de 10 minutos a 14 dias, so para texto;
     # o resto continua sendo agendado aqui, no banco.
     MIN_NATIVA = 10 * 60
     MAX_NATIVA = 14 * 86400 - 600
@@ -6528,7 +6528,7 @@ class ProvedorWhatsApp(Provedor):
             return False
 
     def agendamento_local(self, quando, com_arquivo=False):
-        """True se esta agendada depende do TeleZapp aberto na hora."""
+        """True se esta agendada depende do Aurora Social aberto na hora."""
         return not self.agenda_nativa(quando)
 
     def _nativa_para(self, conversa_id, quando):
@@ -6618,7 +6618,7 @@ class ProvedorWhatsApp(Provedor):
                 pass
 
     def _descartar_minha(self, id_msg):
-        """Outro aparelho apagou uma agendada que o TeleZapp tinha feito."""
+        """Outro aparelho apagou uma agendada que o Aurora Social tinha feito."""
         with _TRAVA_AGENDADAS:
             dados = self._minhas_lidas()
             ficha = dados.pop(id_msg, None)
@@ -6627,7 +6627,7 @@ class ProvedorWhatsApp(Provedor):
         if ficha is None:
             return False
         self._apagar_copia_nativa(ficha)
-        log.info("agendada do TeleZapp apagada em outro aparelho: id=%s",
+        log.info("agendada do Aurora Social apagada em outro aparelho: id=%s",
                  id_msg)
         return True
 
@@ -7007,7 +7007,7 @@ class ProvedorWhatsApp(Provedor):
             if cid.endswith("@newsletter"):
                 # canal: sem a chave secreta das enquetes comuns ("original
                 # message secret key not found" no log de 23/10/2026); o voto
-                # vai em claro, pela funcao da DLL do TeleZapp
+                # vai em claro, pela funcao da DLL do Aurora Social
                 self._votar_em_canal(cid, enq, escolhas)
             else:
                 if msg.minha:
@@ -7049,7 +7049,7 @@ class ProvedorWhatsApp(Provedor):
         """Voto em enquete de canal: o canal nao e cifrado, entao o voto vai
         em claro (SHA-256 do texto de cada opcao marcada), com o id que o
         servidor deu a enquete. Funcao VotarEmEnqueteDeCanal da DLL do
-        TeleZapp; ela so envia, nao espera o ack do servidor."""
+        Aurora Social; ela so envia, nao espera o ack do servidor."""
         dll = getattr(self.cliente, "_NewClient__client", None)
         funcao = getattr(dll, "VotarEmEnqueteDeCanal", None)
         if funcao is None:
@@ -7059,7 +7059,7 @@ class ProvedorWhatsApp(Provedor):
         servidor_id = int(enq.get("servidor_id") or 0)
         if servidor_id <= 0:
             raise _VotoSemSuporte(
-                "Esta enquete chegou antes do TeleZapp guardar o número que "
+                "Esta enquete chegou antes do Aurora Social guardar o número que "
                 "o WhatsApp precisa para o voto. Vote pelo celular; as "
                 "próximas enquetes do canal já funcionam.")
         hashes = ",".join(
@@ -7076,7 +7076,7 @@ class ProvedorWhatsApp(Provedor):
 
     def _alterar(self, cid, alvo, aplicar, motivo, quem="", emoji=""):
         """Aplica `aplicar` a mensagem guardada, grava e avisa a interface.
-        Se a mensagem e de antes do TeleZapp guardar, nao faz nada."""
+        Se a mensagem e de antes do Aurora Social guardar, nao faz nada."""
         x = self.banco.mensagem(self.conta.id, cid, alvo)
         if x is None:
             log.info("%s de uma mensagem que não está guardada: id=%s "
@@ -7091,7 +7091,7 @@ class ProvedorWhatsApp(Provedor):
         dados = self.banco.ficha(msg.conta_id, msg.conversa_id, msg.id)
         if dados is None:
             raise ErroMidia(
-                "Esta mídia chegou antes do TeleZapp guardar os dados para "
+                "Esta mídia chegou antes do Aurora Social guardar os dados para "
                 "baixá-la. Só as mídias recebidas daqui para a frente, ou do "
                 "histórico de um novo pareamento, podem ser baixadas.")
         if not self._conectada or self.cliente is None:
@@ -7148,7 +7148,7 @@ class ProvedorWhatsApp(Provedor):
         dados = self.banco.ficha(msg.conta_id, msg.conversa_id, msg.id)
         if dados is None:
             raise ErroMidia(
-                "Esta mídia chegou antes do TeleZapp guardar os dados para "
+                "Esta mídia chegou antes do Aurora Social guardar os dados para "
                 "baixá-la. Só as mídias recebidas daqui para a frente, ou do "
                 "histórico de um novo pareamento, podem ser baixadas.")
         from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
@@ -7660,16 +7660,16 @@ class ProvedorWhatsApp(Provedor):
             # a pagina criptografa os pedidos a empresa com a chave publica
             # dela, que a Meta so entrega a quem apresenta o token do
             # aplicativo do WhatsApp Web; obter esse token exigiria acessar
-            # o WhatsApp Web, que e exatamente o que o TeleZapp existe para
+            # o WhatsApp Web, que e exatamente o que o Aurora Social existe para
             # evitar. Sem a chave real, o formulario so mostraria "Ocorreu
             # um erro": melhor avisar e mandar preencher no celular.
             raise RuntimeError(
                 "Este formulário consulta a empresa a cada tela e o "
-                "TeleZapp ainda não dá suporte a esse conteúdo. Continue "
+                "Aurora Social ainda não dá suporte a esse conteúdo. Continue "
                 "pelo celular ou pelo WhatsApp Web.")
         pedido = urllib.request.Request(
             pf.URL_DO_JSON % flow_id, headers={
-                "User-Agent": "TeleZapp/" + VERSAO,
+                "User-Agent": "Aurora Social/" + VERSAO,
                 "Accept": "application/json"})
         try:
             with urllib.request.urlopen(pedido, timeout=20) as r:
@@ -7836,7 +7836,7 @@ class ProvedorWhatsApp(Provedor):
                 motivo = "sem conexão"
             elif isinstance(e, ListaDeTransmissao):
                 motivo = "listas de transmissão não aceitam envio pelo " \
-                         "TeleZapp"
+                         "Aurora Social"
             else:
                 motivo = "erro do WhatsApp (%s)" % type(e).__name__
             self.barramento.publicar(ev.EnvioFalhou(
@@ -8128,7 +8128,7 @@ class ProvedorWhatsApp(Provedor):
         """Midia para um canal do WhatsApp (dono ou administrador). O canal
         nao e cifrado: o arquivo sobe por upload_newsletter e o "handle" do
         envio vai no pedido, o que so a funcao EnviarParaCanal da DLL do
-        TeleZapp faz. Devolve a resposta (ID, Timestamp)."""
+        Aurora Social faz. Devolve a resposta (ID, Timestamp)."""
         dll = getattr(self.cliente, "_NewClient__client", None)
         funcao = getattr(dll, "EnviarParaCanal", None)
         if funcao is None:
@@ -8648,7 +8648,7 @@ class ProvedorWhatsApp(Provedor):
     def _ocultar_chamadas():
         """Com "Avisar chamadas do WhatsApp" desmarcada, a chamada recebida
         nao aparece em lugar nenhum: sem janela, som, fala nem linha na
-        conversa, como se nao tivesse acontecido. O TeleZapp tambem nao
+        conversa, como se nao tivesse acontecido. O Aurora Social tambem nao
         a recusa: o celular e os outros aparelhos seguem tocando."""
         return not config.Config().get("avisar_chamadas_whatsapp")
 
@@ -8805,7 +8805,7 @@ class ProvedorWhatsApp(Provedor):
             a.name == "offline" for a in getattr(no, "Attrs", ()))
 
     def _ao_chamada(self, cliente, e):
-        """Alguem esta ligando: o TeleZapp ainda nao atende chamadas do
+        """Alguem esta ligando: o Aurora Social ainda nao atende chamadas do
         WhatsApp, entao so registra na conversa e avisa."""
         try:
             meta = e.basicCallMeta
@@ -8873,7 +8873,7 @@ class ProvedorWhatsApp(Provedor):
                                       time.time())
 
     def _chamada_atendida_aqui(self, chamada):
-        """Atendi a chamada pelo TeleZapp: o servidor nao manda o aviso de
+        """Atendi a chamada pelo Aurora Social: o servidor nao manda o aviso de
         "atendida" para quem atendeu, entao sem isto o fim virava "perdida"."""
         dados = self._chamadas.get(chamada)
         if dados is not None and not dados["atendida"]:
@@ -9164,7 +9164,7 @@ class ProvedorWhatsApp(Provedor):
                 if conv is None and not grupo and not novas and not data                         and not c.unreadCount and not c.pinned:
                     # entrada de contato da agenda, sem conversa iniciada
                     # (sem mensagem, hora nem nao lida): o celular nao a
-                    # mostra, entao o TeleZapp tambem nao cria
+                    # mostra, entao o Aurora Social tambem nao cria
                     continue
                 if conv is None:
                     if not nome:

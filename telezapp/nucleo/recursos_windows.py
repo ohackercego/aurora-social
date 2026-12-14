@@ -20,7 +20,7 @@ BIOMETRIA_AUSENTE = ("Não foi identificado nenhum dispositivo de biometria "
                      "neste computador.")
 LOCAL_AUSENTE = ("Não foi identificado nenhum dispositivo de localização "
                  "neste computador.")
-LOCAL_BLOQUEADO = ("O Windows não deixou o TeleZapp usar a localização. Veja "
+LOCAL_BLOQUEADO = ("O Windows não deixou o Aurora Social usar a localização. Veja "
                    "em Configurações do Windows, Privacidade e segurança, "
                    "Localização.")
 AJUSTES_BIOMETRIA = "ms-settings:signinoptions"
@@ -100,7 +100,7 @@ def biometria_disponivel():
 def verificar_biometria(motivo):
     """"ok", "cancelada", "ausente" (sem dispositivo ou sem cadastro) ou
     "falha"."""
-    r = rodar(_VERIFICAR, {"TZ_MOTIVO": motivo or "Confirmar no TeleZapp"})
+    r = rodar(_VERIFICAR, {"TZ_MOTIVO": motivo or "Confirmar no Aurora Social"})
     return {"Verified": "ok", "Canceled": "cancelada",
             "DeviceNotPresent": "ausente", "NotConfiguredForUser": "ausente",
             "DisabledByPolicy": "ausente"}.get(r, "falha")

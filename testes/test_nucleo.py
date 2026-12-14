@@ -1036,7 +1036,7 @@ def test_filtro_de_conversas_com_favoritas_so_olha_a_lista_dada():
 def test_link_so_na_previa_pode_ser_copiado():
     x = m.Mensagem("c", "v", "1", minha=True, texto="")
     m.guardar_extras(x, previa=m.previa_de_link(
-        "https://chat.whatsapp.com/JULThiZpj4iFiJGHLGwVVd", "TeleZapp", "x"))
+        "https://chat.whatsapp.com/JULThiZpj4iFiJGHLGwVVd", "Aurora Social", "x"))
     assert m.conteudos_copiaveis(x) == [
         ("link", "Copiar link",
          "https://chat.whatsapp.com/JULThiZpj4iFiJGHLGwVVd")]

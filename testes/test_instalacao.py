@@ -19,9 +19,9 @@ def mundo(tmp_path, monkeypatch):
         monkeypatch.setenv(nome, str(pasta))
     monkeypatch.delenv("TELEZAPP_DADOS", raising=False)
     monkeypatch.setattr(ins, "_pasta_conhecida", lambda guid: None)
-    prog = tmp_path / "portatil" / "TeleZapp"
+    prog = tmp_path / "portatil" / "Aurora Social"
     (prog / "telezapp" / "sons").mkdir(parents=True)
-    (prog / "TeleZapp.exe").write_bytes(b"exe")
+    (prog / "Aurora Social.exe").write_bytes(b"exe")
     (prog / "telezapp" / "sons" / "a.ogg").write_bytes(b"som")
     return tmp_path, str(prog)
 
@@ -64,7 +64,7 @@ def test_pasta_de_dados_portatil_so_no_executavel(mundo, monkeypatch):
     _, prog = mundo
     os.makedirs(os.path.join(prog, "dados"))
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(sys, "executable", os.path.join(prog, "TeleZapp.exe"))
+    monkeypatch.setattr(sys, "executable", os.path.join(prog, "Aurora Social.exe"))
     assert config.pasta_dados() == os.path.join(prog, "dados")
     monkeypatch.setattr(sys, "frozen", False)
     assert config.pasta_dados() != os.path.join(prog, "dados")
@@ -78,7 +78,7 @@ def test_instalar_copia_marca_e_atalhos(mundo):
                                fazer_atalho=atalho, registrar=registro)
     destino = os.path.dirname(exe)
     assert destino == os.path.join(str(tmp / "LOCALAPPDATA"), "Programs",
-                                   "TeleZapp")
+                                   "Aurora Social")
     assert avisos == []
     assert os.path.isfile(os.path.join(destino, "telezapp", "sons", "a.ogg"))
     assert not os.path.exists(os.path.join(destino, "dados"))
@@ -100,8 +100,8 @@ def test_atalho_vai_para_a_area_de_trabalho_do_windows(mundo, monkeypatch):
                  fazer_atalho=atalho, registrar=registro)
     lnks = sorted(f[0] for f in feitos if f[0].endswith(".lnk"))
     assert lnks == [str(tmp / "OneDrive" / "Área de Trabalho" /
-                        "TeleZapp.lnk"), str(tmp / "Programas" /
-                                              "TeleZapp.lnk")]
+                        "Aurora Social.lnk"), str(tmp / "Programas" /
+                                              "Aurora Social.lnk")]
 
 
 def test_reinstalar_troca_sem_deixar_sobras(mundo):
@@ -114,7 +114,7 @@ def test_reinstalar_troca_sem_deixar_sobras(mundo):
     ins.instalar(prog, fazer_atalho=atalho, registrar=registro)
     assert not os.path.exists(os.path.join(destino, "velho.txt"))
     pai = os.path.dirname(destino)
-    assert sorted(os.listdir(pai)) == ["TeleZapp"]
+    assert sorted(os.listdir(pai)) == ["Aurora Social"]
 
 
 def test_instalar_recusa_pasta_dentro_do_programa(mundo):
@@ -129,7 +129,7 @@ def test_instalar_levando_os_dados(mundo):
     tmp, prog = mundo
     dados = _dados_portateis(prog)
     # ja havia dados no computador: ficam guardados
-    antigo = tmp / "APPDATA" / "TeleZapp"
+    antigo = tmp / "APPDATA" / "Aurora Social"
     antigo.mkdir()
     (antigo / "config.json").write_text("{}")
     _, atalho, registro = _sem_atalhos()
@@ -139,7 +139,7 @@ def test_instalar_levando_os_dados(mundo):
     assert os.path.isfile(os.path.join(novo, "midias", "c", "foto.jpg"))
     assert not os.path.exists(os.path.join(novo, "logs"))
     guardadas = [n for n in os.listdir(str(tmp / "APPDATA"))
-                 if n.startswith("TeleZapp.antes-da-instalacao")]
+                 if n.startswith("Aurora Social.antes-da-instalacao")]
     assert len(guardadas) == 1
     con = sqlite3.connect(os.path.join(novo, "telezapp.db"))
     caminho = con.execute("SELECT caminho FROM midias").fetchone()[0]
@@ -291,8 +291,8 @@ def test_desinstalar_tira_atalhos_registro_e_pasta(mundo, monkeypatch):
     import tempfile
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp / "temp"))
     espalhadas = [prog + ".atualizacao", prog + ".antiga", prog + ".nova",
-                  str(tmp / "temp" / "TeleZapp-fotos"),
-                  str(tmp / "LOCALAPPDATA" / "TeleZapp-instalador")]
+                  str(tmp / "temp" / "Aurora Social-fotos"),
+                  str(tmp / "LOCALAPPDATA" / "Aurora Social-instalador")]
     for p in espalhadas:
         os.makedirs(os.path.join(p, "sub"))
     with open(prog + ".nao-atualizou", "w") as f:
@@ -378,13 +378,13 @@ def test_extrair_pacote_informa_o_avanco(mundo, tmp_path):
     import zipfile
     zip_ = tmp_path / "pacote.zip"
     with zipfile.ZipFile(zip_, "w") as z:
-        z.writestr("TeleZapp/TeleZapp.exe", b"x")
+        z.writestr("Aurora Social/Aurora Social.exe", b"x")
         for i in range(4):
-            z.writestr("TeleZapp/dados%d.txt" % i, b"y")
+            z.writestr("Aurora Social/dados%d.txt" % i, b"y")
     vistos = []
     with ins.extrair_pacote(str(zip_), lambda pct, t: vistos.append(pct)) \
             as pasta:
-        assert os.path.isfile(os.path.join(pasta, "TeleZapp.exe"))
+        assert os.path.isfile(os.path.join(pasta, "Aurora Social.exe"))
     assert vistos == sorted(vistos) and vistos[-1] == 100
 
 

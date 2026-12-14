@@ -23,7 +23,7 @@ ARQUIVOS = {
 
 def _montar(pasta):
     os.makedirs(os.path.join(pasta, "_internal"), exist_ok=True)
-    with open(os.path.join(pasta, "TeleZapp.exe"), "wb") as f:
+    with open(os.path.join(pasta, "Aurora Social.exe"), "wb") as f:
         f.write(b"exe")
     with open(os.path.join(pasta, "_internal", "nucleo.dll"), "wb") as f:
         f.write(b"n")
@@ -127,7 +127,7 @@ def test_atualizacao_mantem_so_os_modulos_instalados(prog, tmp_path):
         for atual, _, nomes in os.walk(prog):
             for n in nomes:
                 c = os.path.join(atual, n)
-                z.write(c, os.path.join("TeleZapp",
+                z.write(c, os.path.join("Aurora Social",
                                         os.path.relpath(c, prog)))
     instalada = str(tmp_path / "instalada")
     os.makedirs(instalada)

@@ -5,7 +5,7 @@ das agendadas de uma conversa, com mudar o horário e cancelar. A conta e o
 servidor ficam em `janela.py` e no provedor; a data e a hora são lidas em
 `nucleo.agendamento`.
 
-O servidor guarda a mensagem e a envia na hora marcada, mesmo com o TeleZapp
+O servidor guarda a mensagem e a envia na hora marcada, mesmo com o Aurora Social
 fechado. Sem modais que prendem o foco além das janelas simples de diálogo."""
 import threading
 from datetime import datetime
@@ -36,18 +36,18 @@ class DialogoAgendar(wx.Dialog):
         if local and nativa:
             aviso = ("Agendar para %s. De 10 minutos a 14 dias à frente, o "
                      "WhatsApp guarda a mensagem, com ou sem arquivo, e a "
-                     "entrega na hora marcada, mesmo com o TeleZapp "
-                     "fechado. Para um horário mais próximo, o TeleZapp "
+                     "entrega na hora marcada, mesmo com o Aurora Social "
+                     "fechado. Para um horário mais próximo, o Aurora Social "
                      "envia na hora, e por isso precisa estar aberto e "
                      "conectado." % destino)
         elif local:
             aviso = ("Agendar para %s. O WhatsApp não guarda mensagens "
-                     "agendadas: o TeleZapp envia na hora marcada, e por isso "
+                     "agendadas: o Aurora Social envia na hora marcada, e por isso "
                      "precisa estar aberto e conectado nessa hora. Se estiver "
                      "fechado, ao abrir ele pergunta o que fazer." % destino)
         else:
             aviso = ("Agendar para %s. O Telegram guarda a mensagem e a "
-                     "envia na hora marcada, mesmo com o TeleZapp fechado."
+                     "envia na hora marcada, mesmo com o Aurora Social fechado."
                      % destino)
         texto_aviso = wx.StaticText(self, label=aviso)
         texto_aviso.Wrap(460)

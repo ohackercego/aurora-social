@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Fábio Scheffer Moraes
 """Leitores de midia dentro do app: imagem, audio, video e texto.
 
-Tudo abre numa janela do proprio TeleZapp, a partir do arquivo guardado na
+Tudo abre numa janela do proprio Aurora Social, a partir do arquivo guardado na
 pasta de dados do app. Documentos que o app nao sabe mostrar tem um botao
 explicito para abrir com o programa do Windows.
 """
@@ -207,10 +207,10 @@ def _abrir_no_windows(caminho):
 
 
 def _documento(pai, msg, caminho, texto, fala=None):
-    aviso = ("\n\nO TeleZapp não mostra este tipo de arquivo dentro do app. "
+    aviso = ("\n\nO Aurora Social não mostra este tipo de arquivo dentro do app. "
              "O botão Abrir com o programa do Windows usa o programa que o "
              "Windows tem para ele; o arquivo continua guardado na pasta do "
-             "TeleZapp.")
+             "Aurora Social.")
     dlg = _janela(
         pai, "Documento", texto + aviso, rotulo="Documento",
         botoes_extra=(

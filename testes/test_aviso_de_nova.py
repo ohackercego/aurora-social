@@ -135,10 +135,10 @@ def test_exemplo_de_notificacao_tem_dados_de_cada_tipo():
     assert an.exemplo_de_aviso(None) == (
         "Nova mensagem em Fábio Schefer. Ana, 10:00, Mensagem de teste")
     assert an.exemplo_de_aviso(None, "grupo") == (
-        "Nova mensagem em TeleZapp. Bia, 10:00, Mensagem de teste")
+        "Nova mensagem em Aurora Social. Bia, 10:00, Mensagem de teste")
     assert an.exemplo_de_aviso(None, "canal") == (
-        "Nova mensagem em Canal de atualizações do TeleZapp. "
-        "TeleZapp, 10:00, Mensagem de teste")
+        "Nova mensagem em Canal de atualizações do Aurora Social. "
+        "Aurora Social, 10:00, Mensagem de teste")
 
 
 def test_exemplo_usa_o_modelo_do_bloco_e_respeita_modelo_vazio():

@@ -12,7 +12,7 @@ from telezapp.nucleo import uso, uso_chamadas as uc
 STANZA = ('chamadas: meowcaller {"level":"info","stanza":"e=70441 offline=0 '
           'platform=android t=1794183348 version=2.26.43.76","filhos_da_oferta"'
           ':"audio[enc,rate] audio[enc,rate] capability[ver] enc[type,v] '
-          'net[medium] voip_settings[uncompressed]","message":"TeleZapp: '
+          'net[medium] voip_settings[uncompressed]","message":"Aurora Social: '
           'oferta recebida, stanza e filhos"}')
 CONTROLE = ('chamadas: meowcaller {"level":"info","controle":"offer",'
             '"atributos":"call-creator=...6118@lid call-id=ABC123DEF '
@@ -25,9 +25,9 @@ CODEC = ('chamadas: meowcaller {"level":"info","call_id":"ABC123DEF","codec":'
 RELAYS = ('chamadas: meowcaller {"level":"info","inbound":true,"ofertas":'
           '"bsb1c01(fna=false tok=1 auth=0 rtt=33) gru1c02(fna=false tok=0 '
           'auth=0 rtt=20) gig4c02(fna=false tok=0 auth=0 rtt=24)","escolhido"'
-          ':"gru1c02","sem_fna_heuristica":true,"message":"TeleZapp: relays"}')
+          ':"gru1c02","sem_fna_heuristica":true,"message":"Aurora Social: relays"}')
 TENTATIVA = ('chamadas: meowcaller {"level":"info","call_id":"ABC123DEF",'
-             '"relay":"bsb1c01","tentativa":3,"de":3,"message":"TeleZapp: '
+             '"relay":"bsb1c01","tentativa":3,"de":3,"message":"Aurora Social: '
              'midia no relay"}')
 FASE3 = "chamadas: chamada ABC123DEF: fase 3 depois de 4.0s"
 SOM = ("chamadas: chamada ABC123DEF: som do outro lado chegou (primeiro RTP) "

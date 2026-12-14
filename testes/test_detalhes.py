@@ -55,4 +55,4 @@ def test_estatisticas_contam_por_tipo_e_somam_o_espaco(tmp_path):
     assert linhas[0] == "Mensagens guardadas: 10."
     assert "Fotos: 1 (1 baixada, 2 KB)." in linhas
     assert "Vídeos: 1." in linhas
-    assert linhas[-1].startswith("Espaço no TeleZapp: ")
+    assert linhas[-1].startswith("Espaço no Aurora Social: ")

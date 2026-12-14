@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Fábio Scheffer Moraes
 """Encaminhar mensagens: o que enviar de cada uma e para onde. Sem wx.
 
-O TeleZapp reenvia o conteudo (texto, ou o arquivo ja baixado com a legenda)
+O Aurora Social reenvia o conteudo (texto, ou o arquivo ja baixado com a legenda)
 pelo envio normal de cada conta, entao vale entre conversas, contas e
 servicos diferentes. Nao e o encaminhamento do proprio servico (sem o
 aviso "Encaminhada").

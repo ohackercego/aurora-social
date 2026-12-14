@@ -44,7 +44,7 @@ class DialogoConfiguracoes(wx.Dialog):
     def __init__(self, pai, cfg, aplicador, categoria_inicial=None,
                  fala=None, privacidade=None, ia=None, atalhos=None):
         """aplicador(chave, valor) executa uma mudanca (efeitos incluidos)."""
-        super().__init__(pai, title="Configurações do TeleZapp",
+        super().__init__(pai, title="Configurações do Aurora Social",
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.modelo = ModeloConfiguracoes(cfg)
         self.modelo.registro = atalhos   # funcoes que aceitam atalho
@@ -461,7 +461,7 @@ class DialogoConfiguracoes(wx.Dialog):
         """Caixa de pacotes, lista de eventos (Enter ou Espaco ativa e
         desativa) e, no evento, Ouvir som, Procurar som e, nos pacotes
         personalizados, a caixa com os arquivos que ja estao na pasta. Os
-        pacotes Padrao e TeleZapp nao se editam."""
+        pacotes Padrao e Aurora Social nao se editam."""
         p, lay = self.painel, self.lay_painel
         lay.Add(wx.StaticText(p, label="Pacote de sons:"), 0,
                 wx.LEFT | wx.RIGHT | wx.TOP, 8)
@@ -864,7 +864,7 @@ class DialogoConfiguracoes(wx.Dialog):
                      "lista, use Espaço para ativar ou desativar cada "
                      "provedor, Configurar para a chave e o modelo (ou o "
                      "@nome do bot) e Subir e Descer para a ordem em que "
-                     "são tentados. Se um falhar, o TeleZapp passa para o "
+                     "são tentados. Se um falhar, o Aurora Social passa para o "
                      "próximo. Sem nenhum ativado, a tarefa fica desligada. "
                      "Os bots são serviços de terceiros: cada arquivo (ou "
                      "texto, no tradutor) vai para quem os mantém, pela sua "
@@ -1094,7 +1094,7 @@ class DialogoConfiguracoes(wx.Dialog):
     # ------------------------------------ privacidade das contas
     def _criar_privacidade_conta(self):
         """Escolhas de privacidade da conta (ficam no servico, nao no
-        TeleZapp), lidas ao abrir a categoria. Com mais de uma conta, uma
+        Aurora Social), lidas ao abrir a categoria. Com mais de uma conta, uma
         caixa escolhe qual; cada servico mostra os campos que tem."""
         from telezapp.nucleo import privacidade_conta as pw
         p = self.painel
@@ -1366,7 +1366,7 @@ class DialogoConfiguracoes(wx.Dialog):
                 "guardou passam a abrir também em outro computador, quando "
                 "você levar a pasta de dados. Quem tiver o arquivo pode "
                 "tentar adivinhar a frase, então use uma frase longa e que "
-                "só você saiba. Antes, o TeleZapp deixa uma cópia do arquivo "
+                "só você saiba. Antes, o Aurora Social deixa uma cópia do arquivo "
                 "atual ao lado. Continuar?", "Configurações",
                 wx.YES_NO | wx.ICON_QUESTION, dona or self) != wx.YES:
             return

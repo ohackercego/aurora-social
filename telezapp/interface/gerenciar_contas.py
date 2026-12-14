@@ -73,7 +73,7 @@ class DialogoContas(wx.Dialog):
         lay.Add(self.separar, 0, wx.LEFT | wx.RIGHT, 10)
         self.rotulo_pasta = wx.StaticText(
             self, label="Pasta dos dados das &contas (vazia: a pasta "
-                        "padrão do TeleZapp):")
+                        "padrão do Aurora Social):")
         lay.Add(self.rotulo_pasta, 0, wx.LEFT | wx.RIGHT | wx.TOP, 10)
         self.pasta = wx.TextCtrl(self, value=pasta or "", size=(440, -1),
                                  name="Pasta dos dados das contas")

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Links que o Windows entregou ao TeleZapp (--link).
+"""Links que o Windows entregou ao Aurora Social (--link).
 
 Quem foi aberto so para entregar o link o grava aqui e avisa a abertura que ja
 esta rodando (nucleo.instancia), que os retira. Sem wx.

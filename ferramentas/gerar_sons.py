@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Gera os sons de exemplo dos eventos do TeleZapp, todos sintetizados aqui
+"""Gera os sons de exemplo dos eventos do Aurora Social, todos sintetizados aqui
 (nenhuma amostra de terceiros), em Ogg Vorbis estereo.
 
 Cada som e curto (no maximo 2 segundos), comeca no primeiro instante do
@@ -9,7 +9,7 @@ em zero. Uso:
 
     venv\\Scripts\\python ferramentas\\gerar_sons.py [pasta de saida]
 
-Sem argumento grava em telezapp/sons o pacote "TeleZapp" e, em
+Sem argumento grava em telezapp/sons o pacote "Aurora Social" e, em
 telezapp/sons/pacotes/<id>, os outros da casa (Cristal, Marimba, Retro e
 Suave): mesmos eventos e melodias, com timbre e ritmo proprios (Configuracoes,
 Sons, Pacote de sons). Com argumentos: pasta de saida e, opcional, o pacote.

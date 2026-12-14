@@ -10,9 +10,9 @@ from telezapp.nucleo import copia_oficial as co
 
 @pytest.fixture
 def programa(tmp_path):
-    pasta = tmp_path / "TeleZapp"
+    pasta = tmp_path / "Aurora Social"
     (pasta / "_internal").mkdir(parents=True)
-    (pasta / "TeleZapp.exe").write_bytes(b"programa")
+    (pasta / "Aurora Social.exe").write_bytes(b"programa")
     (pasta / "_internal" / "a.dll").write_bytes(b"biblioteca")
     return pasta
 
@@ -24,7 +24,7 @@ def _lista(programa):
 def test_copia_igual_e_oficial_e_ignora_dados_e_marcas(programa):
     baixar = _lista(programa)
     lista = baixar()
-    assert set(lista) == {"TeleZapp.exe", "_internal/a.dll"}
+    assert set(lista) == {"Aurora Social.exe", "_internal/a.dll"}
     (programa / "dados").mkdir()
     (programa / "dados" / "plugin.dll").write_bytes(b"dos dados")
     (programa / "sem-boas-vindas.txt").write_text("x")
@@ -32,7 +32,7 @@ def test_copia_igual_e_oficial_e_ignora_dados_e_marcas(programa):
 
 
 @pytest.mark.parametrize("mexer", [
-    lambda p: (p / "TeleZapp.exe").write_bytes(b"presentinho"),
+    lambda p: (p / "Aurora Social.exe").write_bytes(b"presentinho"),
     lambda p: (p / "_internal" / "a.dll").unlink(),
     lambda p: (p / "_internal" / "b.dll").write_bytes(b"a mais"),
 ])
@@ -88,10 +88,10 @@ def test_baixar_lista_distingue_404_de_outros_erros():
 
     def abrir(pedido, tempo):
         urls.append(pedido.full_url)
-        return Resposta(("a" * 64 + " *TeleZapp.exe\n").encode())
-    assert co.baixar_lista("2026.1.1.0", abrir) == {"TeleZapp.exe": "a" * 64}
+        return Resposta(("a" * 64 + " *Aurora Social.exe\n").encode())
+    assert co.baixar_lista("2026.1.1.0", abrir) == {"Aurora Social.exe": "a" * 64}
     assert urls[0].startswith(
-        "https://github.com/reffehcsoibaf/TeleZapp/releases/download/"
+        "https://github.com/reffehcsoibaf/Aurora Social/releases/download/"
         "2026.1.1.0/")
 
 

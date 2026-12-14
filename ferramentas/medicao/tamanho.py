@@ -89,7 +89,7 @@ def main():
     for n, t in sorted(tam.items(), key=lambda x: -x[1])[:25]:
         out.append(f"{t/1e6:8.1f} MB  {n}  (de: {', '.join(donos.get(n, ['-']))})")
     # codigo do proprio app, por modulo/pasta
-    out += ["", "# Codigo do TeleZapp (.py) por pasta", ""]
+    out += ["", "# Codigo do Aurora Social (.py) por pasta", ""]
     pastas = {}
     for p in (RAIZ / "telezapp").rglob("*"):
         if p.is_file() and "__pycache__" not in p.parts:

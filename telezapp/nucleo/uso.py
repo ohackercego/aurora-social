@@ -390,7 +390,7 @@ def texto_para_ver(dados):
     """O que seria enviado, em frases para ler com o leitor de tela, mais o
     JSON exato no fim."""
     linhas = [
-        "Estas são as informações que o TeleZapp enviaria, no máximo uma vez "
+        "Estas são as informações que o Aurora Social enviaria, no máximo uma vez "
         "por dia. Não vai nenhuma mensagem, nome, telefone, arquivo nem "
         "registro (log).",
         "As medidas de uso (tempos, quedas, ações lentas, erros) se acumulam "
@@ -508,7 +508,7 @@ def _enviar(dados):
     pedido = urllib.request.Request(
         ENDERECO, data=corpo, method="POST",
         headers={"Content-Type": "application/json",
-                 "User-Agent": "TeleZapp/" + VERSAO})
+                 "User-Agent": "Aurora Social/" + VERSAO})
     with urllib.request.urlopen(pedido, timeout=15) as r:
         if not 200 <= r.status < 300:
             return False

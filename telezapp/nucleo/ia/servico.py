@@ -129,7 +129,7 @@ def enviar_pela_rede(pedido):
             "Content-Type": "application/json"})
     # Sem um User-Agent proprio a Groq (Cloudflare) responde 403, erro 1010,
     # ao do Python, e parece chave recusada
-    cabecalhos.setdefault("User-Agent", "TeleZapp/" + VERSAO)
+    cabecalhos.setdefault("User-Agent", "Aurora Social/" + VERSAO)
     req = urllib.request.Request(pedido.url, data=dados, headers=cabecalhos,
                                  method=pedido.metodo)
     try:

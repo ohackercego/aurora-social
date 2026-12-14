@@ -420,7 +420,7 @@ class DialogoAvisoNova(wx.Dialog):
         self.botoes_tipo = {}
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(wx.StaticText(
-            self, label="O que o TeleZapp fala quando chega uma mensagem "
+            self, label="O que o Aurora Social fala quando chega uma mensagem "
                         "nova. Escolha o tipo de conversa para marcar os "
                         "itens e escrever o modelo da frase com as flags."),
             0, wx.ALL, 10)

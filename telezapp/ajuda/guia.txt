@@ -1,7 +1,7 @@
 # Primeiros passos
-O TeleZapp reúne o WhatsApp e o Telegram numa só janela do Windows, pensada para quem usa leitores de tela. Todos os controles são os do próprio Windows, sem telas desenhadas à mão, e por isso os leitores de tela os leem normalmente.
+O Aurora Social reúne o WhatsApp e o Telegram numa só janela do Windows, pensada para quem usa leitores de tela. Todos os controles são os do próprio Windows, sem telas desenhadas à mão, e por isso os leitores de tela os leem normalmente.
 
-Os avisos que o TeleZapp fala por conta própria, como mensagem nova e resultado da inteligência artificial, são testados com o NVDA e o JAWS. Com outros leitores de tela, boa parte deles aparece na barra de situação.
+Os avisos que o Aurora Social fala por conta própria, como mensagem nova e resultado da inteligência artificial, são testados com o NVDA e o JAWS. Com outros leitores de tela, boa parte deles aparece na barra de situação.
 
 Para começar, use Menu, Novo, Nova conta. Veja os assuntos Conta do Telegram e Conta do WhatsApp.
 
@@ -10,9 +10,9 @@ Alt abre o Menu. Os assuntos ficam em submenus, que abrem com a seta para a dire
 Tab passa pelos controles da janela.
 F1 abre este guia. Nele, escolha o assunto com as setas e aperte Enter para ir ao texto. Esc fecha o guia.
 Shift+F1 mostra um resumo das teclas.
-Control+F1 liga o treinamento do teclado: cada combinação de teclas que você apertar com o TeleZapp em foco é dita, com o que ela faz, e nada é executado. Control+F1 ou Esc sai desse modo.
+Control+F1 liga o treinamento do teclado: cada combinação de teclas que você apertar com o Aurora Social em foco é dita, com o que ela faz, e nada é executado. Control+F1 ou Esc sai desse modo.
 
-O TeleZapp é um software experimental, em desenvolvimento: pode ter erros, inclusive em mensagens e conversas. Use por sua conta e risco.
+O Aurora Social é um software experimental, em desenvolvimento: pode ter erros, inclusive em mensagens e conversas. Use por sua conta e risco.
 
 Versão {{versao}}. Software livre, licença GNU GPL versão 3 ou posterior. Desenvolvido por Fábio Scheffer Moraes. Site e downloads: {{site}}
 
@@ -21,19 +21,19 @@ Ao abrir o arquivo baixado, a primeira tela tem os botões Instalar, Criar cópi
 
 Na instalação, os dados ficam na pasta do seu usuário do Windows. Na cópia portátil, ficam na pasta dados, ao lado do programa.
 
-Cópia portátil em pendrive ou disco externo: o banco de conversas pode se danificar se o disco for desconectado com o TeleZapp aberto, se o computador suspender com ele aberto ou se a pasta for copiada com ele aberto. Feche o TeleZapp (Ferramentas, Sair) antes de ejetar o disco, use Remover com segurança do Windows e, para levar os dados a outro lugar, use Fazer backup e Restaurar backup. Quando os dados estão em disco externo, em pendrive ou em rede, o TeleZapp avisa isso ao abrir; para não ver o aviso, desmarque Avisar quando os dados estão em disco externo, em Configurações, Sistema. Ao abrir, ele também confere em segundo plano se o banco de conversas está inteiro e avisa se encontrar defeito.
+Cópia portátil em pendrive ou disco externo: o banco de conversas pode se danificar se o disco for desconectado com o Aurora Social aberto, se o computador suspender com ele aberto ou se a pasta for copiada com ele aberto. Feche o Aurora Social (Ferramentas, Sair) antes de ejetar o disco, use Remover com segurança do Windows e, para levar os dados a outro lugar, use Fazer backup e Restaurar backup. Quando os dados estão em disco externo, em pendrive ou em rede, o Aurora Social avisa isso ao abrir; para não ver o aviso, desmarque Avisar quando os dados estão em disco externo, em Configurações, Sistema. Ao abrir, ele também confere em segundo plano se o banco de conversas está inteiro e avisa se encontrar defeito.
 
-Ajuda, Verificar atualizações consulta as versões publicadas. Se houver uma nova, a janela mostra as novidades. Com Sim, o TeleZapp baixa o arquivo, confere, fecha e abre de novo já atualizado. Seus dados não são afetados.
+Ajuda, Verificar atualizações consulta as versões publicadas. Se houver uma nova, a janela mostra as novidades. Com Sim, o Aurora Social baixa o arquivo, confere, fecha e abre de novo já atualizado. Seus dados não são afetados.
 
-Uma cópia que não se atualiza sozinha mostra um botão que abre a página de download. Baixe o zip, feche o TeleZapp e troque a pasta do programa pela nova.
+Uma cópia que não se atualiza sozinha mostra um botão que abre a página de download. Baixe o zip, feche o Aurora Social e troque a pasta do programa pela nova.
 
-Ao abrir, o TeleZapp avisa enquanto houver uma versão nova que você não instalou. Se você responder Não, ele pergunta o que fazer:
+Ao abrir, o Aurora Social avisa enquanto houver uma versão nova que você não instalou. Se você responder Não, ele pergunta o que fazer:
 Não me avise mais sobre essa versão: só volta a avisar quando sair outra.
-Talvez mais tarde: é o padrão, e a janela aparece de novo na próxima vez que você abrir o TeleZapp.
+Talvez mais tarde: é o padrão, e a janela aparece de novo na próxima vez que você abrir o Aurora Social.
 
 Em Configurações, Atualizações, dá para desligar o aviso por completo. Ajuda, Verificar atualizações continua mostrando a janela quando você pedir.
 
-O TeleZapp também consulta de tempos em tempos enquanto está aberto. A caixa "Buscar atualizações periodicamente com o TeleZapp aberto" liga isso e depende de "Avisar quando houver versão nova do TeleZapp". A lista "Intervalo da busca por atualizações" escolhe 1, 6, 12 ou 24 horas. Durante uma chamada ou com outra janela aberta, a consulta espera 5 minutos e tenta de novo.
+O Aurora Social também consulta de tempos em tempos enquanto está aberto. A caixa "Buscar atualizações periodicamente com o Aurora Social aberto" liga isso e depende de "Avisar quando houver versão nova do Aurora Social". A lista "Intervalo da busca por atualizações" escolhe 1, 6, 12 ou 24 horas. Durante uma chamada ou com outra janela aberta, a consulta espera 5 minutos e tenta de novo.
 
 # O menu
 Aperte Alt para abrir o Menu. Use a seta para baixo para percorrer, a seta para a direita para entrar num submenu, a seta para a esquerda para voltar e Esc para fechar.
@@ -43,8 +43,8 @@ Novo: tudo o que se cria. Nova mensagem, Nova chamada, Nova enquete, Novo contat
 Ir para: a lista de conversas, a lista de mensagens, o campo editável (onde se escreve a mensagem), os filtros de serviço ou conta e de tipo de conversa, o submenu Tipo de conversa, que escolhe um tipo direto, e a mensagem respondida.
 Mensagens, Conversas, Contatos, Chamadas e Mídias: os comandos de cada assunto.
 Exibir: o que as listas mostram e o que é falado.
-Ferramentas: Gerenciar contas, Reconectar as contas, Editar o meu perfil, Fazer backup, Restaurar backup, Configurações, Instalar, Criar cópia portátil, Desinstalar, Personalizar os atalhos, Minimizar a janela e continuar em segundo plano, Reiniciar o TeleZapp e Sair.
-Ajuda: Guia de uso, Teclas de atalho, Novidades desta versão, Página do projeto na internet, Feedback, Entrar no grupo de suporte no WhatsApp, Verificar atualizações, Exportar logs, Abrir a pasta de logs, Abrir a pasta de sons, o submenu Depurar e Sobre o TeleZapp.
+Ferramentas: Gerenciar contas, Reconectar as contas, Editar o meu perfil, Fazer backup, Restaurar backup, Configurações, Instalar, Criar cópia portátil, Desinstalar, Personalizar os atalhos, Minimizar a janela e continuar em segundo plano, Reiniciar o Aurora Social e Sair.
+Ajuda: Guia de uso, Teclas de atalho, Novidades desta versão, Página do projeto na internet, Feedback, Entrar no grupo de suporte no WhatsApp, Verificar atualizações, Exportar logs, Abrir a pasta de logs, Abrir a pasta de sons, o submenu Depurar e Sobre o Aurora Social.
 
 Para sair do programa, há também o botão Sair, logo depois do campo de busca, e Ctrl+Q.
 
@@ -66,12 +66,12 @@ Em Configurações, "Mostrar as teclas de atalho nos controles" põe a tecla no 
 # Conta do Telegram
 Em Novo, Nova conta, escolha o Telegram. Informe o telefone, depois o código que o Telegram envia e, se existir, a senha da verificação em duas etapas.
 
-A versão empacotada do TeleZapp já leva as credenciais do programa no Telegram e não pede nada além do telefone e dos códigos.
+A versão empacotada do Aurora Social já leva as credenciais do programa no Telegram e não pede nada além do telefone e dos códigos.
 
-Se uma cópia vier sem elas, por exemplo rodando do código-fonte, na primeira conta do Telegram o TeleZapp pede o "api id" e o "api hash". Eles identificam o programa perante o Telegram, não a sua conta, e cada pessoa pode criar os seus de graça:
+Se uma cópia vier sem elas, por exemplo rodando do código-fonte, na primeira conta do Telegram o Aurora Social pede o "api id" e o "api hash". Eles identificam o programa perante o Telegram, não a sua conta, e cada pessoa pode criar os seus de graça:
 Entre em my.telegram.org com o seu telefone.
 Abra "API development tools".
-Preencha o nome e um apelido do aplicativo; qualquer um serve, por exemplo TeleZapp.
+Preencha o nome e um apelido do aplicativo; qualquer um serve, por exemplo Aurora Social.
 Copie o api id, só com números, e o api hash, uma sequência longa de letras e números.
 
 Eles ficam só neste computador, guardados uma vez.
@@ -82,14 +82,14 @@ Em Novo, Nova conta, escolha o WhatsApp. Escolha quanto histórico pedir ao celu
 Parear com número de telefone: digite o número em formato internacional, como +55 51 99999 8888, e depois o código de oito caracteres no celular.
 Parear via QR Code: o QR abre em tela cheia. Esc volta.
 
-Contas do aplicativo WhatsApp Business costumam entregar a computadores pareados bem menos histórico do que o WhatsApp comum, muitas vezes só a última mensagem de cada conversa, mesmo escolhendo o período total ao parear. Isso acontece também no WhatsApp Web oficial, então não é falha do TeleZapp nem se resolve repareando.
+Contas do aplicativo WhatsApp Business costumam entregar a computadores pareados bem menos histórico do que o WhatsApp comum, muitas vezes só a última mensagem de cada conversa, mesmo escolhendo o período total ao parear. Isso acontece também no WhatsApp Web oficial, então não é falha do Aurora Social nem se resolve repareando.
 
-Nessas contas, o item "Buscar mensagens que faltam no celular" também pode ficar sem resposta: depois de cerca de 45 segundos, o TeleZapp avisa que o celular não respondeu. As mensagens novas, recebidas depois do pareamento, chegam normalmente.
+Nessas contas, o item "Buscar mensagens que faltam no celular" também pode ficar sem resposta: depois de cerca de 45 segundos, o Aurora Social avisa que o celular não respondeu. As mensagens novas, recebidas depois do pareamento, chegam normalmente.
 
 # Mensagens que chegam com o programa fechado
 Ao reconectar, o WhatsApp entrega só a parte final delas, cerca das últimas horas. O resto fica só no celular.
 
-Por isso, ao terminar a sincronia, o TeleZapp pede sozinho ao celular, uma conversa de cada vez, as mensagens que ficaram faltando logo antes das entregues. Quando acha alguma, avisa "Busca automática: encontrei N mensagens que faltavam em ...". O celular precisa estar ligado e com internet.
+Por isso, ao terminar a sincronia, o Aurora Social pede sozinho ao celular, uma conversa de cada vez, as mensagens que ficaram faltando logo antes das entregues. Quando acha alguma, avisa "Busca automática: encontrei N mensagens que faltavam em ...". O celular precisa estar ligado e com internet.
 
 A caixa "Buscar sozinho as mensagens que faltam ao reconectar" está em Configurações, Mensagens.
 
@@ -104,14 +104,14 @@ Nova conta: abre a mesma janela de Menu, Novo, Nova conta.
 Excluir: apaga a sessão e as conversas guardadas daquela conta neste computador. Nada é apagado nos serviços.
 Renomear: dá à conta um nome seu, que vale nas listas e nos filtros.
 
-Mais abaixo, a caixa "Guardar os dados de cada conta em uma pasta separada" e o campo da pasta: com mais de uma conta, cada uma pode ficar numa pasta própria em vez de todas no mesmo lugar. "Escolher a pasta..." abre a janela de pastas do Windows. Vazio, usa a pasta padrão. Essa mudança só vale depois de reiniciar o TeleZapp (ele oferece reiniciar na hora, ao fechar esta janela).
+Mais abaixo, a caixa "Guardar os dados de cada conta em uma pasta separada" e o campo da pasta: com mais de uma conta, cada uma pode ficar numa pasta própria em vez de todas no mesmo lugar. "Escolher a pasta..." abre a janela de pastas do Windows. Vazio, usa a pasta padrão. Essa mudança só vale depois de reiniciar o Aurora Social (ele oferece reiniciar na hora, ao fechar esta janela).
 
 # Editar o meu perfil
 Ferramentas, "Editar o meu perfil" lê o perfil da conta e abre uma janela com o nome, o recado e, no Telegram, o sobrenome. Se houver mais de uma conta conectada, você escolhe qual.
 
-Mude o que quiser e use "Escolher foto nova" para trocar a foto. Qualquer imagem JPG, PNG, BMP ou WebP serve: o TeleZapp recorta o centro em quadrado e ajusta o tamanho.
+Mude o que quiser e use "Escolher foto nova" para trocar a foto. Qualquer imagem JPG, PNG, BMP ou WebP serve: o Aurora Social recorta o centro em quadrado e ajusta o tamanho.
 
-O TeleZapp envia só o que você mudou. A alteração vale na conta, então aparece também no celular e para os seus contatos. Se o serviço não aceitar uma parte, o TeleZapp diz qual.
+O Aurora Social envia só o que você mudou. A alteração vale na conta, então aparece também no celular e para os seus contatos. Se o serviço não aceitar uma parte, o Aurora Social diz qual.
 
 Limites:
 WhatsApp: 25 caracteres no nome e 139 no recado.
@@ -120,7 +120,7 @@ Telegram: 64 no nome e no sobrenome e 70 no recado, ou 140 com Premium.
 Por enquanto, não dá para remover a foto por aqui.
 
 # A janela principal
-Ao abrir o TeleZapp, o foco vai para o início da lista de Conversas. A lista sempre começa no topo, mas dentro de cada conversa o TeleZapp lembra onde você parou.
+Ao abrir o Aurora Social, o foco vai para o início da lista de Conversas. A lista sempre começa no topo, mas dentro de cada conversa o Aurora Social lembra onde você parou.
 
 Sem conversa aberta, só a lista de Conversas aparece. Enter abre a conversa e leva você à lista de Mensagens. Com a conversa aberta, a caixa para escrever fica logo abaixo das mensagens. Esc fecha a conversa e esconde as duas.
 
@@ -128,17 +128,17 @@ Se a conversa tem mensagens não lidas, ela abre com o foco no marcador, mesmo q
 
 Com uma conversa aberta, o título da janela mostra o status da pessoa depois do nome: online, visto por último ou digitando. A opção está em Configurações, Interface: "Mostrar status de presença no título da janela".
 
-Contatos online (WhatsApp e Telegram), desligado de fábrica: ligue "Mostrar o tipo de conversa Contatos online" em Configurações, Interface, Contatos online. Depois, em "Tipo de conversa", escolha "Contatos online" para ver quem está conectado agora, em ordem alfabética, uma pessoa por linha ("Laura, online"). No WhatsApp, a conexão não vem de todos de uma vez, então o TeleZapp pergunta pessoa por pessoa, aos poucos; no Telegram, ele pergunta em lotes de 100 pessoas, mais rápido. Em ambos, ao entrar nesse tipo (e de novo, se você voltar depois de 10 minutos). Enquanto verifica, o leitor de tela diz o andamento ("Verificando: 25 por cento") e, no fim, "Lista atualizada: 5 contatos online". Enter abre a conversa da pessoa. Em Configurações, Interface, no botão "Contatos online", você escolhe "Quem verificar" (as pessoas com conversa iniciada, só os contatos salvos, só as pessoas dos seus grupos, ou tudo; as pessoas de grupo aparecem com o nome do grupo, e Enter cria uma conversa nova com elas) e "Quantas pessoas verificar" (de 30 até todas, das mais recentes às mais antigas; as conversas fixadas são verificadas sempre; as arquivadas também; as trancadas só quando estiverem à vista, isto é, sem código exigido ou com o código já digitado, ou quando você marcar, em Configurações, Privacidade, Conversas trancadas, "Mostrar em Contatos online as pessoas das conversas trancadas": elas aparecem na lista mesmo com as trancadas escondidas e, para abrir a conversa ou usar o menu dela, o TeleZapp pede o código secreto). No WhatsApp só funciona se você também aparecer online; no Telegram, só aparece quem não esconde o "visto por último". Nos dois, não mostra quem esconde a conexão. As pessoas dos grupos só existem no WhatsApp.
+Contatos online (WhatsApp e Telegram), desligado de fábrica: ligue "Mostrar o tipo de conversa Contatos online" em Configurações, Interface, Contatos online. Depois, em "Tipo de conversa", escolha "Contatos online" para ver quem está conectado agora, em ordem alfabética, uma pessoa por linha ("Laura, online"). No WhatsApp, a conexão não vem de todos de uma vez, então o Aurora Social pergunta pessoa por pessoa, aos poucos; no Telegram, ele pergunta em lotes de 100 pessoas, mais rápido. Em ambos, ao entrar nesse tipo (e de novo, se você voltar depois de 10 minutos). Enquanto verifica, o leitor de tela diz o andamento ("Verificando: 25 por cento") e, no fim, "Lista atualizada: 5 contatos online". Enter abre a conversa da pessoa. Em Configurações, Interface, no botão "Contatos online", você escolhe "Quem verificar" (as pessoas com conversa iniciada, só os contatos salvos, só as pessoas dos seus grupos, ou tudo; as pessoas de grupo aparecem com o nome do grupo, e Enter cria uma conversa nova com elas) e "Quantas pessoas verificar" (de 30 até todas, das mais recentes às mais antigas; as conversas fixadas são verificadas sempre; as arquivadas também; as trancadas só quando estiverem à vista, isto é, sem código exigido ou com o código já digitado, ou quando você marcar, em Configurações, Privacidade, Conversas trancadas, "Mostrar em Contatos online as pessoas das conversas trancadas": elas aparecem na lista mesmo com as trancadas escondidas e, para abrir a conversa ou usar o menu dela, o Aurora Social pede o código secreto). No WhatsApp só funciona se você também aparecer online; no Telegram, só aparece quem não esconde o "visto por último". Nos dois, não mostra quem esconde a conexão. As pessoas dos grupos só existem no WhatsApp.
 
-Aviso de "ficou online" (desligado de fábrica): em Configurações, Interface, "Avisar quando alguém ficar online" fala "Fulano ficou online" quando uma pessoa se conecta. Pode ser "Não avisar", "Só da conversa aberta" ou "De todas as pessoas verificadas" (as 40 mais recentes e as fixadas). Para acompanhar, a sua conta aparece online enquanto a janela do TeleZapp está em uso; 20 segundos depois de você sair dela volta ao normal, para o celular tocar. Para desligar de novo, escolha "Não avisar". A caixa "Avisar também quando alguém sair do online", logo abaixo, desligada de fábrica, faz o TeleZapp falar também "Fulano saiu do online." para as mesmas pessoas; só avisa de quem estava online. Se o aviso de "ficou online" estiver em "Não avisar", este também fica calado.
+Aviso de "ficou online" (desligado de fábrica): em Configurações, Interface, "Avisar quando alguém ficar online" fala "Fulano ficou online" quando uma pessoa se conecta. Pode ser "Não avisar", "Só da conversa aberta" ou "De todas as pessoas verificadas" (as 40 mais recentes e as fixadas). Para acompanhar, a sua conta aparece online enquanto a janela do Aurora Social está em uso; 20 segundos depois de você sair dela volta ao normal, para o celular tocar. Para desligar de novo, escolha "Não avisar". A caixa "Avisar também quando alguém sair do online", logo abaixo, desligada de fábrica, faz o Aurora Social falar também "Fulano saiu do online." para as mesmas pessoas; só avisa de quem estava online. Se o aviso de "ficou online" estiver em "Não avisar", este também fica calado.
 
-Sem conversa aberta e sem nenhuma atividade em andamento, o título mostra entre parênteses quantas conversas têm mensagens não lidas, por exemplo "TeleZapp (3)". São as mesmas do filtro Não lidas, somando todas as contas.
+Sem conversa aberta e sem nenhuma atividade em andamento, o título mostra entre parênteses quantas conversas têm mensagens não lidas, por exemplo "Aurora Social (3)". São as mesmas do filtro Não lidas, somando todas as contas.
 
-Os avanços longos abrem uma janela com uma barra de progresso, que o leitor de tela acompanha: atualizar o TeleZapp, instalar, criar cópia portátil, fazer e restaurar backup, baixar uma mídia que você pediu e enviar um arquivo grande.
+Os avanços longos abrem uma janela com uma barra de progresso, que o leitor de tela acompanha: atualizar o Aurora Social, instalar, criar cópia portátil, fazer e restaurar backup, baixar uma mídia que você pediu e enviar um arquivo grande.
 
 O download e o envio só abrem a janela se passarem de um segundo. O download pode ser cancelado ali, também com Esc. Dá para desligar isso para as transferências em Configurações, Mídias.
 
-O TeleZapp não fala a porcentagem. Se a barra fala, bipa, faz os dois ou fica quieta é a configuração de barras de progresso do leitor de tela. A janela só diz a etapa, e a etapa é falada quando muda.
+O Aurora Social não fala a porcentagem. Se a barra fala, bipa, faz os dois ou fica quieta é a configuração de barras de progresso do leitor de tela. A janela só diz a etapa, e a etapa é falada quando muda.
 
 # Filtros personalizados
 Em Configurações, Interface, o botão Filtros abre uma janela para criar os seus próprios filtros da lista de conversas. Cada filtro junta, de uma vez, o serviço ou a conta e o tipo de conversa.
@@ -153,7 +153,7 @@ Em Não contém, marque o que o filtro tira da lista: a conversa que casar com q
 
 Para mudar um filtro que já existe, escolha-o na lista e use Editar filtro: abre a mesma janela, com tudo já preenchido, e o filtro guarda o mesmo lugar na lista.
 
-O TeleZapp sugere um nome com o que você marcou, e você pode escrever outro. Salvar filtro guarda.
+O Aurora Social sugere um nome com o que você marcou, e você pode escrever outro. Salvar filtro guarda.
 
 Com os filtros ativados e pelo menos um criado, as caixas de serviço, conta e tipo de conversa saem da tela principal. Com mais de um filtro, aparece a caixa Filtro (Alt+4) para trocar entre eles. As conversas trancadas não entram nos filtros: continuam aparecendo só com o código secreto.
 
@@ -162,9 +162,9 @@ Na tela principal, depois da caixa de tipo de conversa, aparece uma terceira cai
 
 A caixa só aparece quando a caixa de serviço ou conta (Alt+4) aponta para uma conta só: uma conta escolhida, ou "Telegram" ou "WhatsApp" quando há apenas uma conta daquele serviço. Com "Todas as contas", ou com mais de uma conta do mesmo serviço, ela some, para não misturar pastas de contas diferentes. Ela também some se a conta não tem pastas ou listas e quando os filtros personalizados estão ativados.
 
-Alt+6 leva o foco à caixa. Se ela não estiver na tela, o TeleZapp toca o som de erro e diz por quê. A pasta ou lista escolhida fica guardada para cada conta.
+Alt+6 leva o foco à caixa. Se ela não estiver na tela, o Aurora Social toca o som de erro e diz por quê. A pasta ou lista escolhida fica guardada para cada conta.
 
-No WhatsApp, a opção "Listas do WhatsApp como filtro", em Configurações, Interface, liga o recurso (vem ligada). Na primeira vez, o TeleZapp baixa as suas listas do celular. Desmarcada, a caixa e o botão somem e nada é baixado. Só entram as listas que você criou.
+No WhatsApp, a opção "Listas do WhatsApp como filtro", em Configurações, Interface, liga o recurso (vem ligada). Na primeira vez, o Aurora Social baixa as suas listas do celular. Desmarcada, a caixa e o botão somem e nada é baixado. Só entram as listas que você criou.
 
 Para colocar ou tirar uma conversa de uma pasta ou lista, abra os Detalhes da conversa e use o botão Pastas (Telegram) ou Listas (WhatsApp). Abre uma lista de caixas de marcar: marcada quer dizer que a conversa está naquela pasta. Marque ou desmarque com a barra de espaço e aperte Aplicar. A mudança vale também no celular e nos outros aplicativos da conta. No Telegram, as pastas compartilhadas não podem ser mudadas por aqui.
 
@@ -176,7 +176,7 @@ Os comentários abrem como uma conversa, com o nome "Comentários de" e o começ
 Os seus comentários aparecem na hora. Comentários novos de outras pessoas só aparecem quando você abre os comentários de novo. Canais sem grupo de discussão não têm o item.
 
 # Aviso de pedidos de entrada nos grupos
-Nos grupos do WhatsApp em que você é administrador e que exigem aprovação, a opção "Avisar pedidos de entrada nos meus grupos", em Configurações, Mensagens (desligada), faz o TeleZapp olhar se há pedidos esperando. Ao abrir, ele fala quantos pedidos esperam e em quais grupos; depois, a cada 5, 15, 30 ou 60 minutos (o intervalo também está em Configurações, Mensagens), fala só quando chega pedido novo. A janela dos pedidos continua nos Detalhes do grupo, no botão Pedidos de entrada: marque vários com Ctrl+Espaço e use Aprovar ou Recusar.
+Nos grupos do WhatsApp em que você é administrador e que exigem aprovação, a opção "Avisar pedidos de entrada nos meus grupos", em Configurações, Mensagens (desligada), faz o Aurora Social olhar se há pedidos esperando. Ao abrir, ele fala quantos pedidos esperam e em quais grupos; depois, a cada 5, 15, 30 ou 60 minutos (o intervalo também está em Configurações, Mensagens), fala só quando chega pedido novo. A janela dos pedidos continua nos Detalhes do grupo, no botão Pedidos de entrada: marque vários com Ctrl+Espaço e use Aprovar ou Recusar.
 
 # Selecionar várias conversas ou mensagens
 Ctrl+Espaço, na lista de conversas ou na de mensagens, liga o modo de seleção e já marca o item em foco.
@@ -205,12 +205,12 @@ O serviço a que ela pertence.
 A quantidade de mensagens não lidas.
 O autor da última mensagem, só nos grupos: "Você" ou o nome de quem enviou.
 O trecho da última mensagem, fora dos grupos, com "Você:" se foi sua.
-As reações novas às suas mensagens, desde que você abriu a conversa pela última vez, enquanto o TeleZapp está aberto.
+As reações novas às suas mensagens, desde que você abriu a conversa pela última vez, enquanto o Aurora Social está aberto.
 Quem reagiu e com qual emoji.
 
 Por padrão, aparecem as três primeiras, nesta ordem, e as outras vêm desligadas. Se a conversa estiver fixada ou silenciada, isso é dito sempre, logo depois do serviço.
 
-Para mudar, abra Configurações, categoria Interface, botão "Lista de conversas". Enter ou Espaço ativa e desativa o item em foco, e o TeleZapp fala "ativado" ou "desativado". Os botões "Mover para cima" e "Mover para baixo" mudam a ordem. "Restaurar o padrão" volta ao começo. Pelo menos um item fica sempre ativado. As mudanças só valem ao apertar OK ou Aplicar.
+Para mudar, abra Configurações, categoria Interface, botão "Lista de conversas". Enter ou Espaço ativa e desativa o item em foco, e o Aurora Social fala "ativado" ou "desativado". Os botões "Mover para cima" e "Mover para baixo" mudam a ordem. "Restaurar o padrão" volta ao começo. Pelo menos um item fica sempre ativado. As mudanças só valem ao apertar OK ou Aplicar.
 
 O mesmo está no menu Exibir, submenu "Lista de conversas": uma caixa de marcar para cada informação e "Ordem das informações". Ali as mudanças valem na hora.
 
@@ -236,7 +236,7 @@ Em cada bloco há um campo de modelo: nele você escreve a frase com uma flag po
 
 Marcar ou desmarcar um item numa lista tira ou acrescenta a flag dele no modelo daquele bloco. Escrever ou apagar uma flag no modelo marca ou desmarca o item da lista. O botão "Inserir flag" abre um menu com as flags: use as setas para escolher e Enter para acrescentar a flag ao fim daquele campo, sem apagar o que você escreveu.
 
-O botão "Testar notificação" de cada bloco toca o som da notificação e fala o modelo daquele bloco com dados falsos, sem enviar mensagem nem mexer nas conversas: a conversa individual se chama "Fábio Schefer", o grupo "TeleZapp" e o canal "Canal de atualizações do TeleZapp". Nos exemplos, individuais e grupos usam WhatsApp (com Ana e Bia), e canais usam Telegram (com TeleZapp); a conta é "Minha conta", a hora é 10:00 e o conteúdo é "Mensagem de teste". Se o modelo estiver vazio, o som toca e o botão avisa que aquele bloco não fala.
+O botão "Testar notificação" de cada bloco toca o som da notificação e fala o modelo daquele bloco com dados falsos, sem enviar mensagem nem mexer nas conversas: a conversa individual se chama "Fábio Schefer", o grupo "Aurora Social" e o canal "Canal de atualizações do Aurora Social". Nos exemplos, individuais e grupos usam WhatsApp (com Ana e Bia), e canais usam Telegram (com Aurora Social); a conta é "Minha conta", a hora é 10:00 e o conteúdo é "Mensagem de teste". Se o modelo estiver vazio, o som toca e o botão avisa que aquele bloco não fala.
 
 Quando uma informação não existe — uma mídia sem legenda, ou o nome da conversa na conversa aberta — essa parte simplesmente não é falada, como era antes do modelo editável. Se você apagar tudo do modelo de um bloco, as conversas daquele tipo param de falar; as notificações continuam, e os outros tipos não são afetados. Os três blocos começam com o modelo de fábrica, que fala "Nova mensagem em Ana. Ana, 10:00, oi" e, na conversa aberta, "Nova mensagem. Ana, 10:00, oi".
 
@@ -245,7 +245,7 @@ A escolha entra no backup, junto com as configurações.
 # Ler mensagens
 Na lista de conversas, Enter abre a conversa e leva você às mensagens: ao item Início das mensagens não lidas, se houver, ou à última mensagem. O leitor de tela fala esse item uma vez só, com a contagem, e a seta para baixo lê a primeira mensagem não lida. Esc fecha a conversa e volta para as conversas.
 
-A lista mostra 100 mensagens de cada vez. Para ver as anteriores, aperte Home: a primeira vez leva à primeira da lista, e a seguinte traz mais mensagens, com a seleção no mesmo lugar, e a seta para cima continua a leitura. Quando as guardadas no computador acabam, o TeleZapp pede mais ao serviço. No WhatsApp, ele avisa para abrir o aplicativo no celular, de onde vêm até 50 mensagens por vez. Para mudar esse número, use "Quantas mensagens buscar por vez", em Configurações, Mensagens. Ele vale para todas as conversas.
+A lista mostra 100 mensagens de cada vez. Para ver as anteriores, aperte Home: a primeira vez leva à primeira da lista, e a seguinte traz mais mensagens, com a seleção no mesmo lugar, e a seta para cima continua a leitura. Quando as guardadas no computador acabam, o Aurora Social pede mais ao serviço. No WhatsApp, ele avisa para abrir o aplicativo no celular, de onde vêm até 50 mensagens por vez. Para mudar esse número, use "Quantas mensagens buscar por vez", em Configurações, Mensagens. Ele vale para todas as conversas.
 
 Nos grupos do Telegram, a lista também mostra quem entrou, saiu, foi adicionado ou removido, sem som nem fala ao chegar. Para esconder esses avisos, desmarque "Mostrar os avisos de entrada e saída de membros" em Configurações, Mensagens.
 
@@ -282,7 +282,7 @@ Os botões vêm depois dos botões de resposta. Vale para texto e para foto, ví
 
 Nos detalhes, os links ficam numa lista logo depois do texto: as setas passam de um a outro, e Enter ou Espaço abre no navegador padrão do Windows. Só endereços http e https são abertos. A lista mostra o texto visível e o endereço real, para você saber para onde o link leva, inclusive quando ele está escondido atrás de um texto. Na mesma janela aparecem, quando existirem, as listas Botões de link e Pessoas mencionadas.
 
-Mensagens de empresas do WhatsApp com botões de resposta, como "Sim" e "Não", ou listas de opções avisam na linha da mensagem, por exemplo "com 2 botões (Tab)". Com a mensagem selecionada, Tab vai ao primeiro botão, Tab de novo ao próximo, e Espaço ou Enter toca, sem pedir confirmação. O TeleZapp fala "Enviado" ou "Não foi possível enviar".
+Mensagens de empresas do WhatsApp com botões de resposta, como "Sim" e "Não", ou listas de opções avisam na linha da mensagem, por exemplo "com 2 botões (Tab)". Com a mensagem selecionada, Tab vai ao primeiro botão, Tab de novo ao próximo, e Espaço ou Enter toca, sem pedir confirmação. O Aurora Social fala "Enviado" ou "Não foi possível enviar".
 
 Se houver mais de 12 opções, as demais ficam em Enter na mensagem, na lista Botões de resposta e opções dos detalhes. A resposta da empresa chega como uma mensagem nova, com os próximos botões. Botões de pagamento ainda não podem ser tocados.
 
@@ -310,7 +310,7 @@ Para responder a uma mensagem, selecione-a e use Responder, no menu Mensagem (a 
 
 Em grupos, digitar @ no começo da mensagem ou depois de um espaço abre a lista de membros para mencionar. Digite para filtrar, e Enter escolhe.
 
-No WhatsApp, o primeiro item dessa lista é "Todos do grupo, @todos ou @all", que também aparece ao filtrar por "todos" ou "all". Ele escreve @todos na mensagem, e todos os membros do grupo são avisados. Escrever @todos ou @all à mão tem o mesmo efeito. A menção a todos aparece como @todos, no TeleZapp e no celular. Em grupos com mais de 32 membros, o WhatsApp só deixa administradores mencionarem todos. O Telegram não tem esse recurso.
+No WhatsApp, o primeiro item dessa lista é "Todos do grupo, @todos ou @all", que também aparece ao filtrar por "todos" ou "all". Ele escreve @todos na mensagem, e todos os membros do grupo são avisados. Escrever @todos ou @all à mão tem o mesmo efeito. A menção a todos aparece como @todos, no Aurora Social e no celular. Em grupos com mais de 32 membros, o WhatsApp só deixa administradores mencionarem todos. O Telegram não tem esse recurso.
 
 Ctrl+V na caixa cola arquivos copiados no Explorer ou imagens. Eles esperam o Enter, e o texto da caixa, escrito antes ou depois da colagem, vira a legenda. Esc remove a mídia colada. Num áudio ou nota de voz, a legenda só existe no Telegram; no WhatsApp o texto vai como mensagem separada, depois da mídia.
 
@@ -322,8 +322,8 @@ A tecla Aplicativos ou Shift+F10 abre o menu da mensagem selecionada.
 Editar: F2, se a mensagem de texto for sua e estiver dentro do prazo: 15 minutos no WhatsApp, 48 horas no Telegram. Enter salva a edição e Esc cancela.
 Encaminhar: Ctrl+Shift+E, para a mensagem selecionada ou as marcadas no modo de seleção. Escolha as conversas e contatos na janela de busca. A mídia precisa já estar baixada. Na lista, "Meu status" aparece no topo: marcando, o conteúdo é publicado como status (WhatsApp: texto, foto, vídeo e voz) ou história (Telegram: foto e vídeo), depois de uma confirmação. O que não cabe no status é pulado.
 
-Cuidado com o WhatsApp ao encaminhar: o WhatsApp restringe contas que mandam muitas mensagens de uma vez, e isso já aconteceu com quem encaminhou centenas. Por isso o TeleZapp manda uma de cada vez, com uma pausa de poucos segundos. Os 20 primeiros envios (mensagens vezes conversas) saem logo; se houver mais, ele pergunta antes e o resto fica numa fila e sai devagar, cerca de 4 por minuto (400 envios levam mais de uma hora e meia). Você pode continuar usando o programa, inclusive em segundo plano, e pode encaminhar outras mensagens: elas entram no fim da fila. A fila fica só na memória: se você sair do TeleZapp, ele pergunta antes e descarta o que faltar. No Telegram não há fila.
-Copiar: Ctrl+C copia o texto da mensagem em foco. Ctrl+Shift+C copia o conteúdo dela: se a mensagem tem só um (a foto, o áudio, o texto, o link), copia direto; se tem mais de um, como foto com legenda e link, abre uma lista para você escolher o que copiar. Se a mídia ainda não foi baixada, o TeleZapp baixa e copia quando terminar. O menu de contexto tem um item de cópia para cada tipo de conteúdo.
+Cuidado com o WhatsApp ao encaminhar: o WhatsApp restringe contas que mandam muitas mensagens de uma vez, e isso já aconteceu com quem encaminhou centenas. Por isso o Aurora Social manda uma de cada vez, com uma pausa de poucos segundos. Os 20 primeiros envios (mensagens vezes conversas) saem logo; se houver mais, ele pergunta antes e o resto fica numa fila e sai devagar, cerca de 4 por minuto (400 envios levam mais de uma hora e meia). Você pode continuar usando o programa, inclusive em segundo plano, e pode encaminhar outras mensagens: elas entram no fim da fila. A fila fica só na memória: se você sair do Aurora Social, ele pergunta antes e descarta o que faltar. No Telegram não há fila.
+Copiar: Ctrl+C copia o texto da mensagem em foco. Ctrl+Shift+C copia o conteúdo dela: se a mensagem tem só um (a foto, o áudio, o texto, o link), copia direto; se tem mais de um, como foto com legenda e link, abre uma lista para você escolher o que copiar. Se a mídia ainda não foi baixada, o Aurora Social baixa e copia quando terminar. O menu de contexto tem um item de cópia para cada tipo de conteúdo.
 Copiar a transcrição ou descrição: no menu Mensagens, copia o texto que a IA fez da mídia. Vem sem tecla; escolha uma em Configurações, Atalhos.
 Responder em particular: no menu de contexto de uma mensagem de outra pessoa num grupo, abre a conversa particular com ela e cita a mensagem do grupo na resposta. É do WhatsApp.
 Apagar: Delete, sempre perguntando antes.
@@ -344,15 +344,15 @@ O botão "Participantes silenciados", nos detalhes do grupo (Ctrl+I), lista quem
 # Reações, edições e mensagens apagadas
 Quando alguém reage a uma mensagem, a reação aparece no fim da linha dela, por exemplo "reações: 👍 de Ana". Com mais de três, só a contagem, e os detalhes (Alt+Enter) listam todas.
 
-Se a reação for a uma mensagem sua, o TeleZapp também fala quem reagiu, com qual emoji e o começo da mensagem. Essa fala pode ser desligada em Configurações, categoria Avisos, "Falar reações às minhas mensagens".
+Se a reação for a uma mensagem sua, o Aurora Social também fala quem reagiu, com qual emoji e o começo da mensagem. Essa fala pode ser desligada em Configurações, categoria Avisos, "Falar reações às minhas mensagens".
 
 Para reagir, use Ctrl+Shift+G com a mensagem selecionada ou "Reagir..." no menu de contexto. Escolha um dos emojis da lista curta, "Outro emoji..." para buscar pelo nome ou "Tirar a minha reação".
 
 No WhatsApp, o que você apaga no celular também é apagado aqui. Para manter uma cópia neste computador, marque "Manter no computador o que eu apagar no WhatsApp do celular", em Configurações, Privacidade.
 
-No sentido contrário, ao apagar no TeleZapp, o WhatsApp também pode apagar no celular: ao apagar mensagens e conversas, ao limpar a conversa de um grupo, ao sair de um grupo apagando a conversa e na janela de limpeza, com a caixa "Apagar as mensagens também no celular". Deixe o WhatsApp aberto no celular para ele apagar junto; o TeleZapp pede isso antes de apagar conversas e de limpar. Numa limpeza grande, as mensagens saem aos poucos, em segundo plano. Só as mídias baixadas e as mensagens temporárias vencidas saem apenas deste computador.
+No sentido contrário, ao apagar no Aurora Social, o WhatsApp também pode apagar no celular: ao apagar mensagens e conversas, ao limpar a conversa de um grupo, ao sair de um grupo apagando a conversa e na janela de limpeza, com a caixa "Apagar as mensagens também no celular". Deixe o WhatsApp aberto no celular para ele apagar junto; o Aurora Social pede isso antes de apagar conversas e de limpar. Numa limpeza grande, as mensagens saem aos poucos, em segundo plano. Só as mídias baixadas e as mensagens temporárias vencidas saem apenas deste computador.
 
-Uma mensagem editada mostra o texto novo e termina com "(editada)". Uma mensagem apagada para todos pelo autor passa a ser lida como "mensagem apagada". Isso só vale para mensagens que o TeleZapp já tinha guardado.
+Uma mensagem editada mostra o texto novo e termina com "(editada)". Uma mensagem apagada para todos pelo autor passa a ser lida como "mensagem apagada". Isso só vale para mensagens que o Aurora Social já tinha guardado.
 
 # Emojis
 Ctrl+ponto insere um emoji na mensagem e também no texto da janela Novo status, que tem ainda o botão Inserir emoji. Digite parte do nome, como joinha, coração ou bolo, desça com a seta e aperte Enter.
@@ -371,11 +371,11 @@ A janela fala a palavra com erro e o número de sugestões. Escolha uma na lista
 O dicionário é o do idioma escolhido em Configurações, categoria Escrita. A opção "Avisar de erros de ortografia ao enviar" pergunta antes de enviar uma mensagem com palavras erradas.
 
 # Enviar localização e contatos
-"Enviar a minha localização...", no menu Mensagens, envia onde o computador está para a conversa aberta, no WhatsApp e no Telegram. O TeleZapp diz a precisão e pede confirmação.
+"Enviar a minha localização...", no menu Mensagens, envia onde o computador está para a conversa aberta, no WhatsApp e no Telegram. O Aurora Social diz a precisão e pede confirmação.
 
 Sem localizador, ou com a localização bloqueada no Windows, ele avisa e deixa digitar a latitude e a longitude. A posição vem do Windows, muitas vezes pelo Wi-Fi, e pode não ser exata. É um ponto fixo, não a localização em tempo real.
 
-Ao receber uma localização em tempo real no Telegram, a mensagem tem o botão "Ver localização em tempo real". A janela se atualiza sozinha, fala a distância e a direção do movimento e tem "Abrir no mapa". A caixa "Falar o movimento" liga e desliga a fala. No WhatsApp, o movimento só aparece no celular: o TeleZapp mostra o ponto de quando a localização foi enviada.
+Ao receber uma localização em tempo real no Telegram, a mensagem tem o botão "Ver localização em tempo real". A janela se atualiza sozinha, fala a distância e a direção do movimento e tem "Abrir no mapa". A caixa "Falar o movimento" liga e desliga a fala. No WhatsApp, o movimento só aparece no celular: o Aurora Social mostra o ponto de quando a localização foi enviada.
 
 "Enviar contatos...", no mesmo menu, envia cartões de contato para a conversa aberta. Digite para buscar na sua agenda e marque com Espaço quem vai no envio; só aparece quem tem telefone.
 
@@ -387,11 +387,11 @@ Mensagens agendadas: escreva a mensagem na caixa e use o botão "Agendar envio",
 
 Também dá para agendar fotos, vídeos, áudios, mensagens de voz e documentos: cole ou anexe os arquivos como faria para enviar (eles ficam esperando na caixa) e use o mesmo comando. Na janela, o texto vira a legenda e pode ficar vazio. Cada arquivo é agendado para a mesma hora; a legenda vai no primeiro que aceita (no WhatsApp, áudio e voz não têm legenda, então o texto vai como uma mensagem à parte). A resposta em andamento e as menções também valem. Se algum arquivo não puder ser agendado, os que já foram ficam agendados e o restante continua nos anexos.
 
-No Telegram, o servidor guarda a mensagem e a envia na hora marcada, mesmo com o TeleZapp fechado e o computador desligado.
+No Telegram, o servidor guarda a mensagem e a envia na hora marcada, mesmo com o Aurora Social fechado e o computador desligado.
 
-O WhatsApp não guarda mensagens agendadas: o TeleZapp as guarda e envia na hora marcada. Por isso ele precisa estar aberto e conectado nessa hora. Se estiver fechado ou sem conexão, ao abrir ele avisa quantas passaram da hora e pergunta: Sim envia agora, Não descarta, Cancelar deixa na lista para decidir depois.
+O WhatsApp não guarda mensagens agendadas: o Aurora Social as guarda e envia na hora marcada. Por isso ele precisa estar aberto e conectado nessa hora. Se estiver fechado ou sem conexão, ao abrir ele avisa quantas passaram da hora e pergunta: Sim envia agora, Não descarta, Cancelar deixa na lista para decidir depois.
 
-"Mensagens agendadas...", no mesmo menu, lista as da conversa aberta, da mais próxima para a mais distante. Nela, "Mudar o horário" e "Cancelar o envio" (que pede confirmação). Um arquivo agendado aparece com o tipo e o nome, como "foto (a.jpg): legenda". No WhatsApp o TeleZapp guarda uma cópia do arquivo até a hora de enviar, então ele pode ser apagado do computador depois de agendado.
+"Mensagens agendadas...", no mesmo menu, lista as da conversa aberta, da mais próxima para a mais distante. Nela, "Mudar o horário" e "Cancelar o envio" (que pede confirmação). Um arquivo agendado aparece com o tipo e o nome, como "foto (a.jpg): legenda". No WhatsApp o Aurora Social guarda uma cópia do arquivo até a hora de enviar, então ele pode ser apagado do computador depois de agendado.
 
 # Robôs do Telegram
 "Comandos do robô...", no menu Conversas e no menu de contexto da conversa, lista os comandos do robô da conversa, ou dos robôs do grupo, com a descrição de cada um. Ao escolher, o comando é enviado na conversa. Se houver algo escrito na caixa de mensagem, envie ou apague primeiro.
@@ -400,20 +400,20 @@ A mesma lista traz o botão de menu do robô, as respostas do teclado dele e a p
 
 Os botões das mensagens de robôs aparecem depois da lista de mensagens, com Tab. A resposta do robô é falada, e o botão de copiar copia o texto.
 
-Aplicativos de robô abrem em uma janela própria do TeleZapp, com os botões do aplicativo depois da página, alcançáveis com Tab. Se o Windows não tiver o componente WebView2, abrem no navegador.
+Aplicativos de robô abrem em uma janela própria do Aurora Social, com os botões do aplicativo depois da página, alcançáveis com Tab. Se o Windows não tiver o componente WebView2, abrem no navegador.
 
-Compartilhar telefone, enviar localização, entrar em sites e pagar sempre pedem a sua confirmação antes, e o pagamento mostra o valor. A localização vem do localizador do computador; sem ele, o TeleZapp avisa e deixa digitar a latitude e a longitude.
+Compartilhar telefone, enviar localização, entrar em sites e pagar sempre pedem a sua confirmação antes, e o pagamento mostra o valor. A localização vem do localizador do computador; sem ele, o Aurora Social avisa e deixa digitar a latitude e a longitude.
 
 Aplicativos de robô podem pedir a biometria do Windows e a sua localização, sempre com a sua autorização. A localização não fica guardada.
 
-Se o vendedor pedir nome, telefone, e-mail ou endereço, o TeleZapp abre uma janela com esses campos, já preenchidos com o que o Telegram tiver salvo.
+Se o vendedor pedir nome, telefone, e-mail ou endereço, o Aurora Social abre uma janela com esses campos, já preenchidos com o que o Telegram tiver salvo.
 
-Botões marcados "só no aplicativo oficial" não funcionam no TeleZapp.
+Botões marcados "só no aplicativo oficial" não funcionam no Aurora Social.
 
 # Abrir links do Telegram e do WhatsApp
-Links como t.me e wa.me abrem no TeleZapp quando há uma conta conectada do serviço.
+Links como t.me e wa.me abrem no Aurora Social quando há uma conta conectada do serviço.
 
-O TeleZapp também aparece entre as opções do Windows para abrir links tg:// e whatsapp://. Para que ele seja o escolhido, use Configurações do Windows, Aplicativos padrão. A opção "Oferecer o TeleZapp para abrir links do Telegram e do WhatsApp" fica em Configurações, Sistema.
+O Aurora Social também aparece entre as opções do Windows para abrir links tg:// e whatsapp://. Para que ele seja o escolhido, use Configurações do Windows, Aplicativos padrão. A opção "Oferecer o Aurora Social para abrir links do Telegram e do WhatsApp" fica em Configurações, Sistema.
 
 Um link com texto só preenche a caixa de mensagem: nada é enviado sem você mandar.
 
@@ -436,32 +436,32 @@ Duração de áudio, voz ou vídeo.
 Tamanho do arquivo em MB.
 Estado das suas mensagens enviadas: enviada, entregue, lida, ouvida, falhou.
 
-Se uma foto, áudio, gravação ou arquivo falhar, o menu de contexto da mensagem ganha, no topo, Tentar enviar de novo: o mesmo arquivo vai outra vez, com a mesma legenda, sem gravar de novo. Vale enquanto o TeleZapp estiver aberto. Texto que falha volta para a caixa de digitação.
+Se uma foto, áudio, gravação ou arquivo falhar, o menu de contexto da mensagem ganha, no topo, Tentar enviar de novo: o mesmo arquivo vai outra vez, com a mesma legenda, sem gravar de novo. Vale enquanto o Aurora Social estiver aberto. Texto que falha volta para a caixa de digitação.
 
 Buscar mostra até 500 resultados na lista de baixo, das mais novas para as mais antigas, ou ao contrário, pela lista Ordem. Cada linha diz a conversa, o dia e a hora, a conta, quem enviou e um trecho.
 
 Enter, ou Ver na conversa, fecha a janela e abre a conversa na mensagem. Limpar critérios desmarca tudo. A janela lembra a última busca ao abrir de novo.
 
-Conversas trancadas só entram na busca depois de você digitar o código secreto na busca de conversas. Para escondê-las de novo, aperte Esc na lista de conversas ou no campo de busca; com os filtros personalizados, trocar de filtro também as esconde. Minimizar a janela as esconde sempre. Em Configurações, Privacidade, Conversas trancadas, duas opções as escondem sozinhas: ao sair da janela (quando você troca para outro programa) e depois de alguns minutos sem apertar nenhuma tecla no TeleZapp (5 por padrão; 0 desliga).
+Conversas trancadas só entram na busca depois de você digitar o código secreto na busca de conversas. Para escondê-las de novo, aperte Esc na lista de conversas ou no campo de busca; com os filtros personalizados, trocar de filtro também as esconde. Minimizar a janela as esconde sempre. Em Configurações, Privacidade, Conversas trancadas, duas opções as escondem sozinhas: ao sair da janela (quando você troca para outro programa) e depois de alguns minutos sem apertar nenhuma tecla no Aurora Social (5 por padrão; 0 desliga).
 
 # Detalhes da conversa
 Ctrl+I abre os detalhes da conversa selecionada: pessoa, grupo ou canal. Esc volta de cada lista para a janela de detalhes.
 
-Numa conversa do WhatsApp que só mostra o telefone, o TeleZapp procura o nome na rede ao abrir os detalhes e, se achar, já o põe na lista.
+Numa conversa do WhatsApp que só mostra o telefone, o Aurora Social procura o nome na rede ao abrir os detalhes e, se achar, já o põe na lista.
 
 A janela traz:
 Dados e uso de espaço.
 Mídias, com filtro por tipo.
-Baixar as mídias que faltam: avisa o que vai fazer e baixa de uma vez as mídias da conversa que ainda não estão neste computador, com barra de progresso, resumo no fim e Cancelar. Quando uma mídia do WhatsApp expirou nos servidores, o TeleZapp pede ao celular que a envie de novo. Para isso, deixe o WhatsApp aberto e online no celular, que também precisa ainda ter o arquivo. Se ele parar de responder, por exemplo com a tela bloqueada, o TeleZapp avisa e espera: os downloads continuam sozinhos quando ele voltar, e o botão Cancelar segue valendo. Depois de 30 minutos sem resposta, o que faltar fica de fora, e o resumo diz quantas; é só usar o botão de novo.
-Membros e grupos em comum. Na lista de membros de um grupo, o botão "Movimentação dos últimos 60 dias" mostra quem entrou, saiu, foi adicionado ou removido, do mais novo para o mais antigo, com a data e a hora. São os avisos que o TeleZapp guarda na conversa do grupo. No WhatsApp, ele os guarda quando acontecem com o programa aberto e também os lê do histórico que o celular manda (na sincronização e em "Buscar mensagens que faltam"), então o que aconteceu com o programa fechado pode aparecer depois. Os avisos mais antigos só existem no celular: o botão "Buscar no celular", dentro dessa lista, pede ao celular o histórico do grupo dos últimos 60 dias (pode levar alguns minutos, com o celular ligado e com internet), avisa quando termina, e o botão "Atualizar a lista" mostra o que chegou. O celular só devolve até onde o histórico dele vai: se a conversa do grupo foi limpa no celular, ou o histórico começa mais tarde lá, o que veio antes não aparece.
+Baixar as mídias que faltam: avisa o que vai fazer e baixa de uma vez as mídias da conversa que ainda não estão neste computador, com barra de progresso, resumo no fim e Cancelar. Quando uma mídia do WhatsApp expirou nos servidores, o Aurora Social pede ao celular que a envie de novo. Para isso, deixe o WhatsApp aberto e online no celular, que também precisa ainda ter o arquivo. Se ele parar de responder, por exemplo com a tela bloqueada, o Aurora Social avisa e espera: os downloads continuam sozinhos quando ele voltar, e o botão Cancelar segue valendo. Depois de 30 minutos sem resposta, o que faltar fica de fora, e o resumo diz quantas; é só usar o botão de novo.
+Membros e grupos em comum. Na lista de membros de um grupo, o botão "Movimentação dos últimos 60 dias" mostra quem entrou, saiu, foi adicionado ou removido, do mais novo para o mais antigo, com a data e a hora. São os avisos que o Aurora Social guarda na conversa do grupo. No WhatsApp, ele os guarda quando acontecem com o programa aberto e também os lê do histórico que o celular manda (na sincronização e em "Buscar mensagens que faltam"), então o que aconteceu com o programa fechado pode aparecer depois. Os avisos mais antigos só existem no celular: o botão "Buscar no celular", dentro dessa lista, pede ao celular o histórico do grupo dos últimos 60 dias (pode levar alguns minutos, com o celular ligado e com internet), avisa quando termina, e o botão "Atualizar a lista" mostra o que chegou. O celular só devolve até onde o histórico dele vai: se a conversa do grupo foi limpa no celular, ou o histórico começa mais tarde lá, o que veio antes não aparece.
 As mensagens favoritas e as fixadas da conversa.
 Limpar a conversa: a janela de limpeza só dessa conversa.
 Para administradores de grupo do WhatsApp, as ferramentas de administração.
 
-Salvar o conteúdo da conversa, no menu de contexto da conversa ou em Conversas, grava um .zip com o texto das mensagens e as mídias já baixadas. Depois de escolher o arquivo, o TeleZapp avisa que está preparando o conteúdo e avisa de novo ao terminar. Enquanto isso, o título da janela mostra o preparo; pedir de novo nesse meio tempo informa quanto já foi feito.
+Salvar o conteúdo da conversa, no menu de contexto da conversa ou em Conversas, grava um .zip com o texto das mensagens e as mídias já baixadas. Depois de escolher o arquivo, o Aurora Social avisa que está preparando o conteúdo e avisa de novo ao terminar. Enquanto isso, o título da janela mostra o preparo; pedir de novo nesse meio tempo informa quanto já foi feito.
 
 # Abrir fotos, vídeos, áudios e documentos
-Numa mensagem com mídia, Enter ou Ctrl+O abre a mídia dentro do TeleZapp. Se ela ainda não foi baixada, o TeleZapp baixa primeiro e avisa o andamento pelo leitor de tela. Esc cancela. Ctrl+B baixa sem abrir.
+Numa mensagem com mídia, Enter ou Ctrl+O abre a mídia dentro do Aurora Social. Se ela ainda não foi baixada, o Aurora Social baixa primeiro e avisa o andamento pelo leitor de tela. Esc cancela. Ctrl+B baixa sem abrir.
 
 Fotos e figurinhas aparecem numa janela com a descrição.
 
@@ -473,7 +473,7 @@ Shift mais seta: 30 segundos.
 Home: volta ao início.
 Esc: fecha.
 
-Textos pequenos são mostrados na própria janela. Outros documentos têm o botão Abrir com o programa do Windows, que é a única forma de sair do TeleZapp; o arquivo continua na pasta do programa.
+Textos pequenos são mostrados na própria janela. Outros documentos têm o botão Abrir com o programa do Windows, que é a única forma de sair do Aurora Social; o arquivo continua na pasta do programa.
 
 Quando termina um download de documento que você pediu, abre uma janela com Abrir, Ver na pasta, Salvar e Fechar. Esc fecha.
 
@@ -482,7 +482,7 @@ Em Mensagens, "Salvar a mídia em um arquivo" grava a mídia onde você escolher
 O Enter numa mídia pode ser configurado em Configurações, Mídias: abrir ou reproduzir, só baixar, ou transcrever, descrever ou converter com a inteligência artificial. No menu de contexto da mensagem, essa ação é o primeiro item.
 
 # Ouvir áudios e mensagens de voz
-O padrão é só tocar, sem abrir janela: Enter de novo na mesma mensagem pausa e continua, e Esc para o áudio. Se preferir o player em janela, com avançar, voltar e posição, mude em Mídias, "Ao tocar um áudio". Formatos que o TeleZapp não toca sozinho, como m4a, sempre abrem a janela.
+O padrão é só tocar, sem abrir janela: Enter de novo na mesma mensagem pausa e continua, e Esc para o áudio. Se preferir o player em janela, com avançar, voltar e posição, mude em Mídias, "Ao tocar um áudio". Formatos que o Aurora Social não toca sozinho, como m4a, sempre abrem a janela.
 
 Quando um áudio termina, por padrão o próximo da conversa toca em seguida, baixando antes, se precisar. O leitor de tela fala "Próximo áudio" com o nome de quem enviou. Esc para tudo.
 
@@ -534,13 +534,13 @@ Em Mídias, "Dispositivos de som (saída e microfone)" abre uma janela com três
 
 Saída de som: alto-falantes ou fone.
 Microfone.
-Saída dos sons de aviso do TeleZapp: mensagem nova, enviada, toque de chamada, bipes e os arquivos de som que você escolheu em Sons. Por exemplo, para ouvi-los num alto-falante e deixar os áudios e a chamada no fone.
+Saída dos sons de aviso do Aurora Social: mensagem nova, enviada, toque de chamada, bipes e os arquivos de som que você escolheu em Sons. Por exemplo, para ouvi-los num alto-falante e deixar os áudios e a chamada no fone.
 
 Ao dar OK, a escolha vale para tocar áudios e mensagens de voz, para Gravar do microfone, para Gravar som do computador, que captura a saída escolhida, e para as chamadas de voz. Ela fica guardada.
 
 Durante uma chamada, a mesma janela ou as listas da janela da chamada trocam o dispositivo na hora.
 
-Se o dispositivo escolhido for desligado, o TeleZapp volta a usar o padrão do Windows. Esse item nasce sem atalho de teclado; para dar um, use Configurações, Atalhos.
+Se o dispositivo escolhido for desligado, o Aurora Social volta a usar o padrão do Windows. Esse item nasce sem atalho de teclado; para dar um, use Configurações, Atalhos.
 
 # Enviar arquivos
 Com uma conversa aberta, depois do botão Enviar há três botões: Anexar e enviar arquivo, Gravar do microfone e Gravar som do computador.
@@ -555,16 +555,16 @@ BMP e GIF parado viram PNG.
 WAV e FLAC viram áudio Ogg/Opus, porque o WhatsApp não toca esses formatos.
 Quando não dá para converter, como HEIC, GIF animado ou vídeo MKV, uma janela avisa que o arquivo será enviado como documento.
 
-O limite é 2 GB. Se a caixa de digitação tem texto, ele vai como legenda de foto, vídeo e documento. Vídeos em HEVC (H.265) são enviados, mas o TeleZapp avisa que podem não tocar em todos os celulares.
+O limite é 2 GB. Se a caixa de digitação tem texto, ele vai como legenda de foto, vídeo e documento. Vídeos em HEVC (H.265) são enviados, mas o Aurora Social avisa que podem não tocar em todos os celulares.
 
-Enquanto envia, a mensagem aparece como "enviando" na lista. Ao terminar, o TeleZapp toca o som de enviada; se falhar, fala o motivo. A mídia enviada fica guardada no programa e abre sem baixar.
+Enquanto envia, a mensagem aparece como "enviando" na lista. Ao terminar, o Aurora Social toca o som de enviada; se falhar, fala o motivo. A mídia enviada fica guardada no programa e abre sem baixar.
 
 Com uma resposta em andamento, a mídia enviada cita a mensagem respondida.
 
 # Gravar voz e som
 Há dois jeitos de gravar.
 
-Gravações longas: depois de parar uma gravação de mais de 20 segundos, o TeleZapp fala "Preparando a gravação" e converte o áudio em segundo plano, sem travar a janela. Na gravação pelo atalho, a voz sai sozinha para a conversa onde você parou; na janela de gravação, os botões Enviar e Ouvir aparecem quando termina. Descartar durante a preparação apaga o que ficar pronto.
+Gravações longas: depois de parar uma gravação de mais de 20 segundos, o Aurora Social fala "Preparando a gravação" e converte o áudio em segundo plano, sem travar a janela. Na gravação pelo atalho, a voz sai sozinha para a conversa onde você parou; na janela de gravação, os botões Enviar e Ouvir aparecem quando termina. Descartar durante a preparação apaga o que ficar pronto.
 
 Pelo atalho, um aperto começa a gravar, depois de um bipe, e o aperto seguinte para e já envia a nota de voz, sem janela. Esc descarta.
 Ctrl+Shift+M: microfone.
@@ -580,34 +580,34 @@ Esc descarta em qualquer momento.
 
 Gravar do microfone usa o microfone escolhido em Dispositivos de som. Gravar som do computador captura tudo o que a saída de som está tocando: um vídeo, uma chamada e também a fala do leitor de tela.
 
-Na janela do som do computador, a caixa "Gravar também o microfone" já vem marcada; isso muda em Configurações, Mídias. O que o computador toca e o que você fala entram juntos na mesma mensagem de voz, e dá para ligar e desligar o microfone até durante a gravação. Se o computador não tem microfone, o TeleZapp avisa e grava só o som.
+Na janela do som do computador, a caixa "Gravar também o microfone" já vem marcada; isso muda em Configurações, Mídias. O que o computador toca e o que você fala entram juntos na mesma mensagem de voz, e dá para ligar e desligar o microfone até durante a gravação. Se o computador não tem microfone, o Aurora Social avisa e grava só o som.
 
-Se a gravação sair quase em silêncio, o TeleZapp avisa antes de você enviar. Ela vai como mensagem de voz, em Ogg/Opus.
+Se a gravação sair quase em silêncio, o Aurora Social avisa antes de você enviar. Ela vai como mensagem de voz, em Ogg/Opus.
 
 # Chamadas de voz
 As chamadas são feitas em conversas com uma pessoa, não em grupos nem canais; nesses, o botão Iniciar chamada fica escondido. Para o chat de voz de grupos e as lives de canais do Telegram, veja a seção Chat de voz e lives (experimental), mais abaixo. Use fones de ouvido, para a voz da outra pessoa não voltar pelo microfone.
 
-Ligar: abra ou selecione uma conversa e use Chamadas, Ligar para esta conversa (Ctrl+Shift+L). O TeleZapp fala "Chamando" e o nome, toca um som grave de espera e abre a janela da chamada, com o foco em Desligar. Quando a pessoa atende, ouve-se um som de conectado e a fala diz "Conectado com" o nome. Se ela não atender, recusar ou estiver ocupada, o TeleZapp diz o que aconteceu e a janela fica com o botão Fechar.
+Ligar: abra ou selecione uma conversa e use Chamadas, Ligar para esta conversa (Ctrl+Shift+L). O Aurora Social fala "Chamando" e o nome, toca um som grave de espera e abre a janela da chamada, com o foco em Desligar. Quando a pessoa atende, ouve-se um som de conectado e a fala diz "Conectado com" o nome. Se ela não atender, recusar ou estiver ocupada, o Aurora Social diz o que aconteceu e a janela fica com o botão Fechar.
 
-Receber: o TeleZapp fala "Chamada de" e o nome, toca um som repetido e abre uma janela com o foco no botão Atender. Enter atende e Esc recusa; Tab vai para Recusar. Se você estiver em outra chamada, a nova é recusada sozinha. Ao atender, o som leva alguns segundos para chegar: o TeleZapp fala "Atendida. Estabelecendo a comunicação" e, enquanto não conecta, lembra com "Ainda estabelecendo a comunicação" duas vezes; ao conectar, fala "Conectado com" e o nome.
+Receber: o Aurora Social fala "Chamada de" e o nome, toca um som repetido e abre uma janela com o foco no botão Atender. Enter atende e Esc recusa; Tab vai para Recusar. Se você estiver em outra chamada, a nova é recusada sozinha. Ao atender, o som leva alguns segundos para chegar: o Aurora Social fala "Atendida. Estabelecendo a comunicação" e, enquanto não conecta, lembra com "Ainda estabelecendo a comunicação" duas vezes; ao conectar, fala "Conectado com" e o nome.
 
 Durante a chamada, a janela tem os botões Silenciar o microfone, que vira Ativar o microfone, Tempo de chamada, que fala há quanto tempo vocês falam, e Desligar, além das listas Microfone e Saída de som, que valem na hora.
 
 Esc não desliga uma chamada que já começou, para não encerrar sem querer: ele só lembra do botão Desligar.
 
 # Chamadas em grupo do WhatsApp (experimental)
-São recursos experimentais: ainda não sabemos se funcionam bem em todos os computadores e contas, e podem mudar ou sair do TeleZapp nas próximas versões se o desempenho não for satisfatório. Cada um tem a sua caixa, desligada, em Configurações, Recursos experimentais, e marcar qualquer uma abre um aviso que só fecha com OK.
+São recursos experimentais: ainda não sabemos se funcionam bem em todos os computadores e contas, e podem mudar ou sair do Aurora Social nas próximas versões se o desempenho não for satisfatório. Cada um tem a sua caixa, desligada, em Configurações, Recursos experimentais, e marcar qualquer uma abre um aviso que só fecha com OK.
 
-Chamadas em grupo do WhatsApp: nas conversas de grupo, o botão Iniciar chamada em grupo (e Ligar para esta conversa, no menu Chamadas) liga para todos os membros. O WhatsApp só deixa em grupos de até 32 participantes, e o TeleZapp avisa quando o grupo passa disso. A chamada é só de voz. Uma chamada em grupo que chega toca com o nome do grupo, e a janela da chamada mostra a lista Pessoas na chamada, com quem entrou e quem foi convidado e ainda não entrou; em grupos de até 15 pessoas, o TeleZapp fala quando alguém entra ou sai. Sem a caixa marcada, uma chamada em grupo que chega toca como antes.
+Chamadas em grupo do WhatsApp: nas conversas de grupo, o botão Iniciar chamada em grupo (e Ligar para esta conversa, no menu Chamadas) liga para todos os membros. O WhatsApp só deixa em grupos de até 32 participantes, e o Aurora Social avisa quando o grupo passa disso. A chamada é só de voz. Uma chamada em grupo que chega toca com o nome do grupo, e a janela da chamada mostra a lista Pessoas na chamada, com quem entrou e quem foi convidado e ainda não entrou; em grupos de até 15 pessoas, o Aurora Social fala quando alguém entra ou sai. Sem a caixa marcada, uma chamada em grupo que chega toca como antes.
 
-Entrar em chamadas em grupo que já começaram: quando chega o convite de uma chamada em grupo, mesmo que você não atenda, o TeleZapp guarda, e enquanto ela durar o botão da conversa do grupo vira Entrar na chamada em andamento. Só vale para chamadas cujo convite chegou com o TeleZapp aberto. Antes de entrar, ele confere com o WhatsApp se a chamada ainda existe.
+Entrar em chamadas em grupo que já começaram: quando chega o convite de uma chamada em grupo, mesmo que você não atenda, o Aurora Social guarda, e enquanto ela durar o botão da conversa do grupo vira Entrar na chamada em andamento. Só vale para chamadas cujo convite chegou com o Aurora Social aberto. Antes de entrar, ele confere com o WhatsApp se a chamada ainda existe.
 
-Adicionar participantes: com uma chamada em andamento, o botão Adicionar participantes (ou o item do menu Chamadas) abre uma lista para marcar quem convidar. Numa chamada em grupo, aparecem os membros do grupo que ainda não entraram; quem já foi chamado e não entrou é chamado de novo. Numa chamada individual, aparecem os seus contatos salvos, e a chamada passa a ter várias pessoas, como no WhatsApp. Depois, o TeleZapp diz quem foi convidado e quem não deu.
+Adicionar participantes: com uma chamada em andamento, o botão Adicionar participantes (ou o item do menu Chamadas) abre uma lista para marcar quem convidar. Numa chamada em grupo, aparecem os membros do grupo que ainda não entraram; quem já foi chamado e não entrou é chamado de novo. Numa chamada individual, aparecem os seus contatos salvos, e a chamada passa a ter várias pessoas, como no WhatsApp. Depois, o Aurora Social diz quem foi convidado e quem não deu.
 
 # Segunda chamada com outra em andamento (experimental)
-É um recurso experimental: ainda não sabemos se funciona bem em todos os computadores e contas, e ele pode mudar ou sair do TeleZapp nas próximas versões se o desempenho não for satisfatório. Fica desligado até você marcar a caixa "Aviso de segunda chamada (chamada em espera)", em Configurações, Recursos experimentais. Vale para o WhatsApp e para o Telegram.
+É um recurso experimental: ainda não sabemos se funciona bem em todos os computadores e contas, e ele pode mudar ou sair do Aurora Social nas próximas versões se o desempenho não for satisfatório. Fica desligado até você marcar a caixa "Aviso de segunda chamada (chamada em espera)", em Configurações, Recursos experimentais. Vale para o WhatsApp e para o Telegram.
 
-Sem a caixa, uma chamada que chega com outra em andamento é recusada em silêncio, como antes. Com a caixa marcada, o TeleZapp toca o aviso, fala quem está ligando e abre a janela Segunda chamada, com os botões Encerrar e aceitar, Recusar e Fechar. O foco começa em Recusar.
+Sem a caixa, uma chamada que chega com outra em andamento é recusada em silêncio, como antes. Com a caixa marcada, o Aurora Social toca o aviso, fala quem está ligando e abre a janela Segunda chamada, com os botões Encerrar e aceitar, Recusar e Fechar. O foco começa em Recusar.
 
 Recusar mantém a chamada atual e recusa a nova. Encerrar e aceitar desliga a chamada atual e atende a nova, no mesmo tipo (voz ou vídeo). Não há colocar a primeira em espera: ao trocar, ela termina.
 
@@ -616,19 +616,19 @@ Com a segunda chamada tocando, os atalhos globais mudam de sentido: o de atender
 Só uma chamada fica em espera de cada vez; uma terceira é recusada. Não vale durante um chat de voz do Telegram nem para chamadas em grupo.
 
 # Chat de voz e lives do Telegram (experimental)
-É um recurso experimental: ainda não sabemos se funciona bem em todos os computadores e contas, e ele pode mudar ou sair do TeleZapp nas próximas versões se o desempenho não for satisfatório. Fica desligado até você marcar a caixa "Chat de voz de grupo e lives de canal do Telegram", em Configurações, Recursos experimentais. Ao marcar qualquer caixa dessa categoria, uma janela avisa que o recurso é experimental e só fecha com o botão OK.
+É um recurso experimental: ainda não sabemos se funciona bem em todos os computadores e contas, e ele pode mudar ou sair do Aurora Social nas próximas versões se o desempenho não for satisfatório. Fica desligado até você marcar a caixa "Chat de voz de grupo e lives de canal do Telegram", em Configurações, Recursos experimentais. Ao marcar qualquer caixa dessa categoria, uma janela avisa que o recurso é experimental e só fecha com o botão OK.
 
-Com a caixa marcada, em um grupo ou canal do Telegram o botão Iniciar chamada vira Entrar no chat de voz. O mesmo vale pelo menu Chamadas, Entrar no chat de voz ou live desta conversa. Por padrão, o TeleZapp só entra em um chat de voz que já existe e, se não houver nenhum, avisa. Para criar um, veja a caixa Poder iniciar um chat de voz, mais abaixo.
+Com a caixa marcada, em um grupo ou canal do Telegram o botão Iniciar chamada vira Entrar no chat de voz. O mesmo vale pelo menu Chamadas, Entrar no chat de voz ou live desta conversa. Por padrão, o Aurora Social só entra em um chat de voz que já existe e, se não houver nenhum, avisa. Para criar um, veja a caixa Poder iniciar um chat de voz, mais abaixo.
 
-Você entra com o microfone silenciado. A janela tem a lista de Participantes, com o estado de cada um (silenciado, microfone aberto ou mão levantada), e os botões Abrir o microfone, Levantar a mão, Tempo no chat de voz, Sair do chat de voz e Ocultar a janela, além das listas Microfone e Saída de som. Se o administrador não liberou a sua fala, use Levantar a mão para pedir a vez. Em chats de voz pequenos (até 15 pessoas), o TeleZapp fala quando alguém entra, sai ou levanta a mão. Quem está falando aparece na lista com a palavra "falando", no topo, e o botão Quem está falando (ou o item do menu Chamadas) diz os nomes.
+Você entra com o microfone silenciado. A janela tem a lista de Participantes, com o estado de cada um (silenciado, microfone aberto ou mão levantada), e os botões Abrir o microfone, Levantar a mão, Tempo no chat de voz, Sair do chat de voz e Ocultar a janela, além das listas Microfone e Saída de som. Se o administrador não liberou a sua fala, use Levantar a mão para pedir a vez. Em chats de voz pequenos (até 15 pessoas), o Aurora Social fala quando alguém entra, sai ou levanta a mão. Quem está falando aparece na lista com a palavra "falando", no topo, e o botão Quem está falando (ou o item do menu Chamadas) diz os nomes.
 
 Nas lives de canal você só ouve: não há microfone nem mão levantada. Esc esconde a janela com o chat de voz em andamento (Ctrl+Shift+O, Mostrar a janela oculta, traz de volta); para sair, use o botão Sair do chat de voz. Não dá para estar em uma chamada e em um chat de voz ao mesmo tempo.
 
 Quem fala no chat de voz pode mandar também a câmera, a tela e o som do computador, com os mesmos botões e escolhas da janela da chamada (Ligar a câmera, Compartilhar a tela, Compartilhar o som do computador). Nas lives de canal não há o que mandar: você só ouve. Se o administrador não liberou a sua fala, esses botões avisam e não fazem nada. Mandar a câmera ou a tela não abre o seu microfone: ele continua silenciado até você abri-lo.
 
-A caixa "Poder iniciar um chat de voz em grupos e canais do Telegram" (também desligada) liga, no menu Chamadas, o item Iniciar um chat de voz nesta conversa. Ele cria um chat de voz onde não há nenhum, o que avisa os membros do grupo ou canal; por isso o TeleZapp sempre pergunta antes, e só administradores conseguem. Se já houver um chat de voz, o item apenas entra nele.
+A caixa "Poder iniciar um chat de voz em grupos e canais do Telegram" (também desligada) liga, no menu Chamadas, o item Iniciar um chat de voz nesta conversa. Ele cria um chat de voz onde não há nenhum, o que avisa os membros do grupo ou canal; por isso o Aurora Social sempre pergunta antes, e só administradores conseguem. Se já houver um chat de voz, o item apenas entra nele.
 
-Duas outras caixas da mesma categoria, também desligadas: "Avisar chats de voz e lives que começam nas suas conversas" faz o TeleZapp falar o aviso quando um chat de voz ou uma live começa num grupo ou canal e põe "chat de voz em andamento" ou "live em andamento" na linha da conversa, na lista, enquanto durar (ao abrir o TeleZapp, a marca vale para o que já estava em andamento). "Mostrar o vídeo e a tela compartilhada dos chats de voz e lives" pede ao Telegram também a imagem e a mostra na janela do chat de voz; gasta mais do computador e da internet e vale na próxima vez que você entrar.
+Duas outras caixas da mesma categoria, também desligadas: "Avisar chats de voz e lives que começam nas suas conversas" faz o Aurora Social falar o aviso quando um chat de voz ou uma live começa num grupo ou canal e põe "chat de voz em andamento" ou "live em andamento" na linha da conversa, na lista, enquanto durar (ao abrir o Aurora Social, a marca vale para o que já estava em andamento). "Mostrar o vídeo e a tela compartilhada dos chats de voz e lives" pede ao Telegram também a imagem e a mostra na janela do chat de voz; gasta mais do computador e da internet e vale na próxima vez que você entrar.
 
 Com a janela principal em foco, os mesmos comandos estão em Chamadas:
 Mostrar a janela da chamada: Ctrl+Shift+J.
@@ -636,32 +636,32 @@ Silenciar ou ativar o microfone: Ctrl+Shift+K.
 Falar há quanto tempo a chamada dura.
 Desligar: Ctrl+Shift+H.
 
-Fechar o TeleZapp com uma chamada aberta pede confirmação.
+Fechar o Aurora Social com uma chamada aberta pede confirmação.
 
 O som de chamada pode ser desligado em Configurações, categoria Sons, desativando os eventos "toque de chamada recebida" e "tom de chamada feita". A fala continua avisando. Se você escolher um arquivo para o toque recebido, ele toca inteiro antes de repetir; os bips padrão continuam no ritmo de sempre.
 
 # Chamadas de vídeo
 No WhatsApp e no Telegram, em conversas com uma pessoa, Chamadas, "Ligar com vídeo" liga com a sua câmera ligada. Ele vem sem tecla de fábrica; dê uma em Configurações, Atalhos.
 
-Quando alguém liga por vídeo, o TeleZapp fala "Chamada de vídeo de" e o nome. Atender começa só com o áudio e o vídeo da outra pessoa: a sua câmera fica desligada, a não ser que a opção "Ligar a câmera ao atender uma chamada de vídeo" (Configurações, Mídias) esteja marcada.
+Quando alguém liga por vídeo, o Aurora Social fala "Chamada de vídeo de" e o nome. Atender começa só com o áudio e o vídeo da outra pessoa: a sua câmera fica desligada, a não ser que a opção "Ligar a câmera ao atender uma chamada de vídeo" (Configurações, Mídias) esteja marcada.
 
 Durante a chamada, a janela tem o botão da câmera (Ligar a câmera, Desligar a câmera ou, numa chamada só de voz, "Passar para vídeo (ligar a câmera)"), a lista Câmera e, quando a outra pessoa manda vídeo, uma imagem dela. O mesmo comando existe em Chamadas, "Ligar ou desligar a câmera".
 
-O leitor de tela diz quando a chamada passa para vídeo e quando a outra pessoa liga ou desliga a câmera. Se ela pedir para passar a chamada para vídeo, o TeleZapp aceita, com a sua câmera como estava.
+O leitor de tela diz quando a chamada passa para vídeo e quando a outra pessoa liga ou desliga a câmera. Se ela pedir para passar a chamada para vídeo, o Aurora Social aceita, com a sua câmera como estava.
 
-O vídeo usa até 640 por 360 pontos e de 10 a 15 quadros por segundo. No Telegram, se o outro lado ficar alguns segundos sem mandar imagem, o TeleZapp entende que ele desligou a câmera. Chamadas de vídeo em grupo ainda não existem.
+O vídeo usa até 640 por 360 pontos e de 10 a 15 quadros por segundo. No Telegram, se o outro lado ficar alguns segundos sem mandar imagem, o Aurora Social entende que ele desligou a câmera. Chamadas de vídeo em grupo ainda não existem.
 
 # Compartilhar a tela e o som do computador na chamada
 No WhatsApp e no Telegram, durante uma chamada, a janela da chamada ganha os botões "Compartilhar o som do computador" e "Compartilhar a tela" (o segundo, nas contas que fazem vídeo). Os mesmos comandos estão no menu Chamadas e podem ter tecla própria em Configurações, Atalhos.
 
-Compartilhar o som do computador manda para a outra pessoa o que toca no computador, junto com o seu microfone. O microfone continua valendo: o botão Silenciar o microfone o cala sem parar o som do computador. No Windows 10 (versão 2004 em diante) e no Windows 11, o TeleZapp capta o som de todos os programas menos o dele mesmo. Assim a voz da outra pessoa e os avisos do próprio TeleZapp nunca vão para a chamada, e ela não ouve a própria voz de volta. Em um Windows mais antigo, ele capta a saída escolhida na lista "Saída de som do computador a compartilhar" e tira do que sai a voz da outra pessoa por processamento de áudio, que é menos exato; usar uma saída diferente da que toca a chamada evita o problema. Atenção: todos os outros programas entram, inclusive a fala do leitor de tela.
+Compartilhar o som do computador manda para a outra pessoa o que toca no computador, junto com o seu microfone. O microfone continua valendo: o botão Silenciar o microfone o cala sem parar o som do computador. No Windows 10 (versão 2004 em diante) e no Windows 11, o Aurora Social capta o som de todos os programas menos o dele mesmo. Assim a voz da outra pessoa e os avisos do próprio Aurora Social nunca vão para a chamada, e ela não ouve a própria voz de volta. Em um Windows mais antigo, ele capta a saída escolhida na lista "Saída de som do computador a compartilhar" e tira do que sai a voz da outra pessoa por processamento de áudio, que é menos exato; usar uma saída diferente da que toca a chamada evita o problema. Atenção: todos os outros programas entram, inclusive a fala do leitor de tela.
 
 Compartilhar a tela manda a tela escolhida na lista "Tela a compartilhar" no lugar da câmera. Por padrão o som do computador vai junto; a caixa "Ao compartilhar a tela, compartilhar também o som do computador" muda isso. A outra pessoa vê a tela como um vídeo comum, de até 640 por 360 pontos, então textos pequenos podem ficar difíceis de ler. Compartilhar a tela desliga a câmera, e ligar a câmera para a tela.
 
 # Gravar a chamada
-No WhatsApp, durante a chamada, o TeleZapp grava as duas vozes: a sua e a da outra pessoa. Gravar começa depois que a chamada conecta. Tem três jeitos: o botão "Gravar a chamada" na janela da chamada (vira "Parar de gravar a chamada"), o item "Gravar ou parar de gravar a chamada" do menu Chamadas (Ctrl+Shift+Y) e, para gravar desde o primeiro "alô", "Ligar e gravar a conversa desde o início" e "Atender e gravar a chamada que está tocando" (também o botão Atender e gravar), no menu Chamadas. O leitor de tela diz "Gravando a chamada." ao começar e, ao terminar, onde o arquivo ficou. Desligar a chamada enquanto grava salva a gravação sozinha.
+No WhatsApp, durante a chamada, o Aurora Social grava as duas vozes: a sua e a da outra pessoa. Gravar começa depois que a chamada conecta. Tem três jeitos: o botão "Gravar a chamada" na janela da chamada (vira "Parar de gravar a chamada"), o item "Gravar ou parar de gravar a chamada" do menu Chamadas (Ctrl+Shift+Y) e, para gravar desde o primeiro "alô", "Ligar e gravar a conversa desde o início" e "Atender e gravar a chamada que está tocando" (também o botão Atender e gravar), no menu Chamadas. O leitor de tela diz "Gravando a chamada." ao começar e, ao terminar, onde o arquivo ficou. Desligar a chamada enquanto grava salva a gravação sozinha.
 
-Em Configurações, Mídias, no botão "Chamadas de voz e vídeo": "Ao gravar uma chamada, salvar em" (estéreo, com você à esquerda e a outra pessoa à direita, que ajuda a separar as vozes; ou mono, com as duas juntas), "Formato da gravação da chamada" (M4A, compacto, uma hora fica em torno de 20 a 30 MB; ou WAV, sem compressão, de 115 MB por hora em mono e o dobro em estéreo), "Pasta das gravações de chamadas" (vazia: a pasta dos arquivos salvos, se houver, senão a pasta gravacoes_de_chamadas dentro dos dados do TeleZapp) e "Tocar bipes ao começar e ao terminar de gravar uma chamada" (desligada de fábrica; três bipes que sobem e três que descem, que podem ser trocados em Configurações, Sons).
+Em Configurações, Mídias, no botão "Chamadas de voz e vídeo": "Ao gravar uma chamada, salvar em" (estéreo, com você à esquerda e a outra pessoa à direita, que ajuda a separar as vozes; ou mono, com as duas juntas), "Formato da gravação da chamada" (M4A, compacto, uma hora fica em torno de 20 a 30 MB; ou WAV, sem compressão, de 115 MB por hora em mono e o dobro em estéreo), "Pasta das gravações de chamadas" (vazia: a pasta dos arquivos salvos, se houver, senão a pasta gravacoes_de_chamadas dentro dos dados do Aurora Social) e "Tocar bipes ao começar e ao terminar de gravar uma chamada" (desligada de fábrica; três bipes que sobem e três que descem, que podem ser trocados em Configurações, Sons).
 
 Para atender já gravando sem abrir a janela, vale também um atalho global (que funciona em qualquer programa): em Configurações, Atalhos, escolha uma tecla para "Atender e já gravar a chamada que está tocando". Ele não vem com tecla de fábrica.
 
@@ -674,7 +674,7 @@ Enter na enquete, ou Mensagens, "Ver e votar na enquete", abre uma janela com a 
 
 Marque a opção com Espaço e aperte Votar. Numa enquete de uma resposta só, marcar uma desmarca a outra. Nas de várias respostas, o limite é o da própria enquete.
 
-No WhatsApp, o resultado é a soma dos votos que o TeleZapp recebe. Votos dados com o TeleZapp fechado chegam quando ele conecta de novo e entram na contagem. Votos de enquetes que chegaram antes do pareamento, ou que o WhatsApp já não guarda, não dá para ler, e a contagem pode ficar menor que a do celular.
+No WhatsApp, o resultado é a soma dos votos que o Aurora Social recebe. Votos dados com o Aurora Social fechado chegam quando ele conecta de novo e entram na contagem. Votos de enquetes que chegaram antes do pareamento, ou que o WhatsApp já não guarda, não dá para ler, e a contagem pode ficar menor que a do celular.
 
 No Telegram, o resultado vem do próprio serviço, que só mostra os números depois que você vota. "Ver quem votou" só mostra nomes nas enquetes que não são anônimas.
 
@@ -688,9 +688,9 @@ Remover tira a opção selecionada, e Mover para cima e para baixo mudam a ordem
 # Nova mensagem e contatos
 Novo, Nova mensagem pergunta só para quem; a conta aparece se houver mais de uma. Digite um nome para buscar nos contatos e conversas, um telefone ou um @usuário do Telegram, e escolha na lista com Enter.
 
-O telefone vai no formato internacional, como +55 51 99999 8888. No Brasil, só o DDD e o número também serve, e o TeleZapp põe o +55.
+O telefone vai no formato internacional, como +55 51 99999 8888. No Brasil, só o DDD e o número também serve, e o Aurora Social põe o +55.
 
-O TeleZapp abre a conversa e leva você à caixa de digitar. A mensagem se escreve e se envia como qualquer outra.
+O Aurora Social abre a conversa e leva você à caixa de digitar. A mensagem se escreve e se envia como qualquer outra.
 
 A caixa Mostrar, acima do campo Para, escolhe o que a lista traz: contatos, conversas e grupos, que é o padrão, só contatos, só conversas ou só grupos. Os grupos de que a conta participa aparecem mesmo sem conversa guardada. Nova chamada usa a mesma escolha, só com pessoas, e liga na hora.
 
@@ -698,10 +698,10 @@ Em Contatos, Gerenciar contatos há um campo de busca no alto. Digite parte do n
 
 A caixa "Ocultar contatos duplicados" esconde as repetições, inclusive a mesma pessoa em várias contas: o mesmo telefone, ou o mesmo nome quando uma das cópias não tem telefone. Ela vale também em Nova mensagem e Nova chamada e pode ser mudada em Configurações, Interface.
 
-A caixa "Obter os contatos das contas ao abrir o TeleZapp" vem marcada. Ao conectar cada conta, o TeleZapp copia para a agenda os contatos que ela já tem, sem trocar o nome de quem você já nomeou aqui, para as conversas aparecerem com o nome e não com o número. Marcá-la na janela Contatos também traz os contatos na hora. Desmarcada, só entram os que você adicionar.
+A caixa "Obter os contatos das contas ao abrir o Aurora Social" vem marcada. Ao conectar cada conta, o Aurora Social copia para a agenda os contatos que ela já tem, sem trocar o nome de quem você já nomeou aqui, para as conversas aparecerem com o nome e não com o número. Marcá-la na janela Contatos também traz os contatos na hora. Desmarcada, só entram os que você adicionar.
 
 # Bloquear e desbloquear
-Numa conversa com uma pessoa, use Contatos, "Bloquear ou desbloquear a pessoa desta conversa", ou o item "Bloquear ou desbloquear" no menu de contexto da conversa. O TeleZapp confere se ela já está bloqueada, pergunta e faz o contrário do que está hoje.
+Numa conversa com uma pessoa, use Contatos, "Bloquear ou desbloquear a pessoa desta conversa", ou o item "Bloquear ou desbloquear" no menu de contexto da conversa. O Aurora Social confere se ela já está bloqueada, pergunta e faz o contrário do que está hoje.
 
 O bloqueio vale na própria conta do WhatsApp ou do Telegram, e por isso também no celular e nos outros aparelhos: a pessoa não consegue mais enviar mensagens nem ligar para você.
 
@@ -731,7 +731,7 @@ Em Novo, Novo grupo, Novo canal e Nova comunidade abrem uma janela para a conta,
 
 No grupo há também os participantes, opcionais: telefones no formato internacional, como +55 51 99999 8888, ou @usuários, separados por vírgula. No Telegram, há a caixa "Dividir o grupo em tópicos".
 
-Depois de criar, o TeleZapp abre a conversa nova.
+Depois de criar, o Aurora Social abre a conversa nova.
 
 O WhatsApp cria grupos, canais e comunidades, com nome de até 25 letras no grupo e na comunidade. O Telegram cria grupos e canais, e não tem comunidades.
 
@@ -740,20 +740,20 @@ O canal começa sem participantes: o link para convidar fica em Detalhes da conv
 # Grupos do Telegram com tópicos
 Eles aparecem na lista como uma conversa só, com os não lidos de todos os tópicos somados.
 
-Ao abrir o grupo, o TeleZapp pergunta o tópico. O Geral é um deles, e cada um diz quantas mensagens não lidas tem. Abre só as mensagens daquele tópico, e o que você escreve vai para ele.
+Ao abrir o grupo, o Aurora Social pergunta o tópico. O Geral é um deles, e cada um diz quantas mensagens não lidas tem. Abre só as mensagens daquele tópico, e o que você escreve vai para ele.
 
 Esc dentro de um tópico volta para a lista de tópicos do grupo, sem sair dele, e Esc ali fecha o grupo.
 
 Tópico fechado vira conversa só de leitura. Criar ou renomear tópicos ainda não é possível por aqui.
 
 # Ferramentas de grupo
-Nos detalhes de um grupo (Ctrl+I), há para qualquer participante o botão "Ver a foto do grupo", que baixa a foto atual e a abre no programa de imagens do Windows. Se o grupo não tem foto, o WhatsApp responde igual a quando ela está escondida, e o TeleZapp diz isso.
+Nos detalhes de um grupo (Ctrl+I), há para qualquer participante o botão "Ver a foto do grupo", que baixa a foto atual e a abre no programa de imagens do Windows. Se o grupo não tem foto, o WhatsApp responde igual a quando ela está escondida, e o Aurora Social diz isso.
 
 Para administradores, há nos detalhes o botão "Pedidos de entrada", e "Administrar grupo" traz "Trocar a foto do grupo", "Link de convite e QR Code" e "Pedidos de entrada".
 
 Pedidos de entrada: quando o grupo exige aprovação, quem pede para entrar fica numa lista com o nome, o telefone e o dia e a hora do pedido, do mais antigo para o mais novo. Escolha um ou mais, com Ctrl ou Shift, e use Aprovar ou Recusar; Recusar pergunta antes. Atualizar lê a lista de novo.
 
-Trocar a foto: escolha uma imagem JPG, PNG, BMP ou WebP. O TeleZapp a recorta quadrada no centro, no tamanho comum dos serviços, e pergunta antes de trocar. Se o grupo estiver trancado para os administradores, só eles conseguem.
+Trocar a foto: escolha uma imagem JPG, PNG, BMP ou WebP. O Aurora Social a recorta quadrada no centro, no tamanho comum dos serviços, e pergunta antes de trocar. Se o grupo estiver trancado para os administradores, só eles conseguem.
 
 Link de convite e QR Code: a janela mostra o link e o QR Code, com Copiar o link, Salvar o QR Code, um arquivo PNG para mandar a alguém, e Trocar por um link novo, que invalida o antigo, depois de uma pergunta. O link novo já fica copiado.
 
@@ -766,18 +766,18 @@ Entrada, adição de membros e histórico (WhatsApp): na janela Administrar grup
 # Fotos de contatos e grupos
 Numa conversa com uma pessoa, os detalhes (Ctrl+I) têm, no WhatsApp e no Telegram, o botão "Ver a foto do contato". Ele baixa a foto de perfil e a abre no programa de imagens do Windows.
 
-Ao lado de cada botão de foto há "Descrever a foto do contato" ou "do grupo". O TeleZapp baixa a foto, a manda para os provedores de inteligência artificial de imagem, na ordem que você escolheu em Configurações, Inteligência artificial, e mostra a descrição numa janela e na fala. A primeira vez pede a sua autorização para enviar a imagem àquele provedor.
+Ao lado de cada botão de foto há "Descrever a foto do contato" ou "do grupo". O Aurora Social baixa a foto, a manda para os provedores de inteligência artificial de imagem, na ordem que você escolheu em Configurações, Inteligência artificial, e mostra a descrição numa janela e na fala. A primeira vez pede a sua autorização para enviar a imagem àquele provedor.
 
-O TeleZapp só mostra a foto que a sua conta já consegue ver. Se a pessoa escondeu a foto de quem não está nos contatos dela, o serviço não entrega nada e o TeleZapp avisa que não há foto visível. Nenhuma configuração de privacidade é contornada.
+O Aurora Social só mostra a foto que a sua conta já consegue ver. Se a pessoa escondeu a foto de quem não está nos contatos dela, o serviço não entrega nada e o Aurora Social avisa que não há foto visível. Nenhuma configuração de privacidade é contornada.
 
-A foto fica só numa pasta temporária do Windows, e o TeleZapp a apaga ao fechar e ao abrir.
+A foto fica só numa pasta temporária do Windows, e o Aurora Social a apaga ao fechar e ao abrir.
 
 Descrever a foto envia a imagem de outra pessoa a um serviço de terceiros. Use com cuidado e respeito a quem aparece nela.
 
 # Conversas lidas, arquivadas e trancadas
 Marcar como lida: em Conversas, "Marcar a conversa como lida", também no menu de contexto da lista e na seleção em massa, zera as não lidas da conversa em foco sem abri-la. A conta é avisada, então o celular também a mostra como lida. O item não tem atalho de fábrica; dê um em Configurações, Atalhos.
 
-Arquivadas: em Conversas, "Arquivar ou desarquivar a conversa", também no menu de contexto da lista e na seleção em massa, tira a conversa da lista principal e a põe no tipo Arquivadas. A mudança vale também na sua conta, no WhatsApp e no Telegram, e o que você arquiva ou desarquiva no celular aparece no TeleZapp.
+Arquivadas: em Conversas, "Arquivar ou desarquivar a conversa", também no menu de contexto da lista e na seleção em massa, tira a conversa da lista principal e a põe no tipo Arquivadas. A mudança vale também na sua conta, no WhatsApp e no Telegram, e o que você arquiva ou desarquiva no celular aparece no Aurora Social.
 
 Limpar a conversa: o item "Limpar a conversa (aqui e no celular)", no menu Conversas, limpa as mensagens e as mídias da conversa selecionada (ou das marcadas, no modo de seleção) deste computador e também do celular, se a conta estiver conectada e deixar. A conversa continua na lista. Ele pergunta uma vez: limpar aqui e no celular, só aqui ou cancelar. Para limpar com uma tecla, dê um atalho a ele em Configurações, Atalhos. Em Configurações, Interface, Confirmações, desmarcar "Perguntar antes de limpar uma conversa" faz a limpeza sair na hora, aqui e no celular. O botão Limpar dos detalhes da conversa abre a janela de limpeza completa, com mais opções.
 
@@ -785,11 +785,11 @@ Conversas fixadas: ficam no topo da lista. Por padrão, entre elas a que recebeu
 
 Manter arquivadas: no WhatsApp, a conversa arquivada fica arquivada quando chega mensagem nova se "Manter conversas arquivadas" estiver ligada no celular (Configurações do WhatsApp, Conversas); isso se muda só pelo celular. No Telegram, uma conversa arquivada volta para a lista principal com a mensagem nova, a não ser que esteja silenciada. Em Configurações, Privacidade, a caixa "Manter arquivadas, mesmo com mensagem nova, as conversas que não estão silenciadas" (só aparece para contas do Telegram) liga isso na conta, para todas as conversas arquivadas, sem precisar silenciá-las. É útil para deixar arquivadas as conversas com os bots que trabalham nos bastidores.
 
-Trancadas: conversas só se trancam e se destrancam pelo celular; no WhatsApp, em "Trancar conversa". O TeleZapp só mostra o que o celular trancou. Uma conversa trancada sai das listas e fica escondida atrás de um código secreto.
+Trancadas: conversas só se trancam e se destrancam pelo celular; no WhatsApp, em "Trancar conversa". O Aurora Social só mostra o que o celular trancou. Uma conversa trancada sai das listas e fica escondida atrás de um código secreto.
 
 Defina o código em Configurações, Privacidade: marque a caixa e preencha o código novo duas vezes. Depois, digite o código no campo Buscar conversa (Ctrl+F), e o tipo Trancadas no celular aparece no fim da caixa de tipos.
 
-Trocar de filtro, Ctrl+Shift+T, minimizar a janela ou reabrir o TeleZapp escondem de novo. Para vê-las outra vez, digite o código na busca.
+Trocar de filtro, Ctrl+Shift+T, minimizar a janela ou reabrir o Aurora Social escondem de novo. Para vê-las outra vez, digite o código na busca.
 
 Mudar o código ou desligar a exigência pede o código atual. Não há como recuperar um código esquecido: o único jeito de recomeçar é parear o WhatsApp de novo, o que apaga o código. O código só esconde as conversas dentro do programa, não cifra os arquivos.
 
@@ -803,21 +803,21 @@ Redigir a mensagem a partir do que digitei: transforma uma ideia escrita na caix
 Redigir com um tom à escolha: pergunta o tom na hora (natural, amigável, formal, direto ou descontraído), sem mudar a opção "Tom ao redigir com a IA" de Configurações.
 Traduzir o texto digitado: pergunta o idioma (português, inglês, espanhol, francês, alemão ou italiano; lembra o último) e troca o texto da caixa.
 Traduzir a mensagem selecionada: mostra a tradução numa janela.
-Os dois podem tentar primeiro um bot do Telegram: em Configurações, Inteligência artificial, escolha a tarefa "Traduzir textos", ative "Bot tradutor do Telegram (só traduz)" na lista e use Configurar para digitar o @nome do bot. O TeleZapp pergunta o idioma e manda o texto ao bot como uma mensagem comum, pela sua conta do Telegram. Se o bot pedir para escolher o idioma por botões (como o @traduciendobot), o TeleZapp aperta sozinho o botão do idioma que você escolheu, pelo nome (português, inglês, espanhol, francês, alemão ou italiano) ou pela bandeira, e espera a tradução. O bot tem de responder sozinho, sem comando. Se ele não responder a tempo, ou não tiver o botão do idioma, o TeleZapp avisa e usa os provedores, como sempre. O bot é um serviço de terceiros: o texto vai para quem o mantém, e o pedido e a resposta ficam na sua conversa com ele. Evite com textos sensíveis.
-Se você deixa a conversa com o bot arquivada, para ele trabalhar nos bastidores, o TeleZapp a põe de volta em Arquivadas, já lida, depois de cada pedido, e não avisa nem toca som por causa das respostas dele.
+Os dois podem tentar primeiro um bot do Telegram: em Configurações, Inteligência artificial, escolha a tarefa "Traduzir textos", ative "Bot tradutor do Telegram (só traduz)" na lista e use Configurar para digitar o @nome do bot. O Aurora Social pergunta o idioma e manda o texto ao bot como uma mensagem comum, pela sua conta do Telegram. Se o bot pedir para escolher o idioma por botões (como o @traduciendobot), o Aurora Social aperta sozinho o botão do idioma que você escolheu, pelo nome (português, inglês, espanhol, francês, alemão ou italiano) ou pela bandeira, e espera a tradução. O bot tem de responder sozinho, sem comando. Se ele não responder a tempo, ou não tiver o botão do idioma, o Aurora Social avisa e usa os provedores, como sempre. O bot é um serviço de terceiros: o texto vai para quem o mantém, e o pedido e a resposta ficam na sua conversa com ele. Evite com textos sensíveis.
+Se você deixa a conversa com o bot arquivada, para ele trabalhar nos bastidores, o Aurora Social a põe de volta em Arquivadas, já lida, depois de cada pedido, e não avisa nem toca som por causa das respostas dele.
 Resumir a mensagem selecionada e Resumir a conversa: as últimas 50 mensagens, numa janela de leitura.
 Resumir as mensagens não lidas: só as que chegaram depois do marcador, até 300.
 
 Quando o texto novo substitui o da caixa, Ctrl+Z volta ao anterior. Se você mexer na caixa enquanto espera, o texto novo aparece numa janela em vez de trocar o seu.
 
-Nos resumos de conversa e de não lidas, se houver áudio, imagem ou figurinha ainda sem transcrição ou descrição, o TeleZapp diz quantos são e pergunta: Processar e resumir, Resumir só o texto ou Cancelar.
+Nos resumos de conversa e de não lidas, se houver áudio, imagem ou figurinha ainda sem transcrição ou descrição, o Aurora Social diz quantos são e pergunta: Processar e resumir, Resumir só o texto ou Cancelar.
 
 Processar envia essas mídias ao provedor da tarefa, o que pode gastar a sua cota e levar alguns minutos, com barra de progresso e botão Cancelar. Vão no máximo 50 por resumo, as mais novas, e o resultado fica guardado na mensagem. O resumo avisa quantas mídias ficaram de fora. Vídeos e PDFs não entram: use o item de transcrever ou descrever na própria mensagem.
 
-Antes é preciso marcar os provedores da tarefa "Redigir, resumir e corrigir textos" e digitar a chave em Configurações, Inteligência artificial. Na primeira vez de cada provedor, o TeleZapp pergunta se pode enviar o texto. O texto vai a um serviço de terceiros, e todos os resumos só acontecem quando você pede.
+Antes é preciso marcar os provedores da tarefa "Redigir, resumir e corrigir textos" e digitar a chave em Configurações, Inteligência artificial. Na primeira vez de cada provedor, o Aurora Social pergunta se pode enviar o texto. O texto vai a um serviço de terceiros, e todos os resumos só acontecem quando você pede.
 
 # Transcrever e descrever com IA
-Em Configurações, categoria Inteligência artificial, escolha a tarefa na caixa Tarefa: transcrição de voz e áudio, descrição de imagens e figurinhas, descrição de vídeos, PDF em texto acessível redigir, resumir e corrigir textos, ou traduzir textos (com os mesmos provedores do texto e, se quiser, o bot tradutor do Telegram). A lista mostra os provedores que fazem aquela tarefa, no estilo da lista de sons e a de atalhos: cada item diz o nome, se está ativado ou desativado, a posição, se há chave guardada e o modelo, como "Google Gemini, ativado, posição 1 de 2, chave guardada, modelo automático". Espaço ativa e desativa o provedor. O Tab leva a Configurar, Subir na ordem e Descer na ordem. Subir e Descer põem os ativados na ordem de tentativa, e se um falhar o TeleZapp tenta o próximo. Sem nenhum ativado, a tarefa fica desligada.
+Em Configurações, categoria Inteligência artificial, escolha a tarefa na caixa Tarefa: transcrição de voz e áudio, descrição de imagens e figurinhas, descrição de vídeos, PDF em texto acessível redigir, resumir e corrigir textos, ou traduzir textos (com os mesmos provedores do texto e, se quiser, o bot tradutor do Telegram). A lista mostra os provedores que fazem aquela tarefa, no estilo da lista de sons e a de atalhos: cada item diz o nome, se está ativado ou desativado, a posição, se há chave guardada e o modelo, como "Google Gemini, ativado, posição 1 de 2, chave guardada, modelo automático". Espaço ativa e desativa o provedor. O Tab leva a Configurar, Subir na ordem e Descer na ordem. Subir e Descer põem os ativados na ordem de tentativa, e se um falhar o Aurora Social tenta o próximo. Sem nenhum ativado, a tarefa fica desligada.
 
 Os bots de descrever e transcrever (do Telegram e do WhatsApp) ficam nas listas de voz, imagem e vídeo, e o bot tradutor do Telegram na de texto. Neles, Configurar pede o @nome ou o número do bot.
 
@@ -841,14 +841,14 @@ O texto fica guardado na mensagem. A linha mostra o começo; Ver a transcrição
 
 A descrição de PDF mantém a ordem da leitura e põe, no lugar de cada imagem, gráfico ou tabela, uma descrição entre colchetes.
 
-Tamanho dos arquivos: o TeleZapp só barra um arquivo que passa do limite que a documentação de cada provedor informa para aquele tipo de mídia. Se o provedor recusar um arquivo por tamanho, o TeleZapp anota esse tamanho como limite da sua conta por 30 dias; se depois um arquivo igual ou maior passar, a anotação some. Arquivo grande demais para um provedor segue para o próximo da ordem. Acima de 14 MB o Gemini recebe o arquivo por envio separado, até 2 GB (50 MB em PDF), e o TeleZapp o apaga lá logo depois de usar.
+Tamanho dos arquivos: o Aurora Social só barra um arquivo que passa do limite que a documentação de cada provedor informa para aquele tipo de mídia. Se o provedor recusar um arquivo por tamanho, o Aurora Social anota esse tamanho como limite da sua conta por 30 dias; se depois um arquivo igual ou maior passar, a anotação some. Arquivo grande demais para um provedor segue para o próximo da ordem. Acima de 14 MB o Gemini recebe o arquivo por envio separado, até 2 GB (50 MB em PDF), e o Aurora Social o apaga lá logo depois de usar.
 
 Vídeos: o Gemini recebe o vídeo inteiro, até 2 GB. Os outros provedores recebem uma imagem com quadros espalhados pelo vídeo, cada um com a hora, e a fala é transcrita à parte pelos provedores da transcrição, sob o título "Fala no vídeo".
 
 Transcrição e descrição automáticas: no menu de contexto de uma conversa, "Ligar a transcrição e descrição automáticas". Nas conversas ligadas, voz, áudios, fotos e figurinhas que chegarem são transcritos ou descritos sozinhos; duas opções em Configurações, Inteligência artificial, escolhem o que vale. Antes, use a ação uma vez no menu de uma mensagem para autorizar cada provedor.
 
 # Configurações
-Ferramentas, Configurações (Ctrl+vírgula) abre uma janela com todas as opções do TeleZapp.
+Ferramentas, Configurações (Ctrl+vírgula) abre uma janela com todas as opções do Aurora Social.
 
 Em Configurações, Interface, o Tamanho da letra aumenta as letras da janela principal na hora (listas, caixa de digitar e botões).
 
@@ -858,39 +858,39 @@ Status do WhatsApp: em Novo status, o botão Gravar mensagem de voz publica um s
 
 Sons de mensagem: em Configurações, Sons, cada tipo de conversa tem o seu evento: mensagem individual, num grupo, num canal e numa comunidade do WhatsApp. Os pacotes que vêm com o programa já trazem um som para cada um. Num pacote personalizado, escolha um arquivo para o evento; sem arquivo, ele toca o som de mensagem recebida (a comunidade, o de grupo). A conversa aberta usa o som de mensagem recebida na conversa aberta. Para uma conversa só, use o botão Som desta conversa nos detalhes dela. Primeiro escolha o evento (mensagem recebida, mensagem recebida na conversa aberta, menção ou resposta num grupo, reação a uma mensagem sua ou voto numa enquete sua); depois a lista traz o som desse evento em cada pacote, e você também pode escolher um arquivo seu. O som escolhido toca na hora e vale só para aquela conversa e aquele evento, até com os sons de mensagem desativados; o de mensagem recebida vale também com a conversa aberta, se ela não tiver um som próprio para isso. Conversas silenciadas, arquivadas ou trancadas seguem sem som.
 
-Cada opção é uma caixa de seleção ou uma lista de escolhas. Logo depois que você chega nela, o TeleZapp fala a explicação; F1 repete. Se isso atrapalhar, desmarque "Falar a descrição de cada opção" (categoria Interface, botão Conteúdo falado), e a explicação passa a ser falada só com F1.
+Cada opção é uma caixa de seleção ou uma lista de escolhas. Logo depois que você chega nela, o Aurora Social fala a explicação; F1 repete. Se isso atrapalhar, desmarque "Falar a descrição de cada opção" (categoria Interface, botão Conteúdo falado), e a explicação passa a ser falada só com F1.
 
 As mudanças só valem ao apertar OK ou Aplicar. Cancelar e Esc descartam. As mesmas opções continuam nos menus Exibir, Mídias e Depurar.
 
 Algumas categorias:
-Interface: o status de presença no título da janela, o aviso de chamadas do WhatsApp o botão Confirmações, com uma caixa para cada pergunta que o TeleZapp faz antes de apagar mensagens, apagar conversas, limpar mídias, entrar ou sair de grupos e canais, bloquear e remover pessoas (desmarque as que não quiser; ao apagar sem pergunta, as suas mensagens saem só para você e as conversas só deste computador), e o botão Conteúdo falado, que abre uma janela com tudo o que o leitor de tela fala: mensagens novas, mensagem enviada, reações, quantas conversas há ao trocar de filtro e a descrição de cada opção.
+Interface: o status de presença no título da janela, o aviso de chamadas do WhatsApp o botão Confirmações, com uma caixa para cada pergunta que o Aurora Social faz antes de apagar mensagens, apagar conversas, limpar mídias, entrar ou sair de grupos e canais, bloquear e remover pessoas (desmarque as que não quiser; ao apagar sem pergunta, as suas mensagens saem só para você e as conversas só deste computador), e o botão Conteúdo falado, que abre uma janela com tudo o que o leitor de tela fala: mensagens novas, mensagem enviada, reações, quantas conversas há ao trocar de filtro e a descrição de cada opção.
 Mensagens: prévia de links, quantas ficam na lista, corretor ortográfico e a tecla Enter da caixa de digitar.
 Avançado: o modo de depuração, o registro técnico do WhatsApp e o botão "Redefinir as configurações aos padrões de fábrica", que volta as opções, as listas, os atalhos e o pacote de sons ao padrão (contas, chaves de IA, privacidade e pacotes de sons que você criou não mudam; só vale ao apertar OK ou Aplicar).
 Mídias, Atalhos, Sons e as demais.
 
 "Como me chamar nas mensagens", na categoria Interface, troca a palavra Você pelo nome que preferir quando o autor é você: nas mensagens, na lista de conversas, nas reações, nos votos, na busca e nas conversas salvas. Vale só neste computador; quem recebe as suas mensagens não vê este nome. Frases como "Você saiu do grupo" continuam iguais. Vazio, fica Você.
 
-Na categoria Mídias, "Pasta dos arquivos salvos" define onde ficam as mídias, documentos, conversas, logs e textos que você salva. Com "Guardar direto na pasta, sem perguntar" marcada, o arquivo vai direto para lá, sem sobrescrever nada, e o TeleZapp diz onde ficou. Desmarcada, a janela de salvar abre em cada salvamento, começando nessa pasta. O backup continua com a pasta dele.
+Na categoria Mídias, "Pasta dos arquivos salvos" define onde ficam as mídias, documentos, conversas, logs e textos que você salva. Com "Guardar direto na pasta, sem perguntar" marcada, o arquivo vai direto para lá, sem sobrescrever nada, e o Aurora Social diz onde ficou. Desmarcada, a janela de salvar abre em cada salvamento, começando nessa pasta. O backup continua com a pasta dele.
 
 # Sons dos avisos
-Em Configurações, a categoria Sons tem uma caixa para cada aviso do TeleZapp: som padrão, sem som ou Escolher um arquivo de som. Ao lado de cada caixa há o botão Ouvir.
+Em Configurações, a categoria Sons tem uma caixa para cada aviso do Aurora Social: som padrão, sem som ou Escolher um arquivo de som. Ao lado de cada caixa há o botão Ouvir.
 
 Arquivos WAV, Ogg, MP3 e FLAC servem. Arquivos longos tocam só os primeiros 15 segundos.
 
-O arquivo escolhido é copiado para a pasta sons, ao lado das contas e das mídias; Ajuda, Abrir a pasta de sons abre a pasta. Se um som sumir, o TeleZapp usa o padrão. A pasta vai junto no backup das configurações.
+O arquivo escolhido é copiado para a pasta sons, ao lado das contas e das mídias; Ajuda, Abrir a pasta de sons abre a pasta. Se um som sumir, o Aurora Social usa o padrão. A pasta vai junto no backup das configurações.
 
 A caixa "Não cortar os sons dos avisos" decide o que acontece quando chega uma mensagem enquanto outro som ainda está tocando. Desmarcada, o som novo corta o anterior. Marcada, os dois tocam ao mesmo tempo, sem cortar nenhum.
 
 # Segundo plano e abrir com o Windows
-Em Configurações, categoria Sistema, "Continuar em segundo plano ao fechar a janela" faz o botão de fechar e Alt+F4 só minimizarem a janela. O TeleZapp segue conectado, dando os avisos de mensagens, com o botão na barra de tarefas e um ícone na área de notificação do Windows.
+Em Configurações, categoria Sistema, "Continuar em segundo plano ao fechar a janela" faz o botão de fechar e Alt+F4 só minimizarem a janela. O Aurora Social segue conectado, dando os avisos de mensagens, com o botão na barra de tarefas e um ícone na área de notificação do Windows.
 
-Para voltar, use a barra de tarefas ou o ícone, abra o TeleZapp de novo ou aperte a tecla global da função "Chamar o TeleZapp quando ele está em segundo plano", em Configurações, Atalhos. Ela vem sem tecla: escolha uma, por exemplo Ctrl+Alt+Z.
+Para voltar, use a barra de tarefas ou o ícone, abra o Aurora Social de novo ou aperte a tecla global da função "Chamar o Aurora Social quando ele está em segundo plano", em Configurações, Atalhos. Ela vem sem tecla: escolha uma, por exemplo Ctrl+Alt+Z.
 
-Do mesmo jeito, as funções "Atender a chamada que está tocando" e "Recusar a chamada que está tocando ou desligar a chamada em andamento" aceitam uma tecla que vale em qualquer programa. Com elas dá para desmarcar, em Configurações, Mídias, Chamadas de voz e vídeo, a caixa "Abrir a janela da chamada quando alguém me ligar": a janela não abre no toque (e não tira o foco de onde você digita, nem deixa a barra de espaço atender sem querer), o TeleZapp diz quem liga e qual é o atalho, e a janela abre depois que você atende. Sem uma tecla para atender, a janela abre mesmo assim.
+Do mesmo jeito, as funções "Atender a chamada que está tocando" e "Recusar a chamada que está tocando ou desligar a chamada em andamento" aceitam uma tecla que vale em qualquer programa. Com elas dá para desmarcar, em Configurações, Mídias, Chamadas de voz e vídeo, a caixa "Abrir a janela da chamada quando alguém me ligar": a janela não abre no toque (e não tira o foco de onde você digita, nem deixa a barra de espaço atender sem querer), o Aurora Social diz quem liga e qual é o atalho, e a janela abre depois que você atende. Sem uma tecla para atender, a janela abre mesmo assim.
 
 Para encerrar de verdade, use Sair: Ctrl+Q, o botão Sair ou o menu do ícone. "Minimizar a janela e continuar em segundo plano", em Ferramentas, minimiza a janela na hora, mesmo com a opção desligada.
 
-"Abrir o TeleZapp ao entrar no Windows" abre o programa sozinho quando você entra na sua conta. Com o segundo plano ligado, ele abre minimizado, sem tirar o foco do que você faz.
+"Abrir o Aurora Social ao entrar no Windows" abre o programa sozinho quando você entra na sua conta. Com o segundo plano ligado, ele abre minimizado, sem tirar o foco do que você faz.
 
 # Backup e restauração
 Ferramentas, Fazer backup abre uma janela. O primeiro campo é o tipo de backup: Backup completo, que leva tudo, ou Backup seletivo, em que você marca o que incluir. No completo, o Tab vai direto para os campos de senha. No seletivo aparecem as partes:
@@ -904,15 +904,15 @@ As mídias baixadas.
 
 Com mais de uma conta, a janela também lista as contas, todas marcadas: desmarque as que ficam de fora. Isso vale para as sessões, as conversas e as mídias; assim dá para fazer o backup de só uma conta.
 
-Há campos de senha, opcionais, para proteger o arquivo. Depois, você escolhe onde salvar o zip. O TeleZapp avisa quando termina.
+Há campos de senha, opcionais, para proteger o arquivo. Depois, você escolhe onde salvar o zip. O Aurora Social avisa quando termina.
 
 Ferramentas, Restaurar backup pede o arquivo e a senha, se tiver, e mostra o que o backup contém, para você marcar o que volta.
 
 Se o backup tem mais de uma conta, a janela de restauração também lista as contas, para você escolher quais voltam. Num backup de algumas contas, ou escolhendo só algumas, só os dados dessas contas são trocados; as outras ficam como estão. As conversas do backup entram junto das que já existem, sem apagar as que só existem hoje.
 
-As configurações valem na hora. As contas, as conversas e as mídias trocam o que existe hoje na próxima vez que o TeleZapp abrir, e ele oferece reiniciar agora. O que havia antes fica guardado na pasta antes-da-restauracao, dentro da pasta de dados.
+As configurações valem na hora. As contas, as conversas e as mídias trocam o que existe hoje na próxima vez que o Aurora Social abrir, e ele oferece reiniciar agora. O que havia antes fica guardado na pasta antes-da-restauracao, dentro da pasta de dados.
 
-As conversas só aparecem junto da conta a que pertencem. Para levar tudo a outra instalação ou cópia portátil, marque Contas e sessões e Conversas no mesmo backup, de preferência com senha. Sem as contas, o TeleZapp avisa ao fazer e ao restaurar: as conversas ficam guardadas, mas não aparecem, nem depois de parear a conta de novo.
+As conversas só aparecem junto da conta a que pertencem. Para levar tudo a outra instalação ou cópia portátil, marque Contas e sessões e Conversas no mesmo backup, de preferência com senha. Sem as contas, o Aurora Social avisa ao fazer e ao restaurar: as conversas ficam guardadas, mas não aparecem, nem depois de parear a conta de novo.
 
 Se perder a senha, não há como recuperar o backup.
 
@@ -926,23 +926,23 @@ Windows+D duas vezes, que mostra a área de trabalho e restaura as janelas.
 
 Se nada disso resolver, será preciso fechar o programa pelo Gerenciador de Tarefas (Ctrl+Shift+Esc).
 
-Para pedir ajuda, abra Ajuda, Exportar logs. O TeleZapp compacta a pasta de logs e abre uma janela com os botões Fechar, Copiar e Salvar. Com Copiar, vá à conversa com quem dá suporte, aperte Ctrl+V na caixa de mensagem e envie. Diga a versão (Ajuda, Sobre) e a hora do problema.
+Para pedir ajuda, abra Ajuda, Exportar logs. O Aurora Social compacta a pasta de logs e abre uma janela com os botões Fechar, Copiar e Salvar. Com Copiar, vá à conversa com quem dá suporte, aperte Ctrl+V na caixa de mensagem e envie. Diga a versão (Ajuda, Sobre) e a hora do problema.
 
 O registro não guarda o texto das mensagens e mostra só o fim dos telefones, mas ainda tem nomes de grupos e identificadores técnicos.
 
 Nunca mande as pastas de sessões, o config.json, o banco de conversas, as chaves de IA nem arquivos de backup, que dão acesso às suas contas.
 
 Na Ajuda ficam também:
-Página do projeto na internet: abre o site do TeleZapp no navegador.
-Feedback: abre uma janela do próprio TeleZapp, sem navegador, para relatar um problema, sugerir algo ou tirar uma dúvida, sem precisar de conta em lugar nenhum. Escolha em Retorno via (Telegram, WhatsApp ou e-mail), escreva o contato (usuário, número com DDD ou endereço) e aperte Enviar com os logs: os registros vão juntos, sem precisar procurar arquivos, e a descrição é opcional. Enviar sem os logs manda só o que você escreveu, e aí a descrição é obrigatória.
-Entrar no grupo de suporte no WhatsApp: leva ao grupo onde se tiram dúvidas e se conversa com quem desenvolve o TeleZapp e com outros usuários. Com uma conta de WhatsApp conectada, o TeleZapp mostra o nome e o número de membros do grupo e pergunta se você quer entrar; com mais de uma conta, pergunta com qual. Sem conta conectada, abre o convite no navegador.
+Página do projeto na internet: abre o site do Aurora Social no navegador.
+Feedback: abre uma janela do próprio Aurora Social, sem navegador, para relatar um problema, sugerir algo ou tirar uma dúvida, sem precisar de conta em lugar nenhum. Escolha em Retorno via (Telegram, WhatsApp ou e-mail), escreva o contato (usuário, número com DDD ou endereço) e aperte Enviar com os logs: os registros vão juntos, sem precisar procurar arquivos, e a descrição é opcional. Enviar sem os logs manda só o que você escreveu, e aí a descrição é obrigatória.
+Entrar no grupo de suporte no WhatsApp: leva ao grupo onde se tiram dúvidas e se conversa com quem desenvolve o Aurora Social e com outros usuários. Com uma conta de WhatsApp conectada, o Aurora Social mostra o nome e o número de membros do grupo e pergunta se você quer entrar; com mais de uma conta, pergunta com qual. Sem conta conectada, abre o convite no navegador.
 
 Os dois primeiros itens nascem sem atalho; dê um em Configurações, Atalhos.
 
 # Depurar
 O menu Depurar serve para entender uma mensagem ou conversa que apareceu errada, sem precisar de arquivos de log.
 
-Depurar esta mensagem (Ctrl+Shift+D): abre um texto com tudo que o TeleZapp guardou sobre a mensagem selecionada e, se o Modo de depuração estava ligado quando ela chegou, a estrutura original enviada pelo WhatsApp.
+Depurar esta mensagem (Ctrl+Shift+D): abre um texto com tudo que o Aurora Social guardou sobre a mensagem selecionada e, se o Modo de depuração estava ligado quando ela chegou, a estrutura original enviada pelo WhatsApp.
 Depurar esta conversa: mostra como o nome foi escolhido (agenda, perfil, empresa ou telefone) e um resumo das mensagens.
 
 A janela tem os botões Copiar tudo, para colar numa conversa de suporte, e Salvar em arquivo, que grava em C:\logs. O texto contém mensagens e telefones, mas nunca senhas ou chaves de acesso.
@@ -950,28 +950,28 @@ A janela tem os botões Copiar tudo, para colar numa conversa de suporte, e Salv
 O Modo de depuração fica desligado. Ligado, guarda no seu computador a estrutura das últimas 500 mensagens do WhatsApp que chegarem. Ao desligar, tudo é apagado.
 
 # Onde ficam os seus dados
-Tudo fica na pasta TeleZapp dentro de AppData\Roaming do seu usuário: configurações, sessões, conversas guardadas e registros de funcionamento (logs), sem o texto das suas mensagens. Na cópia portátil, fica na pasta dados, ao lado do programa.
+Tudo fica na pasta Aurora Social dentro de AppData\Roaming do seu usuário: configurações, sessões, conversas guardadas e registros de funcionamento (logs), sem o texto das suas mensagens. Na cópia portátil, fica na pasta dados, ao lado do programa.
 
 As mídias baixadas ficam na subpasta midias e são apagadas junto com a conta quando você a remove.
 
 Arquivos temporários ficam numa subpasta do próprio programa e são apagados ao abrir e ao fechar.
 
 # Segurança e privacidade
-Para onde vão as suas mensagens: o TeleZapp não tem servidor próprio e não envia dados de uso a ninguém. Ele conversa direto com o WhatsApp e com o Telegram, com a criptografia que esses serviços já usam. As suas conversas, sessões e mídias ficam só neste computador. O que vai para quem mantém o TeleZapp é só o que você mandar em Ajuda, Feedback. O código do programa é aberto, e qualquer pessoa pode examiná-lo.
+Para onde vão as suas mensagens: o Aurora Social não tem servidor próprio e não envia dados de uso a ninguém. Ele conversa direto com o WhatsApp e com o Telegram, com a criptografia que esses serviços já usam. As suas conversas, sessões e mídias ficam só neste computador. O que vai para quem mantém o Aurora Social é só o que você mandar em Ajuda, Feedback. O código do programa é aberto, e qualquer pessoa pode examiná-lo.
 
-Consulta de versão nova: o TeleZapp consulta o GitHub e, uma vez por dia, baixa de lá um arquivo público. O GitHub soma os downloads de cada arquivo, e esse total dá uma ideia de quantas cópias estão em uso. Nada identifica você nem o seu computador. Quem desliga "Avisar quando houver versão nova do TeleZapp" só faz esse download ao usar Ajuda, Verificar atualizações.
+Consulta de versão nova: o Aurora Social consulta o GitHub e, uma vez por dia, baixa de lá um arquivo público. O GitHub soma os downloads de cada arquivo, e esse total dá uma ideia de quantas cópias estão em uso. Nada identifica você nem o seu computador. Quem desliga "Avisar quando houver versão nova do Aurora Social" só faz esse download ao usar Ajuda, Verificar atualizações.
 
-Cópias oficiais: os canais oficiais do TeleZapp são a página do projeto e as atualizações feitas pelo próprio programa. Cópias obtidas fora deles não são de responsabilidade de Fábio Scheffer Moraes. A cada abertura, o TeleZapp baixa do GitHub a lista dos arquivos publicados com esta versão e compara com os que estão no computador; o instalador faz o mesmo consigo. O resultado aparece em Ajuda, Sobre. Se a cópia for diferente, ou se a versão não tiver sido publicada, o programa avisa e não busca atualizações: baixe a versão oficial pela página do projeto. Essa conferência ajuda, mas não é uma garantia, porque quem altera o programa também pode alterar o aviso, e ela olha só os arquivos do programa, não o que vier em volta deles.
+Cópias oficiais: os canais oficiais do Aurora Social são a página do projeto e as atualizações feitas pelo próprio programa. Cópias obtidas fora deles não são de responsabilidade de Fábio Scheffer Moraes. A cada abertura, o Aurora Social baixa do GitHub a lista dos arquivos publicados com esta versão e compara com os que estão no computador; o instalador faz o mesmo consigo. O resultado aparece em Ajuda, Sobre. Se a cópia for diferente, ou se a versão não tiver sido publicada, o programa avisa e não busca atualizações: baixe a versão oficial pela página do projeto. Essa conferência ajuda, mas não é uma garantia, porque quem altera o programa também pode alterar o aviso, e ela olha só os arquivos do programa, não o que vier em volta deles.
 
-O TeleZapp oficial funciona no Windows 10 ou 11 e não é distribuído em contêiner. Uma cópia que rode em Windows mais antigo ou que venha nesse formato não foi feita nem verificada pelo autor.
+O Aurora Social oficial funciona no Windows 10 ou 11 e não é distribuído em contêiner. Uma cópia que rode em Windows mais antigo ou que venha nesse formato não foi feita nem verificada pelo autor.
 
-Se você recebeu o TeleZapp de outra pessoa, confira o arquivo recebido na página do projeto antes de executar. Na dúvida, baixe sempre pela página do projeto. Essa página também tem a seção Verificar um arquivo: escolha o instalador que você recebeu, e o navegador diz, sem enviar o arquivo a ninguém, se é o que foi publicado.
+Se você recebeu o Aurora Social de outra pessoa, confira o arquivo recebido na página do projeto antes de executar. Na dúvida, baixe sempre pela página do projeto. Essa página também tem a seção Verificar um arquivo: escolha o instalador que você recebeu, e o navegador diz, sem enviar o arquivo a ninguém, se é o que foi publicado.
 
-Senhas e códigos: o telefone, o código de confirmação e a senha de duas etapas são digitados só nas telas de entrada do WhatsApp e do Telegram. O TeleZapp não guarda a senha. O que fica guardado é a sessão, que mantém a conta conectada.
+Senhas e códigos: o telefone, o código de confirmação e a senha de duas etapas são digitados só nas telas de entrada do WhatsApp e do Telegram. O Aurora Social não guarda a senha. O que fica guardado é a sessão, que mantém a conta conectada.
 
 O que fica cifrado: as chaves dos provedores de inteligência artificial são cifradas pelo Windows, de forma que só o seu usuário, neste computador, consegue lê-las, e não vão para os registros de funcionamento.
 
-O que não fica cifrado: as sessões, as conversas e as mídias não são cifradas pelo TeleZapp. Ficam em arquivos comuns na pasta de dados. Quem tiver acesso ao seu usuário do Windows, ou copiar essa pasta, consegue usar as suas contas sem precisar de senha. O código secreto das conversas trancadas só as esconde dentro do programa.
+O que não fica cifrado: as sessões, as conversas e as mídias não são cifradas pelo Aurora Social. Ficam em arquivos comuns na pasta de dados. Quem tiver acesso ao seu usuário do Windows, ou copiar essa pasta, consegue usar as suas contas sem precisar de senha. O código secreto das conversas trancadas só as esconde dentro do programa.
 
 Como se proteger:
 Use uma conta do Windows com senha.
@@ -981,6 +981,6 @@ Use senha no backup, que assim fica cifrado (AES-256), e guarde-o com cuidado, p
 
 Inteligência artificial: é opcional e usa a sua chave. Nenhum arquivo sai do computador antes de você pedir a ação numa mensagem e confirmar o envio, na primeira vez, para aquele provedor. Depois disso, o conteúdo vai ao provedor que você escolheu e segue as regras dele. A prévia de links buscada neste computador também é opcional e vem desligada, porque o site visitado veria o seu endereço de rede (IP).
 
-Se perder o computador ou suspeitar que alguém copiou os arquivos: no WhatsApp, abra no celular Aparelhos conectados e remova o aparelho do TeleZapp. No Telegram, abra Configurações, Dispositivos e encerre a sessão. Trocar a senha do Windows sozinha não encerra as sessões.
+Se perder o computador ou suspeitar que alguém copiou os arquivos: no WhatsApp, abra no celular Aparelhos conectados e remova o aparelho do Aurora Social. No Telegram, abra Configurações, Dispositivos e encerre a sessão. Trocar a senha do Windows sozinha não encerra as sessões.
 
-Risco de restrição da conta: o TeleZapp é um cliente não oficial, e os serviços podem restringir ou bloquear contas que usam clientes assim. Leia os termos de uso do WhatsApp e do Telegram e decida com isso em mente.
+Risco de restrição da conta: o Aurora Social é um cliente não oficial, e os serviços podem restringir ou bloquear contas que usam clientes assim. Leia os termos de uso do WhatsApp e do Telegram e decida com isso em mente.

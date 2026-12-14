@@ -30,7 +30,7 @@ TEMPO_PARTE = 300
 
 def http_padrao(metodo, url, cabecalhos, corpo):
     cabecalhos = dict(cabecalhos)
-    cabecalhos.setdefault("User-Agent", "TeleZapp/" + VERSAO)
+    cabecalhos.setdefault("User-Agent", "Aurora Social/" + VERSAO)
     req = urllib.request.Request(url, data=corpo, headers=cabecalhos,
                                  method=metodo)
     try:

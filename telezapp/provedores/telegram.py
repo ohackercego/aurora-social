@@ -178,7 +178,7 @@ def dados_do_robo(info, usuarios=None):
 
 
 def acoes_do_robo(msg):
-    """Os botoes de robo como acoes (ver interface.robos). O que o TeleZapp
+    """Os botoes de robo como acoes (ver interface.robos). O que o Aurora Social
     nao sabe tocar fica como robo_indisponivel, para a pessoa saber que existe.
     Os que so abrem um link continuam em `botoes` (extras_do_telegram). Um robo
     que esconde o teclado deixa so a marca robo_ocultar_teclado."""
@@ -1484,7 +1484,7 @@ class ProvedorTelegram(Provedor):
 
     async def _guardar_ultimas(self, ultimas):
         """O Telegram manda, junto de cada conversa, a ultima mensagem dela.
-        Com o TeleZapp fechado (ou sem aviso ao vivo) o contador e a data
+        Com o Aurora Social fechado (ou sem aviso ao vivo) o contador e a data
         da conversa mudam, mas a mensagem nao estava guardada: o trecho da
         lista ficava com a anterior. Guarda so as que faltam (gravar de
         novo apagaria o que so existe aqui, como a transcricao)."""
@@ -2327,7 +2327,7 @@ class ProvedorTelegram(Provedor):
             await self._atualizar_conversas()
         except Exception:
             log.info("lista de conversas nao atualizou depois de criar")
-        log.info("%s criado pelo TeleZapp", tipo)
+        log.info("%s criado pelo Aurora Social", tipo)
         aviso = ""
         if faltaram:
             aviso = (" Não consegui adicionar: %s." % ", ".join(faltaram))
@@ -2372,7 +2372,7 @@ class ProvedorTelegram(Provedor):
             await self._atualizar_conversas()
         except Exception:
             log.info("lista de conversas nao atualizou depois do topico")
-        log.info("tópico criado pelo TeleZapp")
+        log.info("tópico criado pelo Aurora Social")
         return True, "", (id_do_topico(chat, topico) if topico else "")
 
     @staticmethod

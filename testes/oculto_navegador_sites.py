@@ -2,7 +2,7 @@
 """Navegador interno com WebView2 de verdade: lembra o que foi marcado, a senha e a
 exibicao de celular. Rodar na area de trabalho OCULTA:
 
-    python testes\\rodar_oculto.py C:\\github\\TeleZapp\\venv\\Scripts\\python.exe C:\\github\\TeleZapp\\testes\\oculto_navegador_sites.py
+    python testes\\rodar_oculto.py C:\\github\\Aurora Social\\venv\\Scripts\\python.exe C:\\github\\Aurora Social\\testes\\oculto_navegador_sites.py
 """
 import http.server
 import json

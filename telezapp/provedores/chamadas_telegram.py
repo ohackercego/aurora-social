@@ -88,7 +88,7 @@ class Motor:
             audio_path=microfone)
 
     def fluxo_externo(self, audio, video, microfone=None, camera=None):
-        """Fluxo de saida com quadros que o TeleZapp manda (compartilhar a
+        """Fluxo de saida com quadros que o Aurora Social manda (compartilhar a
         tela e o som do computador). `audio`: True quando o audio sai de
         quadros nossos (microfone somado ao som do computador); senao vem do
         dispositivo `microfone`. `video`: "externo" (quadros nossos, a tela),

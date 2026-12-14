@@ -35,7 +35,7 @@ LISTA_MAXIMA = 200
 AVISOS_ATE = 15
 
 AVISO_EXPERIMENTAL = (
-    "Recurso experimental: pode mudar ou sair do TeleZapp nas próximas "
+    "Recurso experimental: pode mudar ou sair do Aurora Social nas próximas "
     "versões se o desempenho não for bom.")
 
 

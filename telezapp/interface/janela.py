@@ -174,7 +174,7 @@ def dividir_texto(texto, limite):
     return partes
 ATALHOS_GLOBAIS = ("mostrar_janela", "atender_global", "recusar_global",
                    "atender_gravar_global")
-ROTULO_GLOBAL = {"mostrar_janela": "chamar o TeleZapp",
+ROTULO_GLOBAL = {"mostrar_janela": "chamar o Aurora Social",
                  "atender_global": "atender a chamada",
                  "recusar_global": "recusar ou desligar a chamada",
                  "atender_gravar_global": "atender e gravar a chamada"}
@@ -272,7 +272,7 @@ def texto_da_ajuda(registro):
 
 
 TEXTO_PERGUNTA_USO = (
-    "Quer ajudar a melhorar o TeleZapp compartilhando informações de uso com "
+    "Quer ajudar a melhorar o Aurora Social compartilhando informações de uso com "
     "o desenvolvedor? É opcional.\n\n"
     "O que é enviado, no máximo uma vez por dia: a versão do programa e do "
     "Windows, o leitor de tela, quantas contas de cada serviço, uma faixa da "
@@ -1288,7 +1288,7 @@ class Janela(wx.Frame):
                 categorias.get(self._menu_do_item[chave], "Menu"),
                 self._padrao_menu[chave])
         self.atalhos.registrar(
-            "mostrar_janela", "Chamar o TeleZapp quando ele está em segundo "
+            "mostrar_janela", "Chamar o Aurora Social quando ele está em segundo "
             "plano (atalho global)", "Geral", "")
         self.atalhos.registrar(
             "atender_global", "Atender a chamada que está tocando (atalho "
@@ -1677,7 +1677,7 @@ class Janela(wx.Frame):
 
     def _ajustar_tabela_de_atalhos(self, evt=None):
         """Troca a tabela de atalhos conforme o foco: num campo editavel as
-        teclas de edicao vao para o campo, nao para o atalho do TeleZapp."""
+        teclas de edicao vao para o campo, nao para o atalho do Aurora Social."""
         if evt is not None:
             evt.Skip()
         if not hasattr(wx, "AcceleratorTable") or \
@@ -1713,7 +1713,7 @@ class Janela(wx.Frame):
 
     def _registrar_atalho_global(self):
         """(Re)liga os atalhos que valem de qualquer lugar: chamar o
-        TeleZapp, atender e recusar a chamada que toca."""
+        Aurora Social, atender e recusar a chamada que toca."""
         if not hasattr(self, "RegisterHotKey"):
             return
         for chave, id_ in self._ids_globais.items():
@@ -1805,7 +1805,7 @@ class Janela(wx.Frame):
         self.Iconize(True)
         self._tirar_do_alttab()
         self.fala.falar(
-            "O TeleZapp continua em segundo plano. Para voltar, %s." % (
+            "O Aurora Social continua em segundo plano. Para voltar, %s." % (
                 "aperte %s" % nucleo_atalhos.texto_falado(atalho) if atalho
                 else "use a barra de tarefas ou o ícone da área de "
                      "notificação"),
@@ -1834,7 +1834,7 @@ class Janela(wx.Frame):
             self.Iconize(False)
         self.Raise()
         bipe("voltou")
-        self.fala.falar("TeleZapp", interromper=True)
+        self.fala.falar("Aurora Social", interromper=True)
         self._mostrar_versao_pendente()
 
     def _aplicar_letra(self, mudou=False):
@@ -2100,7 +2100,7 @@ class Janela(wx.Frame):
     @staticmethod
     def _sem_links_de_convite(links, acoes):
         """Tira da lista os links de convite que ja tem botao de entrar:
-        abrir o link so levaria ao navegador, e o botao entra pelo TeleZapp."""
+        abrir o link so levaria ao navegador, e o botao entra pelo Aurora Social."""
         codigos = [a["codigo"] for a in acoes
                    if a.get("tipo") == "entrar" and a.get("codigo")]
         return [l for l in links
@@ -2620,7 +2620,7 @@ class Janela(wx.Frame):
                     if modulos.instalado(s)]
         if not servicos:
             wx.MessageBox("Nenhum serviço está instalado. Para adicionar "
-                          "uma conta, execute o instalador do TeleZapp de "
+                          "uma conta, execute o instalador do Aurora Social de "
                           "novo e marque o módulo WhatsApp ou o Telegram.",
                           NOME, wx.OK | wx.ICON_WARNING, self)
             return
@@ -2771,7 +2771,7 @@ class Janela(wx.Frame):
         if nome is None:
             dlg = dialogos.DialogoCampos(
                 self, "Renomear a conta", "Escolha o nome que esta conta "
-                "terá no TeleZapp. Deixe em branco para voltar ao nome do "
+                "terá no Aurora Social. Deixe em branco para voltar ao nome do "
                 "serviço.", [("Nome da conta", self._nome_da_conta(dados),
                               False)])
             try:
@@ -2790,7 +2790,7 @@ class Janela(wx.Frame):
 
     @seguro
     def _excluir_conta_id(self, conta_id):
-        """Pergunta e remove a conta do TeleZapp (as conversas e mensagens
+        """Pergunta e remove a conta do Aurora Social (as conversas e mensagens
         guardadas dela neste computador). True se removeu."""
         dados = next((c for c in self.cfg.contas() if c["id"] == conta_id),
                      None)
@@ -3225,7 +3225,7 @@ class Janela(wx.Frame):
 
     def _conferir_previas_velhas(self, e):
         """Telegram: a conversa chegou com data mais nova que o trecho
-        guardado (mensagens de quando o TeleZapp estava fechado, que o
+        guardado (mensagens de quando o Aurora Social estava fechado, que o
         provedor acabou de gravar): le o trecho de novo do banco. No maximo
         uma vez a cada 30 s, para nao pesar quando a ultima mensagem nao tem
         trecho (aviso de servico)."""
@@ -3892,7 +3892,7 @@ class Janela(wx.Frame):
                     c.fixada = False  # no WhatsApp arquivar desafixa
             texto = "%s %s%s." % (
                 quantas, "arquivadas" if arquivar else "desarquivadas",
-                ", algumas só no TeleZapp" if so_aqui else "")
+                ", algumas só no Aurora Social" if so_aqui else "")
         elif acao == "fixar":
             fixar = not all(c.fixada for c in convs)
             for c in convs:
@@ -3917,7 +3917,7 @@ class Janela(wx.Frame):
                 self._avisar_conta(
                     c, lambda p, c=c: p.silenciar_conversa(
                         c.id, silenciar, segundos),
-                    "O serviço não aceitou. A mudança ficou só no TeleZapp.")
+                    "O serviço não aceitou. A mudança ficou só no Aurora Social.")
             texto = "%s %s." % (quantas, "silenciadas" if silenciar
                                 else "com o som reativado")
         elif acao == "limpar":
@@ -4019,7 +4019,7 @@ class Janela(wx.Frame):
                     self._avisar_conta(
                         x, lambda p, x=x: p.favoritar_mensagem(x, favorita),
                         "O serviço não aceitou. A marca ficou só no "
-                        "TeleZapp.")
+                        "Aurora Social.")
             self.banco.salvar_mensagens(msgs)
             texto = "%s %s." % (quantas.capitalize(), (
                 "favoritada" if len(msgs) == 1 else "favoritadas")
@@ -4216,7 +4216,7 @@ class Janela(wx.Frame):
         self._preencher_conversas()
         self.fala.falar("%s%s." % (
             "Conversa arquivada" if arquivar else "Conversa desarquivada",
-            "" if na_conta else ", só no TeleZapp"), interromper=True)
+            "" if na_conta else ", só no Aurora Social"), interromper=True)
 
     def _depois_de_mudar_conversa(self, conv):
         self.banco.salvar_conversas([conv])
@@ -4225,7 +4225,7 @@ class Janela(wx.Frame):
 
     def _avisar_conta(self, conv, acao, texto_falha):
         """Conta o que mudou ao servico sem travar a janela; se ele nao
-        aceitar, diz que a mudanca ficou so no TeleZapp."""
+        aceitar, diz que a mudanca ficou so no Aurora Social."""
         prov = self.contas.provedor(conv.conta_id)
         if prov is None:
             return
@@ -4255,7 +4255,7 @@ class Janela(wx.Frame):
             return p.fixar_conversa(conv.id, fixar) and ok
         self._avisar_conta(
             conv, avisar,
-            "O serviço não aceitou. A mudança ficou só no TeleZapp.")
+            "O serviço não aceitou. A mudança ficou só no Aurora Social.")
         return desarquivar
 
     def _fixar_conversa(self, conv=None):
@@ -4292,7 +4292,7 @@ class Janela(wx.Frame):
         self._depois_de_mudar_conversa(conv)
         self._avisar_conta(
             conv, lambda p: p.trancar_conversa(conv.id, trancar),
-            "O serviço não aceitou. A mudança ficou só no TeleZapp.")
+            "O serviço não aceitou. A mudança ficou só no Aurora Social.")
         self.fala.falar("Conversa trancada." if trancar
                         else "Conversa destrancada.", interromper=True)
 
@@ -4326,7 +4326,7 @@ class Janela(wx.Frame):
         self._depois_de_mudar_conversa(conv)
         self._avisar_conta(
             conv, lambda p: p.silenciar_conversa(conv.id, silenciar, segundos),
-            "O serviço não aceitou. A mudança ficou só no TeleZapp.")
+            "O serviço não aceitou. A mudança ficou só no Aurora Social.")
         self.fala.falar("Conversa silenciada." if silenciar
                         else "Som da conversa reativado.", interromper=True)
 
@@ -4813,7 +4813,7 @@ class Janela(wx.Frame):
         if prov is not None and getattr(prov, "FAVORITA_NA_CONTA", False):
             self._avisar_conta(
                 x, lambda p: p.favoritar_mensagem(x, favorita),
-                "O serviço não aceitou. A marca ficou só no TeleZapp.")
+                "O serviço não aceitou. A marca ficou só no Aurora Social.")
         self.fala.falar("Mensagem favoritada." if favorita
                         else "Mensagem desfavoritada.", interromper=True)
 
@@ -5080,7 +5080,7 @@ class Janela(wx.Frame):
             self.fala.falar(
                 "Encaminhando %d envios: %d saem logo e os outros ficam numa "
                 "fila, saindo devagar, em cerca de %s. Pode continuar usando "
-                "o TeleZapp." % (len(tarefas), ritmo.WA_RAPIDOS,
+                "o Aurora Social." % (len(tarefas), ritmo.WA_RAPIDOS,
                                  ritmo.duracao_estimada(wa)),
                 interromper=True)
         self._passo_do_encaminhamento()
@@ -5237,7 +5237,7 @@ class Janela(wx.Frame):
         if ok == APAGAR_PENDENTE:
             wx.CallAfter(lambda: self.fala.falar(
                 "Apagada aqui. No celular ficou pendente: abra o WhatsApp no "
-                "celular e deixe-o aberto por um minuto. O TeleZapp tenta de "
+                "celular e deixe-o aberto por um minuto. O Aurora Social tenta de "
                 "novo sozinho.", interromper=True))
         elif not ok:
             wx.CallAfter(lambda: self.fala.falar(
@@ -5258,7 +5258,7 @@ class Janela(wx.Frame):
             self._avisar_apagada_no_celular(mensagens=1)
 
     # Exclusoes feitas no celular chegam uma a uma (e, ao abrir, todas as de
-    # quando o TeleZapp estava fechado, de uma vez): um aviso so, depois que
+    # quando o Aurora Social estava fechado, de uma vez): um aviso so, depois que
     # param de chegar. Pedido do Wesley: ouvia a frase uma vez por exclusao.
     ESPERA_AVISO_APAGADAS_MS = 1500
 
@@ -5681,7 +5681,7 @@ class Janela(wx.Frame):
         self._aplicar_filtros(falar=False)
 
     def _app_ativo(self):
-        """Alguma janela do TeleZapp esta na frente (a principal ou uma
+        """Alguma janela do Aurora Social esta na frente (a principal ou uma
         caixa de dialogo dele). Falso quando a pessoa foi para outro
         programa."""
         # wx.GetActiveWindow() so enxerga janelas do wx: caixas nativas do
@@ -6054,7 +6054,7 @@ class Janela(wx.Frame):
 
     def _deve_falar_nova(self, aberta):
         """Fala a mensagem nova? Tres opcoes, uma por lugar: a conversa
-        aberta, as outras conversas e fora do TeleZapp (janela sem foco).
+        aberta, as outras conversas e fora do Aurora Social (janela sem foco).
         Nenhuma depende do som."""
         if not self.IsActive():
             return bool(self.cfg.get("falar_novas_fora_do_telezapp"))
@@ -6064,13 +6064,13 @@ class Janela(wx.Frame):
 
     def _ev_sincronia(self, e):
         # rede de segurança: confere os trechos com o banco depois de cada
-        # sincronia (o que mudou com o TeleZapp fechado ou sem aviso)
+        # sincronia (o que mudou com o Aurora Social fechado ou sem aviso)
         self._carregar_previas(refazer=True)
         if not e.quantas:
             return
         texto = ("1 mensagem nova chegou" if e.quantas == 1 else
                  "%d mensagens novas chegaram" % e.quantas) + \
-            " no WhatsApp enquanto o TeleZapp estava fechado."
+            " no WhatsApp enquanto o Aurora Social estava fechado."
         log.info("sincronia: %d mensagens novas", e.quantas)
         if not self._avisos_calados():
             bipe("nova")
@@ -6332,7 +6332,7 @@ class Janela(wx.Frame):
         p.ligar(conv.id, mic, saida)
 
     def _ev_chamada_whatsapp(self, e):
-        """Chamada do WhatsApp: o TeleZapp so avisa (a linha na conversa o
+        """Chamada do WhatsApp: o Aurora Social so avisa (a linha na conversa o
         provedor ja deixou). Janela com OK e Conversar; se a chamada acaba
         com a janela aberta, o texto muda."""
         chave = (e.conta_id, e.chamada_id)
@@ -7606,7 +7606,7 @@ class Janela(wx.Frame):
     # ------------------------------------------- janelas que se escondem
     # A gravacao, a chamada e as barras de andamento tem o botao Ocultar:
     # a janela some e o que ela faz continua, para a pessoa seguir usando o
-    # TeleZapp. Ctrl+Shift+O (Ir para, Mostrar a janela oculta) traz de volta.
+    # Aurora Social. Ctrl+Shift+O (Ir para, Mostrar a janela oculta) traz de volta.
     def _ocultar_janela(self, janela, nome):
         try:
             janela.Hide()
@@ -8848,7 +8848,7 @@ class Janela(wx.Frame):
 
     def _motivo_do_original_ausente(self, x):
         """Por que a mensagem respondida nao esta aqui, quando foi o proprio
-        TeleZapp que a tirou (limpeza ou conversa apagada); '' se nao se
+        Aurora Social que a tirou (limpeza ou conversa apagada); '' se nao se
         sabe."""
         if not x.resposta_a or self.banco is None:
             return ""
@@ -9028,7 +9028,7 @@ class Janela(wx.Frame):
 
     def _agendar_mensagem(self):
         """Agenda o texto da caixa (ou o que se escrever na janela) para uma
-        data e hora; o servidor envia na hora marcada, mesmo com o TeleZapp
+        data e hora; o servidor envia na hora marcada, mesmo com o Aurora Social
         fechado."""
         if self._so_texto_no_status():
             return
@@ -9141,7 +9141,7 @@ class Janela(wx.Frame):
             "1 mídia" if total == 1 else "%d mídias" % total)
         self.fala.falar("Mensagem agendada para %s%s.%s" % (
             ag.descricao(quando, datetime.now()), quantas,
-            " O TeleZapp precisa estar aberto e conectado nessa hora."
+            " O Aurora Social precisa estar aberto e conectado nessa hora."
             if local else ""), interromper=True)
 
     def _conferir_agendadas(self, repetir=True):
@@ -9267,7 +9267,7 @@ class Janela(wx.Frame):
         n = len(atrasadas)
         nome = conv.nome if conv else "uma conversa"
         r = wx.MessageBox(
-            "%s passou da hora enquanto o TeleZapp estava fechado ou sem "
+            "%s passou da hora enquanto o Aurora Social estava fechado ou sem "
             "conexão. %s\n\nSim: enviar agora. Não: descartar. Cancelar: "
             "deixar na lista de Mensagens agendadas para decidir depois." % (
                 "1 mensagem agendada" if n == 1 else
@@ -9536,7 +9536,7 @@ class Janela(wx.Frame):
             return
         if tipo == "robo_indisponivel":
             bipe("erro")
-            self.fala.falar("O TeleZapp não faz isso. Use o aplicativo "
+            self.fala.falar("O Aurora Social não faz isso. Use o aplicativo "
                             "oficial do Telegram.")
             return
         if tipo == "robo_web":
@@ -9888,7 +9888,7 @@ class Janela(wx.Frame):
                 return
             nomes = ", ".join(cat_ia.PROVEDORES[p].nome for p in novos)
             r = wx.MessageBox(
-                "Para isso o TeleZapp envia o arquivo (a voz, a imagem, o "
+                "Para isso o Aurora Social envia o arquivo (a voz, a imagem, o "
                 "vídeo ou o PDF) para %s, serviço%s de terceiros, com a sua "
                 "chave, na ordem escolhida. O que eles fazem com os dados "
                 "depende da política de cada um (o botão de privacidade, em "
@@ -9985,7 +9985,7 @@ class Janela(wx.Frame):
         if novos:
             nomes = ", ".join(cat_ia.PROVEDORES[p].nome for p in novos)
             r = wx.MessageBox(
-                "Para isso o TeleZapp envia a imagem para %s, serviço%s de "
+                "Para isso o Aurora Social envia a imagem para %s, serviço%s de "
                 "terceiros, com a sua chave. O que eles fazem com os dados "
                 "depende da política de cada um. Continuar e lembrar esta "
                 "escolha para %s?" % (nomes, "" if len(novos) == 1 else "s",
@@ -10135,7 +10135,7 @@ class Janela(wx.Frame):
         if novos:
             nomes = ", ".join(cat_ia.PROVEDORES[p].nome for p in novos)
             r = wx.MessageBox(
-                "Para isso o TeleZapp envia o texto (o que você digitou, a "
+                "Para isso o Aurora Social envia o texto (o que você digitou, a "
                 "mensagem ou o final da conversa aberta) para %s, serviço%s "
                 "de terceiros, com a sua chave, na ordem escolhida. O que "
                 "eles fazem com os dados depende da política de cada um (o "
@@ -10466,7 +10466,7 @@ class Janela(wx.Frame):
             return True
         nomes = ", ".join(cat_ia.PROVEDORES[p].nome for p in novos)
         r = wx.MessageBox(
-            "Para isso o TeleZapp envia as mídias para %s, "
+            "Para isso o Aurora Social envia as mídias para %s, "
             "serviço%s de terceiros, com a sua chave. O que eles fazem com os "
             "dados depende da política de cada um. Continuar e lembrar esta "
             "escolha para %s?" % (nomes, "" if len(novos) == 1 else "s", nomes),
@@ -11547,7 +11547,7 @@ class Janela(wx.Frame):
             self.fala.falar(
                 "O Windows não tem o dicionário %s. Instale o idioma em "
                 "Configurações do Windows, Hora e idioma, ou escolha outro "
-                "idioma do corretor nas configurações do TeleZapp." % idioma,
+                "idioma do corretor nas configurações do Aurora Social." % idioma,
                 interromper=True)
             return None
         return self._corretor_ort
@@ -11760,7 +11760,7 @@ class Janela(wx.Frame):
         self.cfg.set("log_detalhado_whatsapp", bool(ligado))
         self.fala.falar(
             "Registro técnico detalhado do WhatsApp %s. Vale na próxima "
-            "abertura do TeleZapp; feche e abra o programa." % (
+            "abertura do Aurora Social; feche e abra o programa." % (
                 "ligado" if ligado else "desligado"))
 
     def _area_de_transferencia(self, texto):
@@ -12231,7 +12231,7 @@ class Janela(wx.Frame):
                         if "limpa" in motivo else
                         "apagada deste computador junto com a conversa")
                     if motivo else
-                    "A mensagem original não está guardada no TeleZapp.")
+                    "A mensagem original não está guardada no Aurora Social.")
                 return
             self._mesclar(self.atual, [o])
             self._preencher_mensagens(x.id)
@@ -12603,7 +12603,7 @@ class Janela(wx.Frame):
     def _abrir_endereco(self, url):
         aberto = dialogos.abrir_link(url)
         info = links_externos.interpretar(url)
-        log.info("link aberto: %s; o TeleZapp %s",
+        log.info("link aberto: %s; o Aurora Social %s",
                  links_externos.resumo_para_log(url),
                  "entende (%s)" % info["acao"] if info else "não entende")
         if aberto == dialogos.PELO_TELEZAPP:
@@ -12787,7 +12787,7 @@ class Janela(wx.Frame):
 
     # -------------------------------------- links do Telegram e do WhatsApp
     def abrir_links_recebidos(self):
-        """Abre o que o Windows entregou: links clicados fora do TeleZapp."""
+        """Abre o que o Windows entregou: links clicados fora do Aurora Social."""
         self._links_esperando += links_recebidos.retirar()
         self._tentativas_de_link = 0
         self._tentar_links_esperando()
@@ -12799,7 +12799,7 @@ class Janela(wx.Frame):
         for url in self._links_esperando:
             info = links_externos.interpretar(url)
             if info is None:
-                self.fala.falar("O TeleZapp não sabe abrir este link.")
+                self.fala.falar("O Aurora Social não sabe abrir este link.")
             elif not self._abrir_link_por_dentro(url, de_fora=True):
                 restantes.append(url)
         self._links_esperando = restantes
@@ -12821,7 +12821,7 @@ class Janela(wx.Frame):
                 and self.contas.provedor(d["id"]) is not None]
 
     def _abrir_link_por_dentro(self, url, de_fora=False):
-        """Abre o link pelo TeleZapp. False se nao e um link dele ou se nao ha
+        """Abre o link pelo Aurora Social. False se nao e um link dele ou se nao ha
         conta conectada do servico (dentro do programa, ai vai para o navegador;
         de fora, tenta de novo daqui a pouco)."""
         info = links_externos.interpretar(url)
@@ -13643,7 +13643,7 @@ class Janela(wx.Frame):
         else:
             origem_gravada, microfone = origem, None
         # A janela da gravacao nao trava o programa e tem o botao Ocultar:
-        # a pessoa segue usando o TeleZapp enquanto grava. A gravacao vai
+        # a pessoa segue usando o Aurora Social enquanto grava. A gravacao vai
         # para a conversa em que comecou.
         chave = self.atual
         self._dlg_gravacao = dialogos.gravar_voz(
@@ -14237,7 +14237,7 @@ class Janela(wx.Frame):
         if not enviadas:
             return "Nada foi enviado ao celular."
         return ("No celular, %d saem aos poucos, em segundo plano. Se o "
-                "TeleZapp fechar antes, ele continua na próxima abertura."
+                "Aurora Social fechar antes, ele continua na próxima abertura."
                 % enviadas)
 
     def _ao_limpar(self, selecao):
@@ -14293,7 +14293,7 @@ class Janela(wx.Frame):
             servico = m.SERVICOS.get(self.contas.servico(e.conta_id), "") \
                 if self.contas else ""
             texto = ("%s: a sincronia do histórico foi interrompida em %d%%. "
-                     "O TeleZapp está tentando reconectar." %
+                     "O Aurora Social está tentando reconectar." %
                      (servico, e.percentual))
             self.SetStatusText(texto)
             self.fala.falar(texto, interromper=True)
@@ -14909,7 +14909,7 @@ class Janela(wx.Frame):
             contas = dlg.contas()
         finally:
             dlg.Destroy()
-        nome = time.strftime("TeleZapp-backup-%Y%m%d-%H%M%S.zip")
+        nome = time.strftime("Aurora Social-backup-%Y%m%d-%H%M%S.zip")
         sel = wx.FileDialog(
             self, "Salvar o backup", defaultDir=self.cfg.get("pasta_backup")
             or "", defaultFile=nome, wildcard="Arquivo zip|*.zip",
@@ -15151,7 +15151,7 @@ class Janela(wx.Frame):
         so esconderia a janela na bandeja, e a abertura nova acharia esta e
         so a mostraria de novo) e inicia `alvo`. A abertura nova espera este
         processo terminar (--esperar-pid) antes de conferir se ja ha outro
-        TeleZapp aberto."""
+        Aurora Social aberto."""
         def fechar():
             self._saindo = True
             if not self.Close():
@@ -15215,7 +15215,7 @@ class Janela(wx.Frame):
         self._depois_dos_modais(self._sair)
 
     def _reiniciar(self):
-        """Fecha o TeleZapp e o abre de novo: a abertura nova espera a atual
+        """Fecha o Aurora Social e o abre de novo: a abertura nova espera a atual
         terminar (o programa so abre uma vez)."""
         argumentos = list(sys.argv[1:])
         if "--esperar-pid" in argumentos:       # o de um reinicio anterior
@@ -15404,7 +15404,7 @@ class Janela(wx.Frame):
         if not manual and (self.IsIconized() or not self.IsShown()):
             self._versao_pendente = lanc
             bipe("tarefa_pronta")
-            self.fala.falar("Há uma versão nova do TeleZapp, %s. As novidades "
+            self.fala.falar("Há uma versão nova do Aurora Social, %s. As novidades "
                             "abrem quando você trouxer a janela de volta."
                             % lanc.versao)
             return
@@ -15584,7 +15584,7 @@ class Janela(wx.Frame):
         if self._fila_enc and not windows:
             r = wx.MessageBox(
                 "Ainda há %d envios na fila do encaminhamento. Fechar o "
-                "TeleZapp descarta o que falta. Fechar mesmo?" %
+                "Aurora Social descarta o que falta. Fechar mesmo?" %
                 len(self._fila_enc), NOME,
                 wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self)
             if r != wx.YES:
@@ -15593,7 +15593,7 @@ class Janela(wx.Frame):
                 return
         if self.chamada is not None and self.chamada.ativa and not windows:
             r = wx.MessageBox(
-                "Há uma chamada em andamento. Fechar o TeleZapp encerra a "
+                "Há uma chamada em andamento. Fechar o Aurora Social encerra a "
                 "chamada. Fechar mesmo?", NOME,
                 wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self)
             if r != wx.YES:

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
 """O que o instalador, o atualizador e o programa sabem sobre os modulos de
-uma pasta do TeleZapp.
+uma pasta do Aurora Social.
 
 Tres arquivos ficam na pasta do programa:
 

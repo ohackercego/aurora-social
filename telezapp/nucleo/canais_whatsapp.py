@@ -6,7 +6,7 @@ wx e sem rede.
 O whatsmeow só sabe seguir um canal, ler um por convite e listar os que a
 conta já segue. A busca e as listas do diretório (recomendados, em alta,
 populares, novos, por categoria) são consultas MEX do WhatsApp Web; a DLL do
-TeleZapp tem uma função genérica (`NewsletterMex`) que as envia, e o provedor
+Aurora Social tem uma função genérica (`NewsletterMex`) que as envia, e o provedor
 chama por ctypes. Os números das consultas foram lidos no WhatsApp Web por
 outro projeto (CDP, 04/11/2026) e podem mudar sem aviso: por isso há uma
 lista de alternativas por consulta e o erro do WhatsApp chega até a pessoa.
@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 # Consultas MEX por tarefa: (id, campo da resposta). A ordem importa: primeiro
 # os ids da tabela de consultas do whatsmeow (a versao do WhatsApp que o
-# TeleZapp declara), depois os que o whatsmeow usa nos canais, por ultimo os
+# Aurora Social declara), depois os que o whatsmeow usa nos canais, por ultimo os
 # lidos no WhatsApp Web de outro projeto (versao mais nova, pode nao valer).
 BUSCA = (("8422355807877290", "xwa2_newsletters_directory_search"),
          ("9006011396096776", "xwa2_newsletters_search"),

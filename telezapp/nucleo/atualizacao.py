@@ -16,7 +16,7 @@ from telezapp import SITE, VERSAO, versao_valida
 
 log = logging.getLogger("telezapp.atualizacao")
 
-REPO = "reffehcsoibaf/TeleZapp"
+REPO = "reffehcsoibaf/Aurora Social"
 URL_LANCAMENTOS = "https://api.github.com/repos/%s/releases?per_page=15" % REPO
 URL_PAGINA = SITE + "/releases"
 URL_ULTIMA = SITE + "/releases/latest"
@@ -86,7 +86,7 @@ def _arquivos(r, versao):
         if isinstance(a, dict):
             achados[str(a.get("name"))] = a
     # nome fixo; as primeiras Releases traziam a versao no nome
-    for nome in ("TeleZapp.zip", "TeleZapp-%s.zip" % versao):
+    for nome in ("Aurora Social.zip", "Aurora Social-%s.zip" % versao):
         zip_, hash_ = achados.get(nome), achados.get(nome + ".sha256")
         if zip_ and hash_:
             break
@@ -169,7 +169,7 @@ def deve_baixar_do_dia(ultimo_dia, hoje, empacotado):
 def baixar_arquivo_do_dia(tempo=10):
     """Baixa o arquivo publico do dia. Falhar nao importa: nao avisa ninguem."""
     pedido = urllib.request.Request(URL_DO_DIA, headers={
-        "User-Agent": "TeleZapp/" + VERSAO})
+        "User-Agent": "Aurora Social/" + VERSAO})
     try:
         with abrir_url(pedido, tempo) as r:
             r.read(1024)
@@ -180,7 +180,7 @@ def baixar_arquivo_do_dia(tempo=10):
 def _buscar_json(url, tempo=10):
     pedido = urllib.request.Request(url, headers={
         "Accept": "application/vnd.github+json",
-        "User-Agent": "TeleZapp/" + VERSAO})
+        "User-Agent": "Aurora Social/" + VERSAO})
     with abrir_url(pedido, tempo) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -238,7 +238,7 @@ def _pelo_site(tempo=10):
     zip e do hash. As novidades saem da propria pagina da Release (a mesma
     resposta); se nao der para le-las, a janela diz onde estao."""
     pedido = urllib.request.Request(
-        URL_ULTIMA, headers={"User-Agent": "TeleZapp/" + VERSAO})
+        URL_ULTIMA, headers={"User-Agent": "Aurora Social/" + VERSAO})
     pagina = ""
     with abrir_url(pedido, tempo) as r:
         final = r.geturl()
@@ -253,8 +253,8 @@ def _pelo_site(tempo=10):
     base = "%s/releases/download/%s/" % (SITE, achou.group(1))
     novidades = novidades_da_pagina(pagina)
     return Lancamento(
-        versao, "", final, False, "TeleZapp.zip", base + "TeleZapp.zip",
-        base + "TeleZapp.zip.sha256", 0,
+        versao, "", final, False, "Aurora Social.zip", base + "Aurora Social.zip",
+        base + "Aurora Social.zip.sha256", 0,
         [(versao, novidades or
           "As novidades estão na página da versão: " + final)])
 

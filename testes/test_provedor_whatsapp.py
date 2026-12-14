@@ -583,7 +583,7 @@ def test_props_pedem_o_periodo_escolhido():
     assert not wa.props_do_aparelho("recentes").requireFullSync
     p = wa.props_do_aparelho("365")
     assert p.requireFullSync and p.historySyncConfig.fullSyncDaysLimit == 365
-    assert p.os == "TeleZapp"
+    assert p.os == "Aurora Social"
 
 
 def test_historico_guarda_conversas_nomes_e_mensagens(amb):
@@ -3380,7 +3380,7 @@ def test_publicar_status_sem_conexao_avisa(amb):
 
 class _ComTransferencias:
     """Adiciona ao cliente falso o download e o envio por arquivo (com a DLL
-    de teste do TeleZapp)."""
+    de teste do Aurora Social)."""
 
     def instalar(c):
         c.tem_transferencias = lambda: True
@@ -4207,7 +4207,7 @@ def test_reparo_do_estado_nao_se_repete_antes_do_intervalo(tmp_path):
 def test_estado_fora_de_sincronia_tenta_de_novo_ate_o_celular_responder(
         tmp_path):
     """O iPhone so manda a copia do estado com o WhatsApp aberto: se nao
-    respondeu, o TeleZapp repete o pedido sozinho e registra quando voltar."""
+    respondeu, o Aurora Social repete o pedido sozinho e registra quando voltar."""
     p, banco = _provedor_com_cliente(tmp_path, ClienteFalso())
     p.ESPERA_DA_RECUPERACAO = 0.2
     p.PASSO_DA_RECUPERACAO = 0.05
@@ -5190,7 +5190,7 @@ def test_exclusao_devolvida_diz_se_veio_do_telezapp(amb, caplog):
             amb.p._ao_apagar_mensagem(amb.c, N.MessageDeleteForMe(
                 ChatJID=jid("120363", "g.us"), MessageID=mid,
                 SenderJID=jid("9999", "lid"), IsFromMe=False))
-    assert "(aviso que o TeleZapp mandou; grupo, de outra pessoa, " \
+    assert "(aviso que o Aurora Social mandou; grupo, de outra pessoa, " \
         "remetente LID)" in caplog.text
     assert "(feito em outro aparelho; grupo" in caplog.text
     assert "9999" not in caplog.text
@@ -5903,7 +5903,7 @@ def test_criar_enquete_avancada_vai_no_formato_novo_com_as_caracteristicas(
     assert e["quiz"] and e["correta"] == 1 and e["anonima"]
     assert e["permite_adicionar"] and e["encerra_em"] == fim
     assert nova.mensagem.texto == "quiz: Capital?"
-    # e o que o TeleZapp gravou e o que ele mesmo le de volta
+    # e o que o Aurora Social gravou e o que ele mesmo le de volta
     from telezapp.provedores import whatsapp as w
     lido = w.enquete_do_whatsapp(enviada)
     assert lido["quiz"] and lido["correta"] == 1 and lido["anonima"]
@@ -6261,7 +6261,7 @@ def test_conectar_cancela_o_prazo_do_qr_e_o_prazo_vencido_depois_nao_avisa(
 
 def test_confirmar_telefone_nao_usa_o_lid_como_se_fosse_telefone():
     """23/11: a resposta trouxe o endereco interno (LID, 15 digitos) e o
-    TeleZapp abriu a conversa como "+<LID>". Vale o telefone consultado."""
+    Aurora Social abriu a conversa como "+<LID>". Vale o telefone consultado."""
     p = object.__new__(wa.ProvedorWhatsApp)
     p._conectada = True
 

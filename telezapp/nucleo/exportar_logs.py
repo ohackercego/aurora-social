@@ -32,7 +32,7 @@ def compactar(pasta_logs=None, destino=None, agora=None):
             except OSError:
                 log.info("não consegui apagar um zip antigo de logs")
     instante = time.strftime("%Y-%m-%d-%H%M", time.localtime(agora))
-    caminho = os.path.join(destino, "TeleZapp-logs-%s-%s.zip" % (
+    caminho = os.path.join(destino, "Aurora Social-logs-%s-%s.zip" % (
         VERSAO, instante))
     ignorados = []
     with zipfile.ZipFile(caminho, "w", zipfile.ZIP_DEFLATED) as z:

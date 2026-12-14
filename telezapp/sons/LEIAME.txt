@@ -1,7 +1,7 @@
-Sons de exemplo do TeleZapp
+Sons de exemplo do Aurora Social
 ===========================
 
-Criados para o TeleZapp, sintetizados por ferramentas/gerar_sons.py (nenhuma
+Criados para o Aurora Social, sintetizados por ferramentas/gerar_sons.py (nenhuma
 amostra de terceiros), sob a mesma licença do programa (GPL-3.0-ou-posterior).
 
 São Ogg Vorbis estéreo, de no máximo 2 segundos, que começam no primeiro
@@ -38,7 +38,7 @@ instante do arquivo e terminam em silêncio. O nome do arquivo é o do evento:
 Os pacotes Cristal, Marimba, Retrô e Suave, com os mesmos nomes de arquivo, ficam em pacotes\<id>; todos saem de ferramentas/gerar_sons.py (PACOTES).
 O pacote Padrão (pacotes\diversos) é feito de arquivos escolhidos à mão, não gerados: tem só alguns eventos e os demais tocam o bip do sistema.
 
-Esta pasta é o pacote de sons "TeleZapp" (Configurações, Sons, caixa de pacote de sons).
+Esta pasta é o pacote de sons "Aurora Social" (Configurações, Sons, caixa de pacote de sons).
 O Padrão (a pasta "diversos") vem escolhido na primeira instalação e é o primeiro da lista. Os outros são os Bips do sistema e os pacotes personalizados que você cria na mesma tela.
 
 Para gerar de novo (ou mudar o gosto, editando SONS em gerar_sons.py):

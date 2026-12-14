@@ -1,6 +1,6 @@
 name: Registrar consultas diarias
 
-# Todo dia le os totais de downloads de cada versao do TeleZapp
+# Todo dia le os totais de downloads de cada versao do Aurora Social
 # (consulta.txt = copias abertas por dia) e grava no Supabase.
 on:
   schedule:
@@ -25,8 +25,8 @@ jobs:
           dados=$(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
             --jq '[.[] | {versao: .tag_name,
                           consulta: ([.assets[]|select(.name=="consulta.txt")|.download_count]|add // 0),
-                          zip: ([.assets[]|select(.name=="TeleZapp.zip")|.download_count]|add // 0),
-                          exe: ([.assets[]|select(.name=="TeleZapp.exe")|.download_count]|add // 0)}]' \
+                          zip: ([.assets[]|select(.name=="Aurora Social.zip")|.download_count]|add // 0),
+                          exe: ([.assets[]|select(.name=="Aurora Social.exe")|.download_count]|add // 0)}]' \
             | jq -s 'add')
           corpo=$(jq -n --arg t "$CONSULTAS_TOKEN" --argjson d "$dados" '{p_token:$t, p_dados:$d}')
           curl --fail-with-body -sS -X POST "$SUPABASE_URL/rest/v1/rpc/telezapp_registrar" \

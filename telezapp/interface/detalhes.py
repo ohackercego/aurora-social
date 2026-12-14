@@ -474,7 +474,7 @@ def _plural(n, um, varios):
 def _onde_buscar_midias(conv):
     """O trecho do aviso que diz de onde vem o que falta."""
     if conv.servico == "whatsapp" and conv.tipo != "canal":
-        return ("O TeleZapp busca nos servidores do WhatsApp e, o que não "
+        return ("O Aurora Social busca nos servidores do WhatsApp e, o que não "
                 "estiver mais lá, também no celular. Para isso, deixe o "
                 "WhatsApp aberto e online no celular. Algumas podem não "
                 "estar mais disponíveis em nenhum dos dois; no fim você "
@@ -853,7 +853,7 @@ class ControleDetalhes:
         linhas = self._linhas_locais()
         if conv.tipo == "privada":
             salvo = self.jan.banco.nome_de_contato(conv.conta_id, conv.id)
-            linhas.append("Contato salvo no TeleZapp: %s" % (
+            linhas.append("Contato salvo no Aurora Social: %s" % (
                 salvo if salvo else "não"))
             for chave, rotulo in (("telefone", "Telefone"),
                                   ("usuario", "Nome de usuário"),
@@ -1322,7 +1322,7 @@ class ControleDetalhes:
                           wx.ICON_INFORMATION, self.dlg)
             return
         aviso = "\n\n".join((
-            "O TeleZapp vai procurar as %d mídias desta conversa que ainda "
+            "O Aurora Social vai procurar as %d mídias desta conversa que ainda "
             "não estão neste computador e baixá-las, da mais nova para a "
             "mais antiga." % len(faltam),
             _onde_buscar_midias(conv),
@@ -1416,7 +1416,7 @@ class ControleDetalhes:
                                 if n > 1 else verbo[:-1]))
 
     def _desfavoritar(self, x):
-        """Tira a marca (no TeleZapp e, no WhatsApp, na conta) e a mensagem
+        """Tira a marca (no Aurora Social e, no WhatsApp, na conta) e a mensagem
         sai da lista. Vale a copia que a janela principal ja tem aberta."""
         aberta = next((y for y in self.jan.cache.get(self.conv.chave, [])
                        if y.id == x.id), None)
@@ -2104,7 +2104,7 @@ class ControleDetalhes:
         jan, conv = self.jan, self.conv
         r = wx.MessageBox(
             "Você deixou de seguir o canal %s.\n\nApagar a conversa da "
-            "lista e as mensagens guardadas no TeleZapp? Sim apaga; Não "
+            "lista e as mensagens guardadas no Aurora Social? Sim apaga; Não "
             "mantém o canal na lista." % conv.nome, "Canal deixado de seguir",
             wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self.dlg)
         if r != wx.YES:

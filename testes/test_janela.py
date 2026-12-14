@@ -212,7 +212,7 @@ def test_conversa_aberta_renomeada_atualiza_titulo_e_lista(j):
     j.b.publicar(ev.ConversasAtualizadas("t1", [
         conv("10", "Ana Maria", data=AGORA), conv("11", "Família")]))
     assert j.rot_msgs.GetLabel() == "Mensagens de Ana Maria"
-    assert j.GetTitle() == "TeleZapp: Ana Maria"
+    assert j.GetTitle() == "Aurora Social: Ana Maria"
     assert j.lista_conv.itens[0].startswith("Ana Maria")
 
 
@@ -335,7 +335,7 @@ def test_caixa_fica_visivel_com_a_conversa_aberta(j):
     assert j.caixa.visivel is False
     j._abrir_conversa(j.indice[("t1", "20")])
     assert j.lista_msgs.visivel is True and j.caixa.visivel is True
-    assert j.GetTitle() == "TeleZapp: Bruno"
+    assert j.GetTitle() == "Aurora Social: Bruno"
     j._mostrar_caixa()                        # Control E leva o foco
     assert wx_falso._foco[0] is j.caixa
     j.caixa.SetValue("rascunho")
@@ -380,7 +380,7 @@ def test_esc_fecha_a_conversa(j):
     j._abrir_conversa(j.indice[("t1", "20")])
     j._char_hook(Tecla(wx_falso.WXK_ESCAPE))
     assert j.atual is None and wx_falso._foco[0] is j.lista_conv
-    assert j.lista_msgs.visivel is False and j.GetTitle() == "TeleZapp"
+    assert j.lista_msgs.visivel is False and j.GetTitle() == "Aurora Social"
     assert j.lista_msgs.itens == [jm.TEXTO_SEM_CONVERSA]
     # mensagem que chega na conversa fechada conta como nao lida
     c = j.indice[("t1", "20")]
@@ -392,21 +392,21 @@ def test_esc_fecha_a_conversa(j):
 def test_titulo_mostra_total_de_conversas_nao_lidas(j):
     j.indice[("t1", "10")].nao_lidas = 0     # titulo sem o total de nao lidas
     j._ordenar()
-    assert j.GetTitle() == "TeleZapp"
+    assert j.GetTitle() == "Aurora Social"
     c = j.indice[("t1", "20")]
     c.nao_lidas = 7                       # conta a conversa, nao as mensagens
     j._ordenar()
-    assert j.GetTitle() == "TeleZapp (1)"
+    assert j.GetTitle() == "Aurora Social (1)"
     j.indice[("t1", "10")].nao_lidas = 1
     j._ordenar()
-    assert j.GetTitle() == "TeleZapp (2)"
+    assert j.GetTitle() == "Aurora Social (2)"
     j.indice[("t1", "10")].arquivada = True      # fora, como no filtro
     j._ordenar()
-    assert j.GetTitle() == "TeleZapp (1)"
+    assert j.GetTitle() == "Aurora Social (1)"
     j.b.publicar(ev.ProgressoMidia("t1", "10", "1", 45))  # atividade: so ela
-    assert j.GetTitle() == "TeleZapp - baixando mídia 45%"
+    assert j.GetTitle() == "Aurora Social - baixando mídia 45%"
     j.b.publicar(ev.MidiaBaixada("t1", "10", "1", cancelada=True))
-    assert j.GetTitle() == "TeleZapp (1)"
+    assert j.GetTitle() == "Aurora Social (1)"
     j._abrir_conversa(j.indice[("t1", "30")] if ("t1", "30") in j.indice
                       else j.indice[("t1", "10")])
     assert "(1)" not in j.GetTitle()             # conversa aberta: so ela
@@ -416,19 +416,19 @@ def test_titulo_mostra_sincronia_e_downloads(j):
     j.indice[("t1", "10")].nao_lidas = 0     # titulo sem o total de nao lidas
     j._ordenar()
     j.b.publicar(ev.ProgressoSincronia("w1", 40))
-    assert j.GetTitle() == "TeleZapp - WhatsApp sincronizando 40%"
+    assert j.GetTitle() == "Aurora Social - WhatsApp sincronizando 40%"
     j.b.publicar(ev.ProgressoSincronia("w1", 100))
-    assert j.GetTitle() == "TeleZapp"
+    assert j.GetTitle() == "Aurora Social"
     j.b.publicar(ev.ProgressoMidia("t1", "10", "1", 45))
-    assert j.GetTitle() == "TeleZapp - baixando mídia 45%"
+    assert j.GetTitle() == "Aurora Social - baixando mídia 45%"
     j.b.publicar(ev.ProgressoMidia("t1", "10", "2", 10))
-    assert j.GetTitle() == "TeleZapp - baixando 2 mídias"
+    assert j.GetTitle() == "Aurora Social - baixando 2 mídias"
     j.b.publicar(ev.MidiaBaixada("t1", "10", "1", "/p/1.jpg"))
     j.b.publicar(ev.MidiaBaixada("t1", "10", "2", cancelada=True))
-    assert j.GetTitle() == "TeleZapp"
+    assert j.GetTitle() == "Aurora Social"
     j.sincronia["w1"] = (30, time.time() - 120)   # celular parou de mandar
     j._atualizar_titulo()
-    assert j.GetTitle() == "TeleZapp" and not j.sincronia
+    assert j.GetTitle() == "Aurora Social" and not j.sincronia
 
 
 def test_sem_conexao_nao_envia(j):
@@ -2988,7 +2988,7 @@ def _tipo(j, valor):
 def test_link_de_convite_so_na_previa_ainda_vira_botao_de_entrar(j):
     x = msg("1", "", minha=True)
     m.guardar_extras(x, previa=m.previa_de_link(
-        "https://chat.whatsapp.com/JULThiZpj4iFiJGHLGwVVd", "TeleZapp",
+        "https://chat.whatsapp.com/JULThiZpj4iFiJGHLGwVVd", "Aurora Social",
         "Convite para grupo do WhatsApp"))
     j.contas.servico = lambda conta_id: "whatsapp"
     acoes = j._acoes_da_mensagem(x)
@@ -4366,7 +4366,7 @@ def test_menu_do_membro_traz_os_itens_da_lista_de_conversas(j):
                      "Apagar conversa...", "Salvar como contato...",
                      "Promover a administrador", "Remover do grupo..."):
         assert esperado in rotulos
-    # trancar e destrancar so pelo celular: o TeleZapp nao tem o comando
+    # trancar e destrancar so pelo celular: o Aurora Social nao tem o comando
     assert "Trancar" not in rotulos and "Destrancar" not in rotulos
     assert c._menu_membro(dict(membro, eu=True)) == []
     sem_admin = _controle(j, "grupo", {"sou_admin": False})
@@ -4810,11 +4810,11 @@ def test_status_da_pessoa_no_titulo_da_janela(j):
     j._abrir_conversa(j.indice[("t1", "20")])
     assert ("observar", "20") in j.contas.p.pedidos
     nome = j.indice[("t1", "20")].nome
-    assert j.GetTitle() == "TeleZapp: " + nome
+    assert j.GetTitle() == "Aurora Social: " + nome
     j.b.publicar(ev.Presenca("t1", "20", "online"))
-    assert j.GetTitle() == "TeleZapp: %s (online)" % nome
+    assert j.GetTitle() == "Aurora Social: %s (online)" % nome
     j.b.publicar(ev.Presenca("t1", "20", "digitando"))
-    assert j.GetTitle() == "TeleZapp: %s (digitando)" % nome
+    assert j.GetTitle() == "Aurora Social: %s (digitando)" % nome
     j.b.publicar(ev.Presenca("t1", "20", "parou"))
     assert j.GetTitle().endswith("(online)")
     j.b.publicar(ev.Presenca("t1", "20", "offline",
@@ -4836,7 +4836,7 @@ def test_status_da_pessoa_no_titulo_da_janela(j):
     j.cfg.set("status_no_titulo", True)
     j._fechar_conversa()
     assert ("parar_presenca", "20") in j.contas.p.pedidos
-    assert j.presenca is None and j.GetTitle() == "TeleZapp"
+    assert j.presenca is None and j.GetTitle() == "Aurora Social"
 
 
 def test_reagir_a_mensagem_e_inserir_emoji(j, monkeypatch):
@@ -4983,7 +4983,7 @@ def test_falar_mensagens_novas_por_lugar_e_sem_depender_do_som(j, monkeypatch):
     assert not falou("a3", "10", AGORA + 402)         # outra: ainda nao
     j.cfg.set("falar_novas_outras_conversas", True)
     assert falou("a4", "10", AGORA + 403) and "Nova mensagem em" in ditas[0]
-    # sem foco: so vale a opcao de fora do TeleZapp
+    # sem foco: so vale a opcao de fora do Aurora Social
     ativa[0] = False
     assert not falou("a5", "20", AGORA + 404)
     assert not falou("a6", "10", AGORA + 405)
@@ -5402,9 +5402,9 @@ def test_atualizar_mostra_a_barra_e_fecha_no_fim(j, monkeypatch):
     _BarraFalsa.criadas.clear()
     monkeypatch.setattr(jm, "JanelaDeProgresso", _BarraFalsa)
     monkeypatch.setattr(jm.instalacao, "pasta_do_programa",
-                        lambda: r"C:\x\TeleZapp")
+                        lambda: r"C:\x\Aurora Social")
     monkeypatch.setattr(jm.atualizador, "pasta_de_espera",
-                        lambda p: r"C:\x\TeleZapp.atualizacao")
+                        lambda p: r"C:\x\Aurora Social.atualizacao")
 
     def baixar(lanc, pasta, progresso, abrir=None, cancelado=None):
         progresso(50, 100)
@@ -5423,7 +5423,7 @@ def test_atualizar_mostra_a_barra_e_fecha_no_fim(j, monkeypatch):
                                                                 nova)))
     j.Close = lambda *a, **k: True
     lanc = jm.atualizacao.Lancamento("2026.11.1.0", "", "p", False,
-                                     "TeleZapp.zip", "u", "h", 100)
+                                     "Aurora Social.zip", "u", "h", 100)
     j._atualizar(lanc)
     for _ in range(200):                  # o trabalho roda numa thread
         if aplicado:
@@ -5433,16 +5433,16 @@ def test_atualizar_mostra_a_barra_e_fecha_no_fim(j, monkeypatch):
     assert barra.titulo.startswith("Atualizando") and barra.mostrada
     pcts = [p for p, _ in barra.passos if p is not None]
     assert pcts == sorted(pcts) and pcts[-1] == 100 and 45 in pcts
-    assert barra.fechada and aplicado == [(r"C:\x\TeleZapp", "nova")]
+    assert barra.fechada and aplicado == [(r"C:\x\Aurora Social", "nova")]
 
 
 def test_atualizar_cancelado_fecha_a_barra_sem_trocar_nada(j, monkeypatch):
     _BarraFalsa.criadas.clear()
     monkeypatch.setattr(jm, "JanelaDeProgresso", _BarraFalsa)
     monkeypatch.setattr(jm.instalacao, "pasta_do_programa",
-                        lambda: r"C:\x\TeleZapp")
+                        lambda: r"C:\x\Aurora Social")
     monkeypatch.setattr(jm.atualizador, "pasta_de_espera",
-                        lambda p: r"C:\x\TeleZapp.atualizacao")
+                        lambda p: r"C:\x\Aurora Social.atualizacao")
 
     def baixar(lanc, pasta, progresso, abrir=None, cancelado=None):
         _BarraFalsa.criadas[0].ao_cancelar()        # a pessoa cancelou
@@ -5454,7 +5454,7 @@ def test_atualizar_cancelado_fecha_a_barra_sem_trocar_nada(j, monkeypatch):
                         lambda *a: aplicado.append(a))
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
     lanc = jm.atualizacao.Lancamento("2026.11.1.0", "", "p", False,
-                                     "TeleZapp.zip", "u", "h", 100)
+                                     "Aurora Social.zip", "u", "h", 100)
     j._atualizar(lanc)
     for _ in range(200):
         if j._atualizando is False:
@@ -8642,19 +8642,19 @@ def test_titulo_da_janela_principal_com_gravacao_oculta(j):
     j._dlg_gravacao = dlg
     j.atual = ("t1", "10")
     j._atualizar_titulo()
-    assert j.GetTitle() == "TeleZapp: Ana"
+    assert j.GetTitle() == "Aurora Social: Ana"
 
     j._ao_tempo_da_gravacao((12.7, False))   # janela ainda na tela
-    assert j.GetTitle() == "TeleZapp: Ana"
+    assert j.GetTitle() == "Aurora Social: Ana"
     j._ocultar_janela(dlg, "Janela da gravação")
-    assert j.GetTitle() == "TeleZapp: Ana - gravando 12 segundos"
+    assert j.GetTitle() == "Aurora Social: Ana - gravando 12 segundos"
     j._ao_tempo_da_gravacao((13.9, True))
-    assert j.GetTitle() == "TeleZapp: Ana - pausado 13 segundos"
+    assert j.GetTitle() == "Aurora Social: Ana - pausado 13 segundos"
 
     j._reexibir(dlg)
-    assert j.GetTitle() == "TeleZapp: Ana"
+    assert j.GetTitle() == "Aurora Social: Ana"
     j._ao_tempo_da_gravacao(None)
-    assert j.GetTitle() == "TeleZapp: Ana"
+    assert j.GetTitle() == "Aurora Social: Ana"
 
 
 def test_gravacao_vai_para_a_conversa_em_que_comecou(j, tmp_path):

@@ -91,7 +91,7 @@ def definir_url_personalizada(url):
 
 def _exigir_personalizado(provedor, modelo):
     """O personalizado precisa de endereco e de modelo; o erro diz qual falta
-    (codigos que deixam o TeleZapp tentar o proximo provedor)."""
+    (codigos que deixam o Aurora Social tentar o proximo provedor)."""
     if provedor != cat.PERSONALIZADO:
         return
     if cat.PERSONALIZADO not in _CHAT:

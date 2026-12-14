@@ -186,20 +186,20 @@ class _Ctx:
 
 def test_registro_oferece_sem_tomar_o_lugar_de_ninguem():
     reg = RegFalso(existentes={"tg"})
-    linha = '"C:\\p\\TeleZapp.exe" --link "%1"'
+    linha = '"C:\\p\\Aurora Social.exe" --link "%1"'
     assert protocolos.registrar(linha, reg=reg)
-    assert reg.chaves[protocolos.CHAVE_REGISTRADOS]["TeleZapp"] == \
+    assert reg.chaves[protocolos.CHAVE_REGISTRADOS]["Aurora Social"] == \
         protocolos.CHAVE_CAPACIDADES
     assert reg.chaves[protocolos.CHAVE_CAPACIDADES + r"\URLAssociations"] == {
-        "tg": "TeleZapp.Url.tg", "whatsapp": "TeleZapp.Url.whatsapp"}
-    assert reg.chaves[protocolos.CLASSES + r"\TeleZapp.Url.tg\shell\open\command"][
+        "tg": "Aurora Social.Url.tg", "whatsapp": "Aurora Social.Url.whatsapp"}
+    assert reg.chaves[protocolos.CLASSES + r"\Aurora Social.Url.tg\shell\open\command"][
         ""] == linha
     # tg ja tem dono: nao criei; whatsapp nao tinha: criei
     assert protocolos.CLASSES + r"\tg" not in reg.chaves
     assert "URL Protocol" in reg.chaves[protocolos.CLASSES + r"\whatsapp"]
     assert protocolos.remover(reg=reg)
     assert reg.chaves[protocolos.CHAVE_REGISTRADOS] == {}
-    assert [c for c in reg.chaves if "TeleZapp" in c or "whatsapp" in c] == []
+    assert [c for c in reg.chaves if "Aurora Social" in c or "whatsapp" in c] == []
 
 
 def test_comando_leva_o_link():

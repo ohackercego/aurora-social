@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Captura do som do computador SEM o som do próprio TeleZapp (loopback por
+"""Captura do som do computador SEM o som do próprio Aurora Social (loopback por
 processo do WASAPI, Windows 10 build 20348 em diante).
 
-Numa chamada, a voz da outra pessoa é tocada pelo TeleZapp. O loopback
+Numa chamada, a voz da outra pessoa é tocada pelo Aurora Social. O loopback
 comum capta tudo o que toca na saída, inclusive essa voz, e ela voltaria para
 quem fala. O loopback por processo (`ActivateAudioInterfaceAsync` com
 `AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK`, modo "excluir a árvore do
 processo") entrega o som de todos os outros programas e deixa de fora o do
-processo alvo: aqui, o do TeleZapp. Assim a voz do outro lado nunca entra, sem
-nenhum cancelamento de eco, e os sons do próprio TeleZapp (avisos, fala) também
+processo alvo: aqui, o do Aurora Social. Assim a voz do outro lado nunca entra, sem
+nenhum cancelamento de eco, e os sons do próprio Aurora Social (avisos, fala) também
 não vão para a chamada.
 
 Só ctypes: a interface COM é chamada pelas tabelas de métodos. O formato que
@@ -199,12 +199,12 @@ def disponivel():
 
 
 class CapturaPorProcesso:
-    """O som de todos os programas menos o do processo `pid` (o TeleZapp),
+    """O som de todos os programas menos o do processo `pid` (o Aurora Social),
     em quadros de 60 ms (PCM s16le, 16 kHz, mono). Tem `nome`, `exato`,
-    `ler()` e `fechar()`, como as fontes de som do TeleZapp. Tudo roda na
+    `ler()` e `fechar()`, como as fontes de som do Aurora Social. Tudo roda na
     thread que a abre (ela precisa ter o COM iniciado: `abrir` faz isso)."""
 
-    nome = "Todo o som do computador, menos o do TeleZapp"
+    nome = "Todo o som do computador, menos o do Aurora Social"
     exato = True
 
     def __init__(self, pid=None, taxa=TAXA, amostras=AMOSTRAS):
@@ -284,7 +284,7 @@ class CapturaPorProcesso:
             c, byref(IID_CAPTURECLIENT), byref(saida)), "GetService")
         self._captura = saida.value
         _checar(_metodo(c, 10, c_long)(c), "Start")
-        log.info("som do computador sem o do TeleZapp (%d Hz, %d canal(is))",
+        log.info("som do computador sem o do Aurora Social (%d Hz, %d canal(is))",
                  formato.nSamplesPerSec, formato.nChannels)
 
     def _inicializar(self):

@@ -44,7 +44,7 @@ def _lista_sem_espera(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _dados_fora_do_computador(tmp_path, monkeypatch):
-    """Nenhum teste toca nos dados reais do TeleZapp: a pasta de dados
+    """Nenhum teste toca nos dados reais do Aurora Social: a pasta de dados
     fica em um diretorio temporario. Quem quiser uma pasta propria seta
     TELEZAPP_DADOS de novo (monkeypatch sobrepoe na ordem certa)."""
     monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))

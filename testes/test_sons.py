@@ -38,7 +38,7 @@ def test_todo_evento_tem_um_som_nos_pacotes_da_casa():
     assert {e for e, _ in pk.eventos()
             if e not in pk.VARIANTES_POR_SERVICO} == eventos
     assert not [o for o in config.OPCOES if getattr(o, "som", "")]
-    for e in eventos:                            # o pacote TeleZapp e completo
+    for e in eventos:                            # o pacote Aurora Social e completo
         assert pk.arquivo_do_evento(pk.TELEZAPP, e), e
 
 

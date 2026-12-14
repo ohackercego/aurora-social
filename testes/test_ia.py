@@ -392,7 +392,7 @@ def test_toda_chamada_leva_um_user_agent_do_telezapp(monkeypatch):
     for p in (prov.pedido_de_modelos("groq", "K"),
               pedido("openai", AUDIO), pedido("claude", IMG)):
         assert servico.enviar_pela_rede(p) == {"ok": True}
-    assert all(h["User-agent"].startswith("TeleZapp/") for h in vistos)
+    assert all(h["User-agent"].startswith("Aurora Social/") for h in vistos)
 
 
 def test_chave_que_o_gemini_chama_de_pedido_invalido_ainda_e_chave():

@@ -18,9 +18,9 @@ import ssl
 import urllib.error
 import urllib.request
 '''),
-('''REPO = "reffehcsoibaf/TeleZapp"''','''log = logging.getLogger("telezapp.atualizacao")
+('''REPO = "reffehcsoibaf/Aurora Social"''','''log = logging.getLogger("telezapp.atualizacao")
 
-REPO = "reffehcsoibaf/TeleZapp"'''),
+REPO = "reffehcsoibaf/Aurora Social"'''),
 ('''def consultar(buscar=_buscar_json):
     """O lancamento mais novo publicado (ou None se ainda nao ha nenhum).
     ErroAtualizacao se nao der para consultar o GitHub."""
@@ -58,7 +58,7 @@ def _pelo_site(tempo=10):
     zip e do hash. Sem as notas (a pessoa as ve na pagina)."""
     pedido = urllib.request.Request(
         SITE + "/releases/latest", headers={
-            "User-Agent": "TeleZapp/" + VERSAO})
+            "User-Agent": "Aurora Social/" + VERSAO})
     with urllib.request.urlopen(pedido, timeout=tempo) as r:
         final = r.geturl()
     achou = re.search(r"/releases/tag/([^/?#]+)$", final)
@@ -67,8 +67,8 @@ def _pelo_site(tempo=10):
         raise ValueError("pagina da ultima versao inesperada")
     base = "%s/releases/download/%s/" % (SITE, achou.group(1))
     return Lancamento(
-        versao, "", final, False, "TeleZapp.zip", base + "TeleZapp.zip",
-        base + "TeleZapp.zip.sha256", 0,
+        versao, "", final, False, "Aurora Social.zip", base + "Aurora Social.zip",
+        base + "Aurora Social.zip.sha256", 0,
         [(versao, "As novidades estão na página da versão: " + final)])
 
 

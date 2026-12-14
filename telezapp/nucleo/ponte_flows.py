@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
 """Formularios do WhatsApp (Flows): a conversa entre a pagina da Meta e o
-TeleZapp. Sem wx.
+Aurora Social. Sem wx.
 
 O WhatsApp Web mostra o formulario com uma pagina da Meta
 (https://flows.whatsapp.net/flows-v2/wa-web/) dentro de um quadro, e ela fala
 com o aplicativo por `postMessage`: `{eventName, payload, callbackID}` para
 pedir, e `{responseData, callbackID}` para a resposta. Aqui a pagina abre
 sozinha no WebView2: o script injetado no inicio faz `window.postMessage`
-entregar tudo ao TeleZapp e devolve as respostas como se viessem de
+entregar tudo ao Aurora Social e devolve as respostas como se viessem de
 https://web.whatsapp.com. Pesquisa e eventos: docs/flows-whatsapp-pesquisa.md.
 """
 import base64
@@ -38,7 +38,7 @@ EV_TROCA_DE_DADOS = "WAExtensionsDataChannelExchange"
 # O script injetado no inicio da pagina: a pagina chama window.parent
 # .postMessage; como ela abre sozinha na janela, `window.parent` e `window.top`
 # passam a ser um quadro invisivel (mesma origem) cujo postMessage entrega tudo
-# ao TeleZapp. `__tzFlows(texto)` entrega uma resposta como o WhatsApp Web faz:
+# ao Aurora Social. `__tzFlows(texto)` entrega uma resposta como o WhatsApp Web faz:
 # o texto JSON num evento message vindo de https://web.whatsapp.com.
 SCRIPT_DA_PONTE = """
 (function () {
@@ -225,7 +225,7 @@ def dados_do_formulario(params, flow_json, chave_publica="", biz_jid="",
 
 def valores_dos_ab_props(pedido):
     """`{id: {type, value}}` para o pedido `{id: {type, defaultValue}}`: o
-    TeleZapp nao tem essas configuracoes, entao vale o padrao de cada uma."""
+    Aurora Social nao tem essas configuracoes, entao vale o padrao de cada uma."""
     saida = {}
     for chave, item in (pedido or {}).items():
         if not isinstance(item, dict):

@@ -8,7 +8,7 @@ barra de progresso na janela em primeiro plano. Por isso os avanços longos
 (atualização, instalar, backup, download pedido, envio grande) abrem esta
 janela em vez de só falar "20 por cento".
 
-O TeleZapp não fala nem escreve a porcentagem: quem decide se a barra fala,
+O Aurora Social não fala nem escreve a porcentagem: quem decide se a barra fala,
 bipa, os dois ou fica quieta é a configuração de barras de progresso do
 próprio NVDA. O texto da janela diz só a etapa ("Baixando a versão...",
 "Copiando as mídias") e a etapa é falada (por `falar`) quando muda, nunca a

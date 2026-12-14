@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..",
 import modulos_do_pacote as mp  # noqa: E402
 
 ARQUIVOS = [
-    "TeleZapp.exe",
+    "Aurora Social.exe",
     "_internal/python313.dll",
     "_internal/wx/_core.pyd",
     "_internal/telezapp/janela.pyc",
@@ -60,7 +60,7 @@ def test_cada_arquivo_vai_para_o_modulo_certo(pasta):
 
 def test_nucleo_fica_fora_dos_modulos(pasta):
     usados = {a for v in mp.classificar(pasta).values() for a in v}
-    for nucleo in ("TeleZapp.exe", "_internal/python313.dll",
+    for nucleo in ("Aurora Social.exe", "_internal/python313.dll",
                    "_internal/wx/_core.pyd", "_internal/av/audio.pyd",
                    "_internal/telezapp/janela.pyc"):
         assert nucleo not in usados

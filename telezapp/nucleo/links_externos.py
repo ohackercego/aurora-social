@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""O que um link do Telegram ou do WhatsApp pede para o TeleZapp fazer.
+"""O que um link do Telegram ou do WhatsApp pede para o Aurora Social fazer.
 
 Sem wx nem rede. `interpretar` devolve um dicionario, ou None para o que nao
-e destes servicos (ou que o TeleZapp nao sabe abrir): esse segue para o
+e destes servicos (ou que o Aurora Social nao sabe abrir): esse segue para o
 navegador. Chaves:
   servico   "telegram" ou "whatsapp"
   acao      "entrar" (grupo ou canal por convite), "usuario" (Telegram: uma

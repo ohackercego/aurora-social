@@ -4,7 +4,7 @@
 
 O meowcaller leva o video do WhatsApp como H.264 em unidades de acesso
 Annex-B (os NAL de um quadro, com os codigos de inicio) e nao codifica nem
-decodifica pixels. Aqui isso e feito com o PyAV, que ja vem no TeleZapp, sem
+decodifica pixels. Aqui isso e feito com o PyAV, que ja vem no Aurora Social, sem
 ffmpeg externo:
 
 - `Camera`: abre a camera do Windows (DirectShow) e entrega ate 10 quadros por

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Pacotes de sons: o Padrao (o Diversos, de fabrica), os Bips do sistema, o TeleZapp (os arquivos que
+"""Pacotes de sons: o Padrao (o Diversos, de fabrica), os Bips do sistema, o Aurora Social (os arquivos que
 vem com o programa) e os pacotes personalizados da pessoa, cada um numa pasta
 com um arquivo por evento (`nova.ogg`, `erro.mp3`...). Sem wx, para testar.
 
-O Padrao e os da casa (TeleZapp, Cristal, Marimba, Retro, Suave e Diversos) nao se editam. Em um personalizado, o som de cada evento e
+O Padrao e os da casa (Aurora Social, Cristal, Marimba, Retro, Suave e Diversos) nao se editam. Em um personalizado, o som de cada evento e
 um arquivo importado para a pasta do pacote quando a pessoa aplica. Cada
 evento de cada pacote pode estar ativado ou desativado.
 """
@@ -23,9 +23,9 @@ from telezapp.acessibilidade.fala import BIP, HERDA
 PADRAO, TELEZAPP = "padrao", "telezapp"
 DE_FABRICA = "diversos"
 PREFIXO = "p:"                       # id de um pacote personalizado
-# pacotes que vem com o programa: o TeleZapp fica em sons/ e os outros em
+# pacotes que vem com o programa: o Aurora Social fica em sons/ e os outros em
 # sons/pacotes/<id>/ (gerados por ferramentas/gerar_sons.py)
-NOMES_DA_CASA = {DE_FABRICA: "Padrão", TELEZAPP: "TeleZapp",
+NOMES_DA_CASA = {DE_FABRICA: "Padrão", TELEZAPP: "Aurora Social",
                  "cristal": "Cristal", "marimba": "Marimba", "retro": "Retrô",
                  "suave": "Suave"}
 NOMES_FIXOS = {**NOMES_DA_CASA, PADRAO: "Bips do sistema"}

@@ -168,10 +168,10 @@ class DialogoRestaurar(wx.Dialog):
                          style=wx.DEFAULT_DIALOG_STYLE)
         lay = wx.BoxSizer(wx.VERTICAL)
         lay.Add(wx.StaticText(
-            self, label="Este backup foi feito pelo TeleZapp %s. Marque o "
+            self, label="Este backup foi feito pelo Aurora Social %s. Marque o "
                         "que restaurar. As configurações valem na hora; o "
                         "resto troca o que há agora na próxima vez que o "
-                        "TeleZapp abrir, e o que havia fica guardado na "
+                        "Aurora Social abrir, e o que havia fica guardado na "
                         "pasta antes-da-restauracao." % (
                             manifesto.versao or "(versão desconhecida)")),
             0, wx.ALL, 10)
@@ -179,7 +179,7 @@ class DialogoRestaurar(wx.Dialog):
         for parte in manifesto.partes:
             rotulo = bk.NOMES_PARTES[parte]
             if parte == "configuracoes" and manifesto.formato < 2:
-                rotulo = ("Configurações do TeleZapp, com os atalhos e os "
+                rotulo = ("Configurações do Aurora Social, com os atalhos e os "
                           "sons (as opções da janela de Configurações)")
             c = wx.CheckBox(self, label=rotulo)
             c.SetValue(True)

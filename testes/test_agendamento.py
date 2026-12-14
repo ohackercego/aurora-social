@@ -192,7 +192,7 @@ def test_janela_de_agendar_do_whatsapp_explica_o_limite(monkeypatch):
                "pergunta o que fazer" in r for r in rotulos)
     rotulos.clear()
     ja.DialogoAgendar(None, "Ana", "oi", local=False, agora=lambda: AGORA)
-    assert any("mesmo com o TeleZapp fechado" in r for r in rotulos)
+    assert any("mesmo com o Aurora Social fechado" in r for r in rotulos)
     assert not any("precisa estar aberto" in r for r in rotulos)
 
 

@@ -20,7 +20,7 @@ LIMITES = {
 
 
 def tipos_do_servico(servico):
-    """Tipos que o TeleZapp cria no servico, na ordem do menu."""
+    """Tipos que o Aurora Social cria no servico, na ordem do menu."""
     return [t for t in (GRUPO, CANAL, COMUNIDADE) if (servico, t) in LIMITES]
 
 

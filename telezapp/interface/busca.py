@@ -8,7 +8,7 @@ está marcada. Os critérios marcados valem todos ao mesmo tempo. Buscar mostra
 os resultados na lista de baixo; Enter, ou o botão Ver na conversa, abre a
 conversa na mensagem escolhida.
 
-O que é buscado é o que o TeleZapp guarda neste computador, não o que existe
+O que é buscado é o que o Aurora Social guarda neste computador, não o que existe
 na conta. A lógica está em `nucleo.busca`; aqui só o desenho.
 """
 import wx

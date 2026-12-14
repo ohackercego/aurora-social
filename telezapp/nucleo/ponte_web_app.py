@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""A conversa entre um aplicativo de robo do Telegram e o TeleZapp.
+"""A conversa entre um aplicativo de robo do Telegram e o Aurora Social.
 
 A pagina chama `window.TelegramWebviewProxy.postEvent(tipo, dados)`, como faz
 no aplicativo do Telegram para computador, e recebe as respostas por

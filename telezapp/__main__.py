@@ -170,7 +170,7 @@ def _link_recebido(argumentos):
 def caixa_de_erro(texto):
     try:
         import ctypes
-        ctypes.windll.user32.MessageBoxW(None, texto, "TeleZapp", 0x10)
+        ctypes.windll.user32.MessageBoxW(None, texto, "Aurora Social", 0x10)
     except Exception:
         print(texto, file=sys.stderr)
 
@@ -190,7 +190,7 @@ def terminar_ja(codigo=0):
     """Termina o processo agora. O os._exit comum ainda descarrega as DLLs
     (DLL_PROCESS_DETACH), e a do WhatsApp, em Go, ja deixou o processo preso
     depois de tudo gravado: a janela sumia, nada aparecia e uma nova abertura
-    achava que ja havia um TeleZapp. TerminateProcess nao passa por essa
+    achava que ja havia um Aurora Social. TerminateProcess nao passa por essa
     etapa. Sem ele (fora do Windows), cai no os._exit."""
     try:
         import ctypes
@@ -216,7 +216,7 @@ def _vigiar_o_fim():
 
 
 def esperar_processo(argumentos, segundos=60):
-    """`--esperar-pid N` (reinicio): espera o processo N, o TeleZapp que
+    """`--esperar-pid N` (reinicio): espera o processo N, o Aurora Social que
     pediu para abrir de novo, terminar. Sem isso esta abertura o acharia
     ainda fechando, so pediria a ele que mostrasse a janela e sairia."""
     if "--esperar-pid" not in argumentos:
@@ -342,7 +342,7 @@ def main():
             log.info("abertura: a tela de boas-vindas não foi seguida; "
                      "saindo")
             return 0
-    unico = wx.SingleInstanceChecker("TeleZapp-" + os.environ.get(
+    unico = wx.SingleInstanceChecker("Aurora Social-" + os.environ.get(
         "USERNAME", ""), config.pasta())
     if unico.IsAnotherRunning():
         # a outra abertura pode estar escondida na bandeja: pede a ela que
@@ -350,7 +350,7 @@ def main():
         from telezapp.nucleo import instancia, links_recebidos
         links_recebidos.guardar(_link_recebido(sys.argv[1:]))
         avisou = instancia.acionar()
-        log.info("abertura: já há outro TeleZapp aberto; %s",
+        log.info("abertura: já há outro Aurora Social aberto; %s",
                  "pedi a ele que mostre a janela" if avisou
                  else "não consegui avisá-lo")
         if not avisou:
@@ -410,7 +410,7 @@ def main():
         migracao.migrar(cfg)
         etapa(log, "dados das contas nas pastas proprias")
         for aviso in migracao.AVISOS:
-            wx.MessageBox(aviso, "TeleZapp", wx.OK | wx.ICON_WARNING)
+            wx.MessageBox(aviso, "Aurora Social", wx.OK | wx.ICON_WARNING)
         banco = Bancos(cfg)
         try:
             from telezapp.nucleo import contas as _contas
@@ -469,7 +469,7 @@ def main():
     if cfg.get("abrir_links_no_telezapp"):
         from telezapp.nucleo import protocolos
         if not protocolos.registrar():
-            log.warning("não consegui registrar o TeleZapp para abrir links")
+            log.warning("não consegui registrar o Aurora Social para abrir links")
     from telezapp.nucleo import links_recebidos
     links_recebidos.guardar(_link_recebido(sys.argv[1:]))
     if cfg.get("iniciar_com_windows"):
@@ -507,5 +507,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception:
-        caixa_de_erro("Erro ao iniciar o TeleZapp:\n" + traceback.format_exc())
+        caixa_de_erro("Erro ao iniciar o Aurora Social:\n" + traceback.format_exc())
         sys.exit(1)

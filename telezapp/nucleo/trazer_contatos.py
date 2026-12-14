@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Trazer para a agenda do TeleZapp os contatos que as contas ja tem. Sem wx.
+"""Trazer para a agenda do Aurora Social os contatos que as contas ja tem. Sem wx.
 
-Nao troca o nome de quem a pessoa ja nomeou no TeleZapp: so entram os
+Nao troca o nome de quem a pessoa ja nomeou no Aurora Social: so entram os
 contatos que ainda nao estao na agenda."""
 
 

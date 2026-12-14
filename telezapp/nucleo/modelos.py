@@ -486,7 +486,7 @@ _meu_nome = VOCE
 
 
 def definir_meu_nome(nome):
-    """Como o TeleZapp mostra a propria pessoa como autora (vazio: Você)."""
+    """Como o Aurora Social mostra a propria pessoa como autora (vazio: Você)."""
     global _meu_nome
     _meu_nome = " ".join((nome or "").split())[:60] or VOCE
 
@@ -683,7 +683,7 @@ def conteudo(m, com_estado=True):
         return ("mensagem ainda não recebida: o WhatsApp não entregou o "
                 "conteúdo, ela pode chegar depois")
     if m.texto and not m.texto.startswith("tipo do WhatsApp"):
-        # contato, enquete, local, convite, evento, produto...: o TeleZapp
+        # contato, enquete, local, convite, evento, produto...: o Aurora Social
         # entende e descreve; so o que ele nao reconhece diz "sem suporte"
         return m.texto
     return _partes(NOMES_TIPOS[OUTRO], m.texto)
@@ -1275,7 +1275,7 @@ def texto_pessoas(n):
     return "1 pessoa" if n == 1 else "%d pessoas" % n
 
 
-# Como comeca o texto do que o TeleZapp entende, mas guarda como OUTRO; a mais
+# Como comeca o texto do que o Aurora Social entende, mas guarda como OUTRO; a mais
 # longa antes da que comeca igual
 _TIPOS_PELO_TEXTO = (
     ("localização em tempo real", "localização em tempo real"),
@@ -1286,7 +1286,7 @@ _TIPOS_PELO_TEXTO = (
 
 def nome_do_tipo(m):
     """O nome do tipo nos dados da mensagem: como em conteudo(), so o que o
-    TeleZapp nao reconhece diz "sem suporte"."""
+    Aurora Social nao reconhece diz "sem suporte"."""
     if m.tipo != OUTRO or not m.texto or \
             m.texto.startswith("tipo do WhatsApp"):
         return NOMES_TIPOS.get(m.tipo, m.tipo)

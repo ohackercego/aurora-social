@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Textos do menu Depurar: tudo que o TeleZapp sabe sobre uma mensagem ou
+"""Textos do menu Depurar: tudo que o Aurora Social sabe sobre uma mensagem ou
 uma conversa, em texto simples para ler, copiar e colar num relato."""
 import json
 import time
@@ -31,11 +31,11 @@ def texto_mensagem(msg, conversa=None, bruto="", recibos=(), versao="",
     campos = asdict(msg)
     campos["extras"] = m.extras_de(msg)
     campos["data"] = "%s (%s)" % (msg.data, _data(msg.data))
-    linhas = ["DEPURAÇÃO DE MENSAGEM", AVISO, "TeleZapp " + versao, "",
+    linhas = ["DEPURAÇÃO DE MENSAGEM", AVISO, "Aurora Social " + versao, "",
               "== Conversa ==",
               _json(asdict(conversa)) if conversa is not None else
               "(conversa não encontrada na lista)", "",
-              "== Mensagem como o TeleZapp guardou ==", _json(campos)]
+              "== Mensagem como o Aurora Social guardou ==", _json(campos)]
     if recibos:
         linhas += ["", "== Recibos (quem, estado, quando) ==",
                    _json([[q, e, _data(t)] for q, e, t in recibos])]
@@ -56,8 +56,8 @@ def texto_conversa(conversa, mensagens, dados_servico=None, versao="",
     """Depuracao de uma conversa: seus campos, como o servico a identificou
     e um resumo das mensagens carregadas."""
     tipos = Counter(x.tipo for x in mensagens)
-    linhas = ["DEPURAÇÃO DE CONVERSA", AVISO, "TeleZapp " + versao, "",
-              "== Conversa como o TeleZapp guardou ==",
+    linhas = ["DEPURAÇÃO DE CONVERSA", AVISO, "Aurora Social " + versao, "",
+              "== Conversa como o Aurora Social guardou ==",
               _json(asdict(conversa)), "",
               "== O que o serviço informa ==",
               _json(dados_servico) if dados_servico else "(nada)", "",

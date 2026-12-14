@@ -38,7 +38,7 @@ def misturar(a, b):
 
 def _abrir_loopback(nome_saida="", taxa=TAXA, amostras=AMOSTRAS):
     """Abre a captura do som do computador. Primeiro tenta o loopback por
-    processo (todo o som, menos o do TeleZapp: a voz do outro lado e os
+    processo (todo o som, menos o do Aurora Social: a voz do outro lado e os
     avisos do programa nunca entram; `exato`); sem ele, o loopback comum da
     saída `nome_saida` (vazio: a padrão do Windows), que capta também a voz
     da chamada. Devolve um objeto com `nome`, `exato`, `ler()` (um quadro,
@@ -134,7 +134,7 @@ class CapturaDoSom:
         self._parar = threading.Event()
         self._thread = None
         self.nome = ""              # a saída de fato capturada
-        self.exato = False          # sem o som do TeleZapp (por processo)
+        self.exato = False          # sem o som do Aurora Social (por processo)
         self.erro = ""
         self.quadros = 0
         self._aberto = threading.Event()
@@ -155,7 +155,7 @@ class CapturaDoSom:
             self.exato = bool(getattr(fonte, "exato", False))
             log.info("som do computador capturado (%s%s)",
                      self.nome or "padrão do Windows",
-                     ", sem o som do TeleZapp" if self.exato else "")
+                     ", sem o som do Aurora Social" if self.exato else "")
             self._aberto.set()
             while not self._parar.is_set():
                 quadro = fonte.ler()

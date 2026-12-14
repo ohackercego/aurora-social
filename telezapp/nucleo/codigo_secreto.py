@@ -3,7 +3,7 @@
 """Codigo secreto das conversas trancadas no celular.
 
 O WhatsApp tranca uma conversa atras de um codigo que so o celular conhece.
-No TeleZapp o codigo e outro, escolhido aqui: so quem digitar esse codigo no
+No Aurora Social o codigo e outro, escolhido aqui: so quem digitar esse codigo no
 campo de busca ve as conversas trancadas. Guarda-se so um resumo
 (PBKDF2 com sal), nunca o codigo. Sem wx, para testar em qualquer sistema.
 """

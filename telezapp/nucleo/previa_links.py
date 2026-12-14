@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Previa de links buscada pelo proprio TeleZapp (titulo, descricao e nome do
+"""Previa de links buscada pelo proprio Aurora Social (titulo, descricao e nome do
 site de uma pagina), para as mensagens recebidas e as que ele envia.
 
 Ligar isso faz o computador da pessoa abrir o link: o site fica sabendo do IP
@@ -25,7 +25,7 @@ log = logging.getLogger("telezapp.previa")
 TEMPO_LIMITE = 5          # segundos
 MAX_BYTES = 400 * 1024
 MAX_REDIRECIONAMENTOS = 4
-USER_AGENT = "Mozilla/5.0 (compatible; TeleZapp/%s; previa de link)" % VERSAO
+USER_AGENT = "Mozilla/5.0 (compatible; Aurora Social/%s; previa de link)" % VERSAO
 
 # Ligadas pela janela a partir das opcoes `previa_receber` e `previa_enviar`
 LIGADAS = {"receber": False, "enviar": False}

@@ -1,4 +1,4 @@
-# TeleZapp
+# Aurora Social
 
 Cliente desktop para Windows que reúne contas de **WhatsApp** e **Telegram** numa
 só janela, pensado desde o início para ser usado com **leitores de tela**.
@@ -15,14 +15,14 @@ só janela, pensado desde o início para ser usado com **leitores de tela**.
 
 ## Aviso
 
-O TeleZapp é um software **experimental**, em desenvolvimento. Pode ter erros,
+O Aurora Social é um software **experimental**, em desenvolvimento. Pode ter erros,
 inclusive em mensagens e conversas. Use por sua conta e risco. Não é um
 produto oficial do WhatsApp nem do Telegram, e a licença (GPL 3) não dá
 garantia.
 
-Os canais oficiais são a [página do projeto](https://reffehcsoibaf.github.io/TeleZapp/) (ou o endereço
+Os canais oficiais são a [página do projeto](https://reffehcsoibaf.github.io/Aurora Social/) (ou o endereço
 equivalente <https://telezapp.fabioscheffer.workers.dev>),
-as [Releases](https://github.com/reffehcsoibaf/TeleZapp/releases) deste
+as [Releases](https://github.com/reffehcsoibaf/Aurora Social/releases) deste
 repositório e as atualizações feitas pelo próprio programa. Cópias obtidas
 fora deles não são de responsabilidade de Fábio Scheffer Moraes. A GPL permite
 modificar e redistribuir, mas quem faz isso responde pela própria versão, que
@@ -30,12 +30,12 @@ deve dizer que foi modificada.
 
 ## Baixar
 
-As versões ficam em [Releases](https://github.com/reffehcsoibaf/TeleZapp/releases).
-Baixe o `TeleZapp.exe` e abra: a tela de boas-vindas tem os botões
+As versões ficam em [Releases](https://github.com/reffehcsoibaf/Aurora Social/releases).
+Baixe o `Aurora Social.exe` e abra: a tela de boas-vindas tem os botões
 Instalar, Criar cópia portátil, Guia de uso e Fechar. Os dados ficam em
-`%APPDATA%\TeleZapp` (na portátil, na pasta `dados` ao lado do programa).
+`%APPDATA%\Aurora Social` (na portátil, na pasta `dados` ao lado do programa).
 Em Ajuda, Verificar atualizações, o programa diz se há versão nova e se
-atualiza sozinho; para isso cada Release traz também o `TeleZapp.zip`.
+atualiza sozinho; para isso cada Release traz também o `Aurora Social.zip`.
 Quem mantém o projeto gera tudo com `python ferramentas\empacotar.py` e
 cria a Release com `python ferramentas\publicar.py`.
 
@@ -51,11 +51,11 @@ cria a Release com `python ferramentas\publicar.py`.
   dependa de ler o terminal.
 
 Chamadas: o Telegram e o WhatsApp fazem e atendem chamadas de voz. No
-WhatsApp, chamadas de vídeo só são avisadas: o TeleZapp mostra quem está
+WhatsApp, chamadas de vídeo só são avisadas: o Aurora Social mostra quem está
 ligando, registra a chamada na conversa e deixa o atendimento para outro
 dispositivo.
 
-## O que o TeleZapp faz
+## O que o Aurora Social faz
 
 - **Conversas** do WhatsApp e do Telegram numa lista só, com filtros por
   serviço, conta e tipo, busca, arquivar, fixar, silenciar, trancar (com código
@@ -91,7 +91,7 @@ dispositivo.
   os avisos falados do programa (mensagens novas, resultados da IA e
   semelhantes) usam hoje a fala direta do NVDA; com outros leitores, boa
   parte deles aparece na barra de situação. Atalhos, falas e sons configuráveis (inclusive fora da conversa aberta e
-  fora do TeleZapp), pacotes de sons (Padrão com os bips do sistema, TeleZapp
+  fora do Aurora Social), pacotes de sons (Padrão com os bips do sistema, Aurora Social
   e personalizados) e uma janela de configurações com busca.
 - **Backup e restauração** de configurações, contas, conversas e mídias (as
   partes que você escolher), com senha
@@ -125,9 +125,9 @@ licenças em [`docs/licencas-de-terceiros.md`](docs/licencas-de-terceiros.md).
 1. Tenha o **Python 3.13** instalado.
 2. Dê duplo clique em **`iniciar-telezapp.bat`**. Na primeira vez ele cria o
    ambiente na pasta `venv` e instala os componentes (cerca de um minuto, com
-   aviso numa caixa de mensagem). Depois abre o TeleZapp sem janela de
+   aviso numa caixa de mensagem). Depois abre o Aurora Social sem janela de
    terminal.
-3. Na primeira abertura, o TeleZapp oferece adicionar uma conta do Telegram.
+3. Na primeira abertura, o Aurora Social oferece adicionar uma conta do Telegram.
    O login é feito em janelas próprias: número, código recebido e, se a conta
    tiver, senha de duas etapas.
 4. Para o WhatsApp, use o menu Arquivo, Adicionar conta do WhatsApp:
@@ -136,13 +136,13 @@ licenças em [`docs/licencas-de-terceiros.md`](docs/licencas-de-terceiros.md).
    internacional, como +55 51 99999 8888, e o código no celular) ou
    "Parear via QR Code" (o QR abre em tela cheia).
 
-Nesta fase o TeleZapp ainda não tem as credenciais próprias no Telegram
+Nesta fase o Aurora Social ainda não tem as credenciais próprias no Telegram
 (*api id* e *api hash*, que identificam o aplicativo, não a pessoa). Se
-existir o arquivo `C:\TeleZapp\configuracao-telegram.txt` dos experimentos,
-ele é aproveitado; senão, o TeleZapp pede os dois valores uma vez.
+existir o arquivo `C:\Aurora Social\configuracao-telegram.txt` dos experimentos,
+ele é aproveitado; senão, o Aurora Social pede os dois valores uma vez.
 
 Dados (sessões, banco local, configurações) e logs ficam em
-`%APPDATA%\TeleZapp`, fora desta pasta. Os logs (menu Arquivo, Abrir a pasta
+`%APPDATA%\Aurora Social`, fora desta pasta. Os logs (menu Arquivo, Abrir a pasta
 de logs) não contêm texto de mensagens, telefones, códigos nem senhas.
 
 ## Estrutura do repositório
@@ -158,12 +158,12 @@ telezapp/              o aplicativo (pacote Python: python -m telezapp)
   interface/           janela principal, configurações, detalhes e diálogos
   acessibilidade/      fala direta (NVDA) e sons dos eventos
   ajuda/               guia de uso (texto, por assuntos) e novidades (HTML)
-  sons/                pacote de sons "TeleZapp" (gerado por ferramentas/gerar_sons.py)
+  sons/                pacote de sons "Aurora Social" (gerado por ferramentas/gerar_sons.py)
 testes/                testes automáticos (python -m pytest testes)
 ferramentas/           apoio ao .bat, publicação das Releases e geração dos sons
 Backup/                neonize original e restauro da DLL de teste (a cópia de
                        teste fica só no computador, fora do git)
-iniciar-telezapp.bat   instala e abre o TeleZapp
+iniciar-telezapp.bat   instala e abre o Aurora Social
 docs/                  resultados medidos, decisões e segurança
 experimentos/          scripts de viabilidade (cada .bat roda um teste completo)
 experimentos/historico testes do projeto anterior baseado em WPPConnect/Node
@@ -180,7 +180,7 @@ esses arquivos; leia [`docs/seguranca.md`](docs/seguranca.md).
 
 ## Licença
 
-O TeleZapp é software livre, distribuído sob a **GNU General Public License,
+O Aurora Social é software livre, distribuído sob a **GNU General Public License,
 versão 3 ou posterior** (GPL-3.0-or-later). O texto completo está em
 [`LICENSE`](LICENSE). As bibliotecas de terceiros e as licenças delas estão em
 [`docs/licencas-de-terceiros.md`](docs/licencas-de-terceiros.md).

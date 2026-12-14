@@ -80,7 +80,7 @@ def preparar_foto(caminho):
     except OSError as e:
         raise ValueError("Não consegui abrir o arquivo.") from e
     if imagem is None:
-        raise ValueError("O arquivo não é uma imagem que o TeleZapp leia "
+        raise ValueError("O arquivo não é uma imagem que o Aurora Social leia "
                          "(use JPG, PNG, BMP ou WebP).")
     alto, largo = imagem.shape[:2]
     lado = min(alto, largo)

@@ -3,7 +3,7 @@
 """Privacidade da conta (WhatsApp e Telegram): visto por ultimo, online,
 recado, confirmacao de leitura, quem me adiciona a grupos.
 
-Essas escolhas ficam na conta do servico, nao no TeleZapp: o provedor as le
+Essas escolhas ficam na conta do servico, nao no Aurora Social: o provedor as le
 e as grava la. Aqui so a lista de campos e as regras, sem wx, para testar em
 qualquer sistema. O Telegram nao separa "online" do visto por ultimo e nao
 tem o status do WhatsApp.
@@ -43,7 +43,7 @@ CAMPOS = (
 
 # Campos que so um servico tem. O "manter arquivadas" do WhatsApp foi tirado
 # daqui duas vezes: o servidor aceita o ajuste, mas o iPhone do usuario nao o
-# aplica (11/11), e a caixa mostrava o que o TeleZapp mandou, nao o do celular.
+# aplica (11/11), e a caixa mostrava o que o Aurora Social mandou, nao o do celular.
 SO_DO_TELEGRAM = ("keeparchived",)
 
 # o que o WhatsApp devolve para "meus contatos, exceto alguns" e afins

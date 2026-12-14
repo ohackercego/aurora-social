@@ -598,7 +598,7 @@ def texto_do_registro(video, resultado, segundos=0, tipo="REGULAR"):
 
 def texto_do_aviso(nome, video):
     """O que a janela de aviso diz quando alguem liga."""
-    return ("%s está te chamando por %s. O TeleZapp ainda não dá suporte "
+    return ("%s está te chamando por %s. O Aurora Social ainda não dá suporte "
             "para chamadas do WhatsApp: atenda em outro dispositivo ou abra "
             "uma conversa." % (nome or "Alguém", _tipo(video)))
 

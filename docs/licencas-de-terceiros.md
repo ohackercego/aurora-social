@@ -1,7 +1,7 @@
 # Licenças de terceiros
 
 Levantamento feito em outubro de 2026 nos **metadados dos pacotes** e nos
-cabeçalhos dos arquivos. Não é parecer jurídico. O TeleZapp usa a
+cabeçalhos dos arquivos. Não é parecer jurídico. O Aurora Social usa a
 **GPL-3.0-or-later** (arquivo `LICENSE`).
 
 ## Bibliotecas usadas nos experimentos
@@ -51,11 +51,11 @@ cabeçalhos dos arquivos. Não é parecer jurídico. O TeleZapp usa a
 
 ## Obrigações ao distribuir um executável
 
-- Incluir o texto da GPL-3.0 e o aviso de copyright do TeleZapp.
+- Incluir o texto da GPL-3.0 e o aviso de copyright do Aurora Social.
 - Manter os avisos de licença das bibliotecas de terceiros (incluir um arquivo
   de avisos no pacote).
 - Para a whatsmeow (MPL-2.0): deixar acessível o código-fonte dos arquivos MPL
   (apontar o repositório da whatsmeow e a versão usada).
-- Para o TeleZapp (GPL-3.0): oferecer o código-fonte correspondente a quem
+- Para o Aurora Social (GPL-3.0): oferecer o código-fonte correspondente a quem
   receber o executável (este repositório cumpre isso, desde que a versão
   distribuída esteja nele).

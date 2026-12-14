@@ -144,7 +144,7 @@ CREATE TABLE IF NOT EXISTS apagadas (
     ate REAL NOT NULL,
     PRIMARY KEY (conta_id, conversa_id)
 );
--- Agenda propria do TeleZapp: o nome que a pessoa deu a cada contato.
+-- Agenda propria do Aurora Social: o nome que a pessoa deu a cada contato.
 CREATE TABLE IF NOT EXISTS contatos (
     conta_id TEXT NOT NULL,
     id TEXT NOT NULL,
@@ -152,15 +152,15 @@ CREATE TABLE IF NOT EXISTS contatos (
     telefone TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (conta_id, id)
 );
--- Contatos que a pessoa removeu da agenda do TeleZapp: "Obter os contatos ao
+-- Contatos que a pessoa removeu da agenda do Aurora Social: "Obter os contatos ao
 -- abrir" nao os traz de volta (relato de 27/11).
 CREATE TABLE IF NOT EXISTS contatos_removidos (
     conta_id TEXT NOT NULL,
     id TEXT NOT NULL,
     PRIMARY KEY (conta_id, id)
 );
--- Mensagens agendadas que o TeleZapp mesmo envia na hora (WhatsApp, que nao
--- guarda mensagem agendada). `atrasada`: passou da hora sem o TeleZapp
+-- Mensagens agendadas que o Aurora Social mesmo envia na hora (WhatsApp, que nao
+-- guarda mensagem agendada). `atrasada`: passou da hora sem o Aurora Social
 -- poder enviar; a pessoa decide o que fazer.
 CREATE TABLE IF NOT EXISTS agendadas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1056,7 +1056,7 @@ class Banco:
     # ----------------------------------------------- mensagens agendadas
     def guardar_agendada(self, conta_id, conversa_id, texto, quando,
                          resposta_a="", mencoes="", anexo=""):
-        """Guarda uma mensagem para o TeleZapp enviar em `quando` (epoch);
+        """Guarda uma mensagem para o Aurora Social enviar em `quando` (epoch);
         devolve o numero dela. `anexo`: o JSON do arquivo a enviar (o
         `texto` e a legenda dele)."""
         with self._trava, self._con:

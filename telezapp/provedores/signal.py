@@ -228,7 +228,7 @@ class ProvedorSignal(Provedor):
                 self._enviar_cmd({"cmd": "start_receive"})
                 self.atualizar_conversas()
             else:
-                self._enviar_cmd({"cmd": "link_device", "device_name": "TeleZapp"})
+                self._enviar_cmd({"cmd": "link_device", "device_name": "Aurora Social"})
         elif tipo == "qr":
             url = evento.get("url", "")
             log.info("QR Code Signal gerado para conta %s", self.conta.id)
@@ -335,14 +335,14 @@ class ProvedorSignal(Provedor):
                      (cid or "")[:16], (evento.get("sender") or "")[:12],
                      sinc, (evento.get("body") or "")[:40])
             # mensagens sincronizadas de outro dispositivo meu (enviadas do
-            # TeleZapp mesmo) ja entram pelo evento "sent": sem elas aqui
+            # Aurora Social mesmo) ja entram pelo evento "sent": sem elas aqui
             # aparecem duplicadas na conversa
             if sinc and evento.get("sender", "") == self._meu_uuid:
                 corpo_sync = (evento.get("body") or "").strip()
                 if not corpo_sync and not evento.get("attachments"):
                     return  # sync de protocolo (sem conteudo)
                 # mensagem minha enviada de OUTRO aparelho (celular): tem que
-                # aparecer aqui. Se veio do TeleZapp mesmo, o texto ja existe
+                # aparecer aqui. Se veio do Aurora Social mesmo, o texto ja existe
                 # (evento sent) - dedup por texto+conversa nos ultimos 10min
                 # (o relogio do celular pode diferir do daqui).
                 # Midia sem legenda tem texto vazio: comparar por texto
@@ -369,7 +369,7 @@ class ProvedorSignal(Provedor):
                     if ja is not None:
                         log.info("sync de midia ja guardada: ignorado")
                         return
-                # veio do proprio TeleZapp: e a confirmacao do envio local
+                # veio do proprio Aurora Social: e a confirmacao do envio local
                 confirmacao_local = bool(
                     self._ultimo_destino.get("texto", "").strip() == corpo_sync
                     and self._ultimo_destino.get("conversa_id") == cid)
@@ -466,7 +466,7 @@ class ProvedorSignal(Provedor):
                 msg, conversa=conv, silenciosa=not confirmacao_local,
                 enviada_daqui=confirmacao_local))
         elif tipo == "sent":
-            # confirmacao do bridge: a mensagem enviada pelo TeleZapp saiu.
+            # confirmacao do bridge: a mensagem enviada pelo Aurora Social saiu.
             ts = evento.get("timestamp", 0)
             pendente = getattr(self, "_pendente_anexo", None)
             if pendente:
@@ -556,7 +556,7 @@ class ProvedorSignal(Provedor):
             if "link failed" in mensagem and not evento.get("registered"):
                 log.info("QR expirou - pedindo novo link_device")
                 self._enviar_cmd({"cmd": "link_device",
-                                  "device_name": "TeleZapp"})
+                                  "device_name": "Aurora Social"})
 
     def _publicar_conversas(self):
         # a lista vem da agenda/grupos, mas o "data" (ultima mensagem), as nao
@@ -704,7 +704,7 @@ class ProvedorSignal(Provedor):
         return cid
 
     def _nome_por_aci(self, aci):
-        """Nome de exibição de um ACI: agenda do TeleZapp, agenda do Signal
+        """Nome de exibição de um ACI: agenda do Aurora Social, agenda do Signal
         (contatos e membros de grupo) ou o próprio ACI se nada souber."""
         a = (aci or "").strip()
         if not a:
@@ -736,7 +736,7 @@ class ProvedorSignal(Provedor):
             log.info("autores corrigidos nas mensagens guardadas: %s", mudou)
 
     def _guardar_contatos(self, contatos):
-        """Grava na agenda do TeleZapp os nomes que o Signal já conhece.
+        """Grava na agenda do Aurora Social os nomes que o Signal já conhece.
 
         Não sobrescreve nome que a pessoa tenha posto à mão e respeita a
         lista de contatos removidos. Sem isso, quem não está na agenda

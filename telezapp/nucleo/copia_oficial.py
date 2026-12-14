@@ -22,8 +22,8 @@ from telezapp.nucleo.atualizacao import abrir_url
 
 log = logging.getLogger("telezapp.copia_oficial")
 
-ARQUIVO_DA_LISTA = "TeleZapp.conferencia.txt"
-NOME_DO_INSTALADOR = "instalador/TeleZapp.exe"
+ARQUIVO_DA_LISTA = "Aurora Social.conferencia.txt"
+NOME_DO_INSTALADOR = "instalador/Aurora Social.exe"
 # arquivo a mais com uma destas extensoes roda junto com o programa
 EXTENSOES_DE_CODIGO = (".exe", ".dll", ".pyd", ".py", ".pyc", ".pyz", ".bat",
                        ".cmd", ".ps1", ".vbs")
@@ -31,14 +31,14 @@ EXTENSOES_DE_CODIGO = (".exe", ".dll", ".pyd", ".py", ".pyc", ".pyz", ".bat",
 OFICIAL, MODIFICADA, NAO_PUBLICADA = "oficial", "modificada", "nao_publicada"
 SEM_CONFERIR, CODIGO_FONTE = "sem_conferir", "codigo_fonte"
 
-ENDERECO_OFICIAL = "reffehcsoibaf.github.io/TeleZapp ou telezapp.fabioscheffer.workers.dev"
+ENDERECO_OFICIAL = "reffehcsoibaf.github.io/Aurora Social ou telezapp.fabioscheffer.workers.dev"
 AVISO_CANAIS = (
-    "Os canais oficiais do TeleZapp são a página do projeto (%s) e as "
+    "Os canais oficiais do Aurora Social são a página do projeto (%s) e as "
     "atualizações feitas pelo próprio programa. Cópias obtidas fora deles não "
     "são de responsabilidade de Fábio Scheffer Moraes." % ENDERECO_OFICIAL)
 TEXTOS_DO_ESTADO = {
     OFICIAL: "Os arquivos do programa conferem com a versão publicada. Se "
-             "você recebeu o TeleZapp de outra pessoa, confira também o "
+             "você recebeu o Aurora Social de outra pessoa, confira também o "
              "instalador na página do projeto.",
     MODIFICADA: "Atenção: esta cópia é diferente da versão publicada. Ela "
                 "pode ter sido alterada.",
@@ -134,7 +134,7 @@ def baixar_lista(versao=VERSAO, abrir=abrir_url):
     Outras falhas sobem (e a copia fica sem conferir)."""
     url = "%s/releases/download/%s/%s" % (SITE, versao, ARQUIVO_DA_LISTA)
     pedido = urllib.request.Request(url, headers={
-        "User-Agent": "TeleZapp/" + VERSAO})
+        "User-Agent": "Aurora Social/" + VERSAO})
     try:
         with abrir(pedido, 15) as r:
             return ler_lista(r.read(1 << 20).decode("utf-8"))

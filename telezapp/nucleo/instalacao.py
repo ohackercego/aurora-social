@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Instalar o TeleZapp a partir de uma copia portatil e criar copias portateis
+"""Instalar o Aurora Social a partir de uma copia portatil e criar copias portateis
 a partir de uma instalacao (como o NVDA). Sem wxPython.
 
 Tres modos, so no executavel (PyInstaller):
-  instalado  a pasta do programa e %LOCALAPPDATA%\\Programs\\TeleZapp, sem
-             precisar de administrador; os dados ficam em %APPDATA%\\TeleZapp;
+  instalado  a pasta do programa e %LOCALAPPDATA%\\Programs\\Aurora Social, sem
+             precisar de administrador; os dados ficam em %APPDATA%\\Aurora Social;
   portatil   qualquer outra pasta. Se existir a pasta `dados` ao lado do
              executavel, os dados ficam nela (leva tudo num pendrive); sem
-             ela, ficam em %APPDATA%\\TeleZapp como sempre;
+             ela, ficam em %APPDATA%\\Aurora Social como sempre;
   desenvolvimento  rodando pelo Python: nada disso se aplica.
 
 Instalar copia a pasta do programa, cria os atalhos e a entrada em
-"Aplicativos instalados" (HKCU), que chama `TeleZapp.exe --desinstalar`.
+"Aplicativos instalados" (HKCU), que chama `Aurora Social.exe --desinstalar`.
 """
 import contextlib
 import logging
@@ -28,10 +28,10 @@ from telezapp.nucleo import pacote_de_modulos as pm
 
 log = logging.getLogger("telezapp.instalacao")
 
-EXE = "TeleZapp.exe"
+EXE = "Aurora Social.exe"
 PASTA_DADOS_PORTATIL = "dados"
 CHAVE_DESINSTALAR = (r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
-                     r"\TeleZapp")
+                     r"\Aurora Social")
 # O que nao vai quando os dados sao levados de um lugar para outro
 NAO_LEVAR = {"logs", "temp", "restauracao", "antes-da-restauracao",
              "antes-da-instalacao", "webview", "logs-exportados"}   # o cifrado so vale neste PC
@@ -78,7 +78,7 @@ def dados_portateis(programa=None):
 
 
 def dados_do_computador():
-    """%APPDATA%\\TeleZapp, onde a versao instalada guarda os dados."""
+    """%APPDATA%\\Aurora Social, onde a versao instalada guarda os dados."""
     base = os.environ.get("APPDATA") or os.path.expanduser("~")
     return os.path.join(base, NOME)
 
@@ -303,11 +303,11 @@ def _desregistrar():
 @contextlib.contextmanager
 def extrair_pacote(arquivo_zip, progresso=None):
     """Para o instalador de um arquivo so: extrai o zip do programa numa
-    pasta de trabalho, entrega a pasta TeleZapp de dentro e a apaga depois.
+    pasta de trabalho, entrega a pasta Aurora Social de dentro e a apaga depois.
     `progresso(pct, texto)`: o avanco da extracao, de 0 a 100."""
     from telezapp.nucleo import atualizador
     base = os.path.join(os.environ.get("LOCALAPPDATA") or
-                        os.path.expanduser("~"), "TeleZapp-instalador")
+                        os.path.expanduser("~"), "Aurora Social-instalador")
     pasta = os.path.join(base, str(os.getpid()))
     try:
         try:
@@ -327,7 +327,7 @@ def extrair_pacote(arquivo_zip, progresso=None):
 
 def modulos_da_instalacao(pasta):
     """Os modulos instalados em `pasta`, se ali ja ha uma instalacao do
-    TeleZapp; None se nao ha (instalacao nova)."""
+    Aurora Social; None se nao ha (instalacao nova)."""
     if not os.path.isfile(os.path.join(pasta, "instalado.txt")):
         return None
     return pm.instalados_em(pasta)
@@ -358,8 +358,8 @@ def instalar(programa, destino=None, atalho_menu=True, atalho_area=False,
              registrar=_registrar, progresso=None, modulos_marcados=None,
              apagar_dados_de=()):
     """Instala a copia que esta em `programa` em `destino` (padrao:
-    %LOCALAPPDATA%\\Programs\\TeleZapp). `levar_dados_de`: pasta de dados
-    portatil cujo conteudo vai para %APPDATA%\\TeleZapp (o que ja havia la
+    %LOCALAPPDATA%\\Programs\\Aurora Social). `levar_dados_de`: pasta de dados
+    portatil cujo conteudo vai para %APPDATA%\\Aurora Social (o que ja havia la
     fica em `antes-da-instalacao`). `modulos_marcados`: os modulos que a
     pessoa quer (None = todos); os que estavam instalados e nao foram
     marcados saem, porque a pasta inteira e trocada. `apagar_dados_de`: dos
@@ -392,14 +392,14 @@ def instalar(programa, destino=None, atalho_menu=True, atalho_area=False,
             pm.pedir_apagar_dados(nova, apagar_dados_de)
         with open(os.path.join(nova, "instalado.txt"), "w",
                   encoding="utf-8") as f:
-            f.write("Esta pasta é uma instalação do TeleZapp %s.\n" % VERSAO)
+            f.write("Esta pasta é uma instalação do Aurora Social %s.\n" % VERSAO)
         if os.path.exists(destino):
             try:
                 antiga = _guardar_pasta(destino, "antiga")
             except OSError:
                 raise ErroInstalacao(
                     "Não consegui trocar a instalação que já existe em %s. "
-                    "Feche o TeleZapp instalado e tente de novo." % destino)
+                    "Feche o Aurora Social instalado e tente de novo." % destino)
         os.rename(nova, destino)
     except BaseException:
         shutil.rmtree(nova, ignore_errors=True)
@@ -446,7 +446,7 @@ def instalar(programa, destino=None, atalho_menu=True, atalho_area=False,
 # ------------------------------------------------------------ criar portatil
 def criar_portatil(programa, pasta_destino, levar_dados_de=None,
                    progresso=None, modulos_marcados=None):
-    """Cria `pasta_destino\\TeleZapp` com o programa e a pasta `dados` (vazia
+    """Cria `pasta_destino\\Aurora Social` com o programa e a pasta `dados` (vazia
     ou com os dados de `levar_dados_de`). Devolve o caminho da pasta."""
     if not os.path.isfile(os.path.join(programa, EXE)):
         raise ErroInstalacao("Não achei o %s em %s." % (EXE, programa))
@@ -555,7 +555,7 @@ def desinstalar(programa=None, apagar_dados=False, dados=None):
               programa.rstrip("\\/") + ".nova",
               grupo.pasta_antiga_das_fotos(),
               os.path.join(os.environ.get("LOCALAPPDATA") or
-                           os.path.expanduser("~"), "TeleZapp-instalador")):
+                           os.path.expanduser("~"), "Aurora Social-instalador")):
         shutil.rmtree(p, ignore_errors=True)
         if os.path.exists(p):
             pastas.append(p)

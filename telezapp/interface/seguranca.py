@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
 """Janelas da seguranca ao entrar: pedir a autenticacao ao abrir, ligar
-(criar o PIN do TeleZapp) e desligar. Quem decide e `nucleo.seguranca`."""
+(criar o PIN do Aurora Social) e desligar. Quem decide e `nucleo.seguranca`."""
 import logging
 
 import wx
@@ -25,12 +25,12 @@ def _pedir_pin(pai, texto, titulo="Entrar no %s" % NOME):
         dlg.Destroy()
 
 
-HELLO_USAR_PIN = "usar_pin"      # a pessoa preferiu o PIN do TeleZapp
+HELLO_USAR_PIN = "usar_pin"      # a pessoa preferiu o PIN do Aurora Social
 
 
 def pedir_hello(pai, motivo):
-    """Pede o Windows Hello numa janela do TeleZapp (dona do aviso do
-    Windows, que sem ela nao aparece), com o botao Usar o PIN do TeleZapp
+    """Pede o Windows Hello numa janela do Aurora Social (dona do aviso do
+    Windows, que sem ela nao aparece), com o botao Usar o PIN do Aurora Social
     sempre a mao. Devolve um HELLO_* de `nucleo.seguranca` ou HELLO_USAR_PIN."""
     dlg = wx.Dialog(pai, title=motivo)
     caixa = wx.BoxSizer(wx.VERTICAL)
@@ -81,7 +81,7 @@ def pedir_hello(pai, motivo):
 
 def autenticar(pai, trava, motivo="Entrar no %s" % NOME):
     """Pede o Windows Hello (neste computador, se der) ou o PIN do
-    TeleZapp. True se a pessoa provou quem e."""
+    Aurora Social. True se a pessoa provou quem e."""
     if trava.deste_computador() and trava.usar_hello() and             seg.hello_disponivel():
         r = pedir_hello(pai, motivo)
         if r == seg.HELLO_OK:
@@ -133,7 +133,7 @@ def verificar_ao_abrir(cfg, pasta):
 
 
 def ligar(pai, cfg, pasta):
-    """Cria o PIN do TeleZapp e liga a trava. True se ligou."""
+    """Cria o PIN do Aurora Social e liga a trava. True se ligou."""
     pin = _pedir_pin(pai, "Crie o PIN do %s (pelo menos %d caracteres). Ele "
                      "é pedido ao abrir, também se a pasta do %s for levada "
                      "para outro computador. Guarde-o: sem ele não dá para "

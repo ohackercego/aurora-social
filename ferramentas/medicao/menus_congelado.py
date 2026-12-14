@@ -84,7 +84,7 @@ def main():
             cfg.salvar_conta({"id": s[:2] + "1", "servico": s, "nome": s})
         with open(os.path.join(pasta, "instalado.txt"), "w") as f:
             f.write("teste\n")      # sem ela, abre a tela de boas-vindas
-        p = subprocess.Popen([os.path.join(pasta, "TeleZapp.exe")], env=env,
+        p = subprocess.Popen([os.path.join(pasta, "Aurora Social.exe")], env=env,
                              cwd=pasta)
         linhas = []
         for _ in range(30):

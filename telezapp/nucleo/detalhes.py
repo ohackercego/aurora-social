@@ -115,7 +115,7 @@ def linhas_de_uso(est):
                 b[0], "a" if b[0] == 1 else "as", m.tamanho_legivel(b[1]))
         linhas.append(linha + ".")
     total = est["bytes_midias"] + est["bytes_texto"]
-    linhas.append("Espaço no TeleZapp: %s (mídias baixadas %s, texto %s)." % (
+    linhas.append("Espaço no Aurora Social: %s (mídias baixadas %s, texto %s)." % (
         m.tamanho_legivel(total), m.tamanho_legivel(est["bytes_midias"]),
         m.tamanho_legivel(est["bytes_texto"])))
     return linhas

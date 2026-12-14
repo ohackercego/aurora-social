@@ -18,7 +18,7 @@ def _l(hora, nivel, modulo, texto):
 
 
 LOG = "".join([
-    _l("19:30:00", "INFO", "telezapp", "==== TeleZapp 2026.11.18.0 iniciado ===="),
+    _l("19:30:00", "INFO", "telezapp", "==== Aurora Social 2026.11.18.0 iniciado ===="),
     _l("19:30:01", "WARNING", "telezapp", "a vez anterior terminou sem "
        "fechar normalmente (queda do programa ou do Windows)"),
     _l("19:32:10", "WARNING", W, 'chamadas: meowcaller {"level":"info",'

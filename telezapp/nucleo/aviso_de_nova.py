@@ -54,10 +54,10 @@ ROTULOS_TIPO = {
 EXEMPLOS = {
     "privada": {"conversa": "Fábio Schefer", "servico": "WhatsApp",
                 "autor": "Ana"},
-    "grupo": {"conversa": "TeleZapp", "servico": "WhatsApp",
+    "grupo": {"conversa": "Aurora Social", "servico": "WhatsApp",
               "autor": "Bia"},
-    "canal": {"conversa": "Canal de atualizações do TeleZapp",
-              "servico": "Telegram", "autor": "TeleZapp"},
+    "canal": {"conversa": "Canal de atualizações do Aurora Social",
+              "servico": "Telegram", "autor": "Aurora Social"},
 }
 EXEMPLO_COMUM = {"conta": "Minha conta", "hora": "10:00",
                  "conteudo": "Mensagem de teste"}

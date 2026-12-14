@@ -82,7 +82,7 @@ def test_sem_endereco_ou_sem_modelo_o_erro_diz_o_que_falta():
     assert e.value.codigo == "pedido" and "modelo" in e.value.texto
     with pytest.raises(ErroIA):
         prov.montar_pedido_de_texto(P, "  ", "c", "i", "p")
-    # codigos que deixam o TeleZapp passar ao proximo provedor da ordem
+    # codigos que deixam o Aurora Social passar ao proximo provedor da ordem
     from telezapp.nucleo.ia import servico
     assert {"provedor", "pedido"} <= servico.PROXIMO_PROVEDOR
 

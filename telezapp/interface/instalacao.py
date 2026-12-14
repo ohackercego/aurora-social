@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Janela para instalar o TeleZapp ou criar uma copia portatil. Quem faz o
+"""Janela para instalar o Aurora Social ou criar uma copia portatil. Quem faz o
 trabalho e `nucleo.instalacao`."""
 import contextlib
 import os
@@ -505,7 +505,7 @@ def oferecer_backup(pai, cfg_dados, copiar_banco=None, pasta_inicial=""):
         dlg.Destroy()
     sel = wx.FileDialog(
         pai, "Salvar o backup", defaultDir=pasta_inicial or "",
-        defaultFile=time.strftime("TeleZapp-backup-%Y%m%d-%H%M%S.zip"),
+        defaultFile=time.strftime("Aurora Social-backup-%Y%m%d-%H%M%S.zip"),
         wildcard="Arquivo zip|*.zip",
         style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
     try:
@@ -545,14 +545,14 @@ def perguntar_apagar_dados(pai=None):
 
 
 def outro_aberto():
-    """True se o TeleZapp esta aberto (talvez escondido na bandeja)."""
-    unico = wx.SingleInstanceChecker("TeleZapp-" + os.environ.get(
+    """True se o Aurora Social esta aberto (talvez escondido na bandeja)."""
+    unico = wx.SingleInstanceChecker("Aurora Social-" + os.environ.get(
         "USERNAME", ""), config.pasta())
     return unico.IsAnotherRunning()
 
 
 def desinstalar_pelo_aplicativo():
-    """`TeleZapp.exe --desinstalar` (Aplicativos instalados). Devolve o codigo
+    """`Aurora Social.exe --desinstalar` (Aplicativos instalados). Devolve o codigo
     de saida."""
     app = wx.App(False)       # precisa continuar referenciado
     try:

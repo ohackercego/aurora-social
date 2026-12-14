@@ -22,7 +22,7 @@ _escolha = {"microfone": PADRAO, "saida": PADRAO, "notificacao": PADRAO}
 
 def definir(microfone=PADRAO, saida=PADRAO, notificacao=None):
     """Guarda a escolha para quem abre o som depois (reprodutor, gravador).
-    `notificacao` e a saida dos sons de aviso do TeleZapp; None deixa como
+    `notificacao` e a saida dos sons de aviso do Aurora Social; None deixa como
     esta."""
     with _trava:
         _escolha["microfone"] = microfone or PADRAO

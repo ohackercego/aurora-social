@@ -19,8 +19,8 @@ def _zip(conteudo=None):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         for nome, dados in (conteudo or {
-                "TeleZapp/TeleZapp.exe": b"novo",
-                "TeleZapp/telezapp/x.txt": b"x"}).items():
+                "Aurora Social/Aurora Social.exe": b"novo",
+                "Aurora Social/telezapp/x.txt": b"x"}).items():
             z.writestr(nome, dados)
     return buf.getvalue()
 
@@ -38,11 +38,11 @@ class Resp(io.BytesIO):
 
 
 def _lanc(versao="2026.11.1.0"):
-    nome = "TeleZapp-%s.zip" % versao
+    nome = "Aurora Social-%s.zip" % versao
     return at.Lancamento(
         versao, "", "p", False, nome,
-        "https://github.com/reffehcsoibaf/TeleZapp/releases/download/x/" + nome,
-        "https://github.com/reffehcsoibaf/TeleZapp/releases/download/x/"
+        "https://github.com/reffehcsoibaf/Aurora Social/releases/download/x/" + nome,
+        "https://github.com/reffehcsoibaf/Aurora Social/releases/download/x/"
         + nome + ".sha256", 10)
 
 
@@ -56,7 +56,7 @@ def _abrir_de(zip_bytes, hash_texto=None):
 
 def test_release_com_zip_e_hash_vira_lancamento_atualizavel():
     versao = "2026.11.1.0"
-    nome = "TeleZapp-%s.zip" % versao
+    nome = "Aurora Social-%s.zip" % versao
     dados = [{"tag_name": versao, "assets": [
         {"name": nome, "browser_download_url": "https://github.com/z",
          "size": 7},
@@ -66,9 +66,9 @@ def test_release_com_zip_e_hash_vira_lancamento_atualizavel():
         nome, "https://github.com/z", "https://github.com/h", 7)
     # nome fixo, o que o publicar.py passou a usar
     dados[0]["assets"] = [
-        {"name": "TeleZapp.zip", "browser_download_url": "https://github.com/z2"},
-        {"name": "TeleZapp.zip.sha256", "browser_download_url": "https://github.com/h2"}]
-    assert at.mais_nova(dados).nome_zip == "TeleZapp.zip"
+        {"name": "Aurora Social.zip", "browser_download_url": "https://github.com/z2"},
+        {"name": "Aurora Social.zip.sha256", "browser_download_url": "https://github.com/h2"}]
+    assert at.mais_nova(dados).nome_zip == "Aurora Social.zip"
     dados[0]["assets"] = [
         {"name": nome, "browser_download_url": "https://github.com/z",
          "size": 7},
@@ -104,11 +104,11 @@ def test_extrair_valida_o_conteudo(tmp_path):
     z = tmp_path / "a.zip"
     z.write_bytes(_zip())
     nova = au.extrair(str(z), str(tmp_path / "espera"))
-    assert os.path.isfile(os.path.join(nova, "TeleZapp.exe"))
-    z.write_bytes(_zip({"TeleZapp/outro.txt": b"x"}))
+    assert os.path.isfile(os.path.join(nova, "Aurora Social.exe"))
+    z.write_bytes(_zip({"Aurora Social/outro.txt": b"x"}))
     with pytest.raises(au.ErroAtualizacao):
         au.extrair(str(z), str(tmp_path / "espera"))
-    z.write_bytes(_zip({"TeleZapp/TeleZapp.exe": b"x",
+    z.write_bytes(_zip({"Aurora Social/Aurora Social.exe": b"x",
                         "../fora.txt": b"x"}))
     with pytest.raises(au.ErroAtualizacao):
         au.extrair(str(z), str(tmp_path / "espera"))
@@ -117,20 +117,20 @@ def test_extrair_valida_o_conteudo(tmp_path):
 def test_script_troca_a_pasta_e_mantem_os_dados(tmp_path):
     if os.name != "nt":
         pytest.skip("script do Windows")
-    prog = tmp_path / "TeleZapp"
+    prog = tmp_path / "Aurora Social"
     (prog / "dados").mkdir(parents=True)
     (prog / "dados" / "conta.db").write_text("meus dados")
     (prog / "instalado.txt").write_text("sim")
-    (prog / "TeleZapp.cmd").write_text("@echo velho")
+    (prog / "Aurora Social.cmd").write_text("@echo velho")
     (prog / "so-na-velha.txt").write_text("x")
-    espera = tmp_path / "TeleZapp.atualizacao"
-    nova = espera / "TeleZapp"
+    espera = tmp_path / "Aurora Social.atualizacao"
+    nova = espera / "Aurora Social"
     nova.mkdir(parents=True)
     # o "executavel" da nova grava um sinal para provar que foi aberto
     # (o `start` abre o .cmd num cmd /K: sem o exit a janela ficaria aberta)
-    (nova / "TeleZapp.cmd").write_text(
+    (nova / "Aurora Social.cmd").write_text(
         '@echo aberto> "%s"\r\n@exit\r\n' % (tmp_path / "sinal.txt"))
-    script = au.aplicar(str(prog), str(nova), executavel="TeleZapp.cmd")
+    script = au.aplicar(str(prog), str(nova), executavel="Aurora Social.cmd")
     assert os.path.isfile(script)
     for _ in range(100):
         if (tmp_path / "sinal.txt").exists():
@@ -140,14 +140,14 @@ def test_script_troca_a_pasta_e_mantem_os_dados(tmp_path):
     assert (prog / "dados" / "conta.db").read_text() == "meus dados"
     assert (prog / "instalado.txt").exists()
     assert not (prog / "so-na-velha.txt").exists()
-    assert (prog / "TeleZapp.cmd").read_text().startswith("@echo aberto")
+    assert (prog / "Aurora Social.cmd").read_text().startswith("@echo aberto")
     time.sleep(0.5)
     au.limpar_restos(str(prog))
-    assert not espera.exists() and not (tmp_path / "TeleZapp.antiga").exists()
+    assert not espera.exists() and not (tmp_path / "Aurora Social.antiga").exists()
 
 
 def test_baixar_pode_ser_cancelado_e_apaga_o_parcial(tmp_path):
-    dados = _zip({"TeleZapp/TeleZapp.exe": b"x" * (3 << 20)})
+    dados = _zip({"Aurora Social/Aurora Social.exe": b"x" * (3 << 20)})
     chamadas = []
 
     def cancelado():
@@ -157,7 +157,7 @@ def test_baixar_pode_ser_cancelado_e_apaga_o_parcial(tmp_path):
         au.baixar(_lanc(), str(tmp_path), abrir=_abrir_de(dados),
                   cancelado=cancelado)
     assert "cancelada" in str(e.value)
-    assert not os.path.exists(tmp_path / "TeleZapp.zip")
+    assert not os.path.exists(tmp_path / "Aurora Social.zip")
 
 
 def test_extrair_informa_o_avanco(tmp_path):
@@ -170,7 +170,7 @@ def test_extrair_informa_o_avanco(tmp_path):
 
 
 def test_script_avisa_quando_desiste_e_a_abertura_consome_o_aviso(tmp_path):
-    prog = str(tmp_path / "TeleZapp")
+    prog = str(tmp_path / "Aurora Social")
     texto = au.montar_script(prog, str(tmp_path / "nova"))
     assert au.marca_de_falha(prog) in texto and "goto desistir" in texto
     assert not au.troca_falhou(prog)
@@ -190,7 +190,7 @@ SHA = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
 
 def _cenario(tmp_path, local, novo, tags):
     """`local`/`novo`: {caminho: bytes}; `tags`: {caminho: tag ou None}."""
-    programa = tmp_path / "TeleZapp"
+    programa = tmp_path / "Aurora Social"
     for rel, dados in local.items():
         alvo = programa / rel
         alvo.parent.mkdir(parents=True, exist_ok=True)
@@ -221,13 +221,13 @@ def _cenario(tmp_path, local, novo, tags):
 
 def test_baixa_so_o_que_mudou_e_copia_o_resto(tmp_path):
     mod = json.dumps({"modulos": []}).encode()
-    local = {"TeleZapp.exe": b"velho", "_internal/a.dll": b"igual",
+    local = {"Aurora Social.exe": b"velho", "_internal/a.dll": b"igual",
              "_internal/b.dll": b"velha", "modulos.json": mod,
              "dados/x.db": b"nao-entra"}
-    novo = {"TeleZapp.exe": b"novo", "_internal/a.dll": b"igual",
+    novo = {"Aurora Social.exe": b"novo", "_internal/a.dll": b"igual",
             "_internal/b.dll": b"nova", "_internal/c.dll": b"c",
             "modulos.json": mod}
-    tags = {"TeleZapp.exe": "2026.12.7.0", "_internal/b.dll": "2026.12.6.0",
+    tags = {"Aurora Social.exe": "2026.12.7.0", "_internal/b.dll": "2026.12.6.0",
             "_internal/c.dll": "2026.12.7.0"}
     programa, lanc, abrir, pedidos = _cenario(tmp_path, local, novo, tags)
     feitos = []
@@ -246,7 +246,7 @@ def test_baixa_so_o_que_mudou_e_copia_o_resto(tmp_path):
 
 def test_sem_copia_na_nuvem_ou_sem_lista_usa_o_zip(tmp_path):
     mod = json.dumps({"modulos": []}).encode()
-    novo = {"TeleZapp.exe": b"novo", "modulos.json": mod}
+    novo = {"Aurora Social.exe": b"novo", "modulos.json": mod}
     programa, lanc, abrir, _ = _cenario(
         tmp_path, {"modulos.json": mod}, novo, {})      # tag null no exe
     with pytest.raises(au.UsarZip):
@@ -259,9 +259,9 @@ def test_sem_copia_na_nuvem_ou_sem_lista_usa_o_zip(tmp_path):
 
 def test_copia_que_nao_confere_cai_no_zip(tmp_path):
     mod = json.dumps({"modulos": []}).encode()
-    novo = {"TeleZapp.exe": b"novo", "modulos.json": mod}
+    novo = {"Aurora Social.exe": b"novo", "modulos.json": mod}
     programa, lanc, abrir, _ = _cenario(
-        tmp_path, {"modulos.json": mod}, novo, {"TeleZapp.exe": "t"})
+        tmp_path, {"modulos.json": mod}, novo, {"Aurora Social.exe": "t"})
     ruim = abrir
 
     def abrir_ruim(url, tempo=30):
@@ -275,9 +275,9 @@ def test_copia_que_nao_confere_cai_no_zip(tmp_path):
 
 def test_cancelar_nao_cai_no_zip(tmp_path):
     mod = json.dumps({"modulos": []}).encode()
-    novo = {"TeleZapp.exe": b"novo", "modulos.json": mod}
+    novo = {"Aurora Social.exe": b"novo", "modulos.json": mod}
     programa, lanc, abrir, _ = _cenario(
-        tmp_path, {"modulos.json": mod}, novo, {"TeleZapp.exe": "t"})
+        tmp_path, {"modulos.json": mod}, novo, {"Aurora Social.exe": "t"})
     with pytest.raises(au.ErroAtualizacao):
         au.baixar_diferencas(lanc, str(tmp_path / "e"), programa,
                              abrir=abrir, cancelado=lambda: True)
@@ -286,11 +286,11 @@ def test_cancelar_nao_cai_no_zip(tmp_path):
 def test_modulo_nao_instalado_nao_e_baixado(tmp_path):
     mod = json.dumps({"modulos": [{"codigo": "telegram", "arquivos": [
         "_internal/tg.pyd"]}]}).encode()
-    novo = {"TeleZapp.exe": b"novo", "modulos.json": mod,
+    novo = {"Aurora Social.exe": b"novo", "modulos.json": mod,
             "_internal/tg.pyd": b"tg"}
     programa, lanc, abrir, pedidos = _cenario(
         tmp_path, {"modulos.json": mod, "modulos-instalados.txt": b"whatsapp\n"},
-        novo, {"TeleZapp.exe": "t", "_internal/tg.pyd": "t"})
+        novo, {"Aurora Social.exe": "t", "_internal/tg.pyd": "t"})
     nova = au.baixar_diferencas(lanc, str(tmp_path / "e"), programa,
                                 abrir=abrir)
     assert not os.path.exists(os.path.join(nova, "_internal", "tg.pyd"))
@@ -301,19 +301,19 @@ def test_publicar_monta_arquivos_json_so_com_o_que_mudou(tmp_path):
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..",
                                     "ferramentas"))
     import publicar
-    zip_ = tmp_path / "TeleZapp.zip"
+    zip_ = tmp_path / "Aurora Social.zip"
     with zipfile.ZipFile(zip_, "w") as z:
-        z.writestr("TeleZapp/TeleZapp.exe", b"novo")
-        z.writestr("TeleZapp/_internal/a.dll", b"igual")
+        z.writestr("Aurora Social/Aurora Social.exe", b"novo")
+        z.writestr("Aurora Social/_internal/a.dll", b"igual")
     anteriores = {"_internal/a.dll": {"sha256": SHA(b"igual"), "tamanho": 5,
                                       "gz": 0, "tag": "2026.12.6.0"},
-                  "TeleZapp.exe": {"sha256": SHA(b"velho"), "tamanho": 5,
+                  "Aurora Social.exe": {"sha256": SHA(b"velho"), "tamanho": 5,
                                    "gz": 0, "tag": None}}
     caminho, copias = publicar.montar_arquivos(
         str(zip_), "2026.12.7.0", str(tmp_path), anteriores)
     lista = json.load(open(caminho))["arquivos"]
     assert lista["_internal/a.dll"]["tag"] == "2026.12.6.0"
-    assert lista["TeleZapp.exe"]["tag"] == "2026.12.7.0"
+    assert lista["Aurora Social.exe"]["tag"] == "2026.12.7.0"
     assert [os.path.basename(c) for c in copias] == [SHA(b"novo") + ".gz"]
     assert gzip.decompress(open(copias[0], "rb").read()) == b"novo"
     # primeira vez, sem Release anterior: tudo so no zip
@@ -331,12 +331,12 @@ def test_pasta_montada_so_com_diferencas_passa_no_validador_de_copia_oficial(
     from telezapp.nucleo import copia_oficial as co
     mod = json.dumps({"modulos": [{"codigo": "telegram", "arquivos": [
         "_internal/tg.pyd"]}]}).encode()
-    novo = {"TeleZapp.exe": b"novo", "modulos.json": mod,
+    novo = {"Aurora Social.exe": b"novo", "modulos.json": mod,
             "_internal/a.dll": b"igual", "_internal/tg.pyd": b"tg"}
     programa, lanc, abrir, _ = _cenario(
         tmp_path, {"modulos.json": mod, "_internal/a.dll": b"igual",
                    "modulos-instalados.txt": b"whatsapp\n"},
-        novo, {"TeleZapp.exe": "t", "_internal/tg.pyd": "t"})
+        novo, {"Aurora Social.exe": "t", "_internal/tg.pyd": "t"})
     nova = au.baixar_diferencas(lanc, str(tmp_path / "e"), programa,
                                 abrir=abrir)
     # o .bat move a lista de modulos instalados para a pasta nova
@@ -354,8 +354,8 @@ def test_pasta_montada_so_com_diferencas_passa_no_validador_de_copia_oficial(
     json_.write_text(json.dumps({"arquivos": {
         r: {"sha256": h} for r, h in lista.items()}}), encoding="utf-8")
     assert publicar.conferir_com_a_lista_oficial(str(json_), str(conf)) == []
-    lista["TeleZapp.exe"] = SHA(b"outro")
+    lista["Aurora Social.exe"] = SHA(b"outro")
     conf.write_text("".join("%s *%s\n" % (h, r) for r, h in lista.items()),
                     encoding="utf-8")
     assert publicar.conferir_com_a_lista_oficial(
-        str(json_), str(conf)) == ["TeleZapp.exe"]
+        str(json_), str(conf)) == ["Aurora Social.exe"]

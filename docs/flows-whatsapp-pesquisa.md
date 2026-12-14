@@ -1,12 +1,12 @@
 # Formulários do WhatsApp (Flows): o que já sabemos
 
-Pesquisa de 24/11/2026, feita no WhatsApp Web da conta de teste (sem preencher nenhum formulário e sem ler conteúdo de conversas). Objetivo: o botão de formulário de mensagens de empresa funcionar no TeleZapp como no WhatsApp e no WhatsApp Web.
+Pesquisa de 24/11/2026, feita no WhatsApp Web da conta de teste (sem preencher nenhum formulário e sem ler conteúdo de conversas). Objetivo: o botão de formulário de mensagens de empresa funcionar no Aurora Social como no WhatsApp e no WhatsApp Web.
 
 ## O caso
 
 Mensagem de empresa (`interactiveMessage` com `nativeFlowMessage`) com um botão de ação `galaxy_message`. Parâmetros do botão (`buttonParamsJSON`), só as chaves: `flow_token`, `flow_id`, `flow_cta` (o rótulo do botão), entre outras. Vistos: "Iniciar atendimento" (Sicoob Judiciário, pede CPF ou CNPJ na primeira tela) e "CLIQUE AQUI" (Grupo Guanabara, "Pesquisar - Origem", duas etapas com campo de cidade).
 
-Estado no TeleZapp (branch `log-acoes-interativas`): o botão aparece como ação `formulario` com o rótulo de `flow_cta`, e ativar fala que o formulário só abre no celular.
+Estado no Aurora Social (branch `log-acoes-interativas`): o botão aparece como ação `formulario` com o rótulo de `flow_cta`, e ativar fala que o formulário só abre no celular.
 
 ## Como o WhatsApp Web abre o formulário
 
@@ -38,7 +38,7 @@ Estado no TeleZapp (branch `log-acoes-interativas`): o botão aparece como açã
 
 ## Plano
 
-1. **Prova de conceito:** abrir a primeira tela do formulário numa janela do TeleZapp (navegador embutido, como na janela dos robôs do Telegram) com uma ponte mínima, só para ver se a página carrega e quais respostas ela pede.
+1. **Prova de conceito:** abrir a primeira tela do formulário numa janela do Aurora Social (navegador embutido, como na janela dos robôs do Telegram) com uma ponte mínima, só para ver se a página carrega e quais respostas ela pede.
 2. **DLL:** consulta `xwa_extensions_get_flow_data` e, se for o caso, o canal de dados.
 3. **Concluir:** receber o resultado do formulário e mandar o `nativeFlowResponseMessage` à empresa, como o celular.
 4. Sempre ligado, sem caixa em Recursos experimentais (decisão de 25/11): é pouca coisa a mais, e rara de acontecer. Se a Meta mudar o protocolo, o recurso pode quebrar sem aviso.
@@ -55,7 +55,7 @@ Estado no TeleZapp (branch `log-acoes-interativas`): o botão aparece como açã
 - `responseData` de `WAExtensionsGetFlowData`, valores que o WhatsApp Web usa: `response_viewer` "CONSUMER", `biz_platform` 4, `entry_point_conversation_initiated` -1, `flow_entry_point` 0, `extension_status` "PUBLISHED", `is_template` false, `is_flow_interactive` true, `biz_logo` uma URL de imagem, `flow_action_payload` **em base64**.
 - Eventos da ponte (`WAFlowsWebBridgeEventNames`): `WAExtensionsGetFlowData`, `WAExtensionsComplete`, `WAExtensionsGetClientAbProps`, `WAExtensionsNavigate`, `WAExtensionsClose`, `WAFlowsExternalNavigation`, `WAFlowsOpenURL`, `WAExtensionsConfigureNavBar`, `WAExtensionsVibrate`, `WAExtensionsSetDraggable`, `WAFlowsShowOverlay`, `WAFlowsShowNativeInputDialogComponent`, `WAQPLLogger.*`, `WAMLogger`, `WAExtensionsSpamReport`, `WAExtensionsReportItem`, `WAExtensionsLearnMore`...
 - O pedido de dados repete 3 vezes e depois vem `GetClientAbProps`; `DataChannelExchange` com `data: {}` na primeira tela foi respondido com nulo no WhatsApp Web (formulário estático).
-- O formato do que `WAExtensionsComplete` entrega e como vira a resposta à empresa ainda não foi visto: exigiria concluir um formulário (dados pessoais). O TeleZapp registra o formato (sem valores) na primeira vez.
+- O formato do que `WAExtensionsComplete` entrega e como vira a resposta à empresa ainda não foi visto: exigiria concluir um formulário (dados pessoais). O Aurora Social registra o formato (sem valores) na primeira vez.
 
 ## Formulários que consultam a empresa a cada tela: sem solução por ora
 
@@ -64,9 +64,9 @@ pública da empresa, que a Meta só entrega pela consulta MEX
 `xwa_extensions_get_flow_data` com o token do aplicativo do WhatsApp Web
 (a DLL (whatsmeow) tentou a mesma consulta sem esse token e recebeu
 `400 Bad Request`). Obter esse token exige acessar o WhatsApp Web — e
-evitar justamente isso é o motivo de existir do TeleZapp, então essa
+evitar justamente isso é o motivo de existir do Aurora Social, então essa
 troca não será resolvida assim. Por ora, esses formulários avisam que
-ainda não abrem no TeleZapp e pedem para preencher no celular
+ainda não abrem no Aurora Social e pedem para preencher no celular
 (`ProvedorWhatsApp.buscar_formulario`, `ponte_flows.formulario_consulta_a_empresa`).
 Os formulários que não trocam dados com a empresa (estáticos) continuam
 abrindo normalmente.

@@ -4,7 +4,7 @@
 
     python testes\\rodar_oculto.py <python.exe> ferramentas\\medicao\\repouso_congelado.py [combinacoes]
 
-Para cada combinacao abre o TeleZapp.exe (dados isolados, uma conta sem
+Para cada combinacao abre o Aurora Social.exe (dados isolados, uma conta sem
 sessao de cada servico instalado), espera ASSENTAR s (padrao 40) e mede, ao
 longo de MEDIR s (padrao 30): memoria privada e conjunto de trabalho no fim,
 CPU usada no periodo (em % de um nucleo) e quantidade de threads.
@@ -76,7 +76,7 @@ def medir(nome, marcados):
     with open(os.path.join(pasta, "instalado.txt"), "w") as f:
         f.write("teste\n")
     env = dict(os.environ, USERNAME="teste-modulos")
-    p = subprocess.Popen([os.path.join(pasta, "TeleZapp.exe")], env=env,
+    p = subprocess.Popen([os.path.join(pasta, "Aurora Social.exe")], env=env,
                          cwd=pasta)
     h = k.OpenProcess(0x1000 | 0x0400, False, p.pid)  # QUERY_LIMITED | QUERY
     time.sleep(ASSENTAR)

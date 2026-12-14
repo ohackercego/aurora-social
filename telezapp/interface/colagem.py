@@ -44,7 +44,7 @@ def _converter_imagem(caminho):
 
 def ler(fala):
     """Anexos preparados do que esta na area de transferencia; None se for so
-    texto (ou nada que o TeleZapp envie); lista vazia se havia midia mas
+    texto (ou nada que o Aurora Social envie); lista vazia se havia midia mas
     nenhuma pode ser enviada (a pessoa ja foi avisada)."""
     if not wx.TheClipboard.Open():
         return None
@@ -88,7 +88,7 @@ def ler(fala):
     sem_conversao = [a.nome for a in anexos if a.sem_conversao]
     if sem_conversao:
         wx.MessageBox(
-            "O TeleZapp não consegue converter %s para um formato que o "
+            "O Aurora Social não consegue converter %s para um formato que o "
             "WhatsApp e o Telegram tocam. %s será enviado como documento "
             "(a pessoa baixa e abre o arquivo)." % (
                 ", ".join(sem_conversao),

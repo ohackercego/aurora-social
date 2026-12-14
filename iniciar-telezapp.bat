@@ -5,15 +5,15 @@ rem ============================================================
 rem  INICIAR O TELEZAPP
 rem  Na primeira vez (ou quando os componentes mudarem) cria o
 rem  ambiente na pasta venv e instala o necessario. Depois abre o
-rem  TeleZapp sem janela de terminal.
-rem  Log: %APPDATA%\TeleZapp\logs\iniciar.log (e o da vez anterior
+rem  Aurora Social sem janela de terminal.
+rem  Log: %APPDATA%\Aurora Social\logs\iniciar.log (e o da vez anterior
 rem  em iniciar-anterior.log)
 rem ============================================================
 
 set "BASE=%~dp0"
 set "RAIZ=%BASE:~0,-1%"
 set "VENV=%BASE%venv"
-set "LOGDIR=%APPDATA%\TeleZapp\logs"
+set "LOGDIR=%APPDATA%\Aurora Social\logs"
 set "LOG=%LOGDIR%\iniciar.log"
 set "PYCMD="
 
@@ -65,7 +65,7 @@ if errorlevel 1 (
   >>"%LOG%" echo Componentes instalados.
 )
 
->>"%LOG%" echo Abrindo o TeleZapp: %DATE% %TIME%
+>>"%LOG%" echo Abrindo o Aurora Social: %DATE% %TIME%
 start "" "%VENV%\Scripts\pythonw.exe" -m telezapp %*
 
 :fim

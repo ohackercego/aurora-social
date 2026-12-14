@@ -38,7 +38,7 @@ def avaliar(n_itens, destinos):
             "restringir a sua conta, os primeiros %d saem logo, com uma "
             "pausa de poucos segundos, e os outros %d ficam numa fila e "
             "saem devagar, cerca de 4 por minuto. No total levam cerca de "
-            "%s. Mantenha o TeleZapp aberto (pode ficar em segundo plano). "
+            "%s. Mantenha o Aurora Social aberto (pode ficar em segundo plano). "
             "Continuar?" % (wa, WA_RAPIDOS, p.na_fila, duracao_estimada(wa)))
     return p
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Desenha o icone do TeleZapp (um teclado com fone de ouvido) e grava
+"""Desenha o icone do Aurora Social (um teclado com fone de ouvido) e grava
 telezapp/imagens/telezapp.ico e telezapp.png. Rode de novo se mudar o
 desenho: venv/Scripts/python ferramentas/gerar_icone.py"""
 import os

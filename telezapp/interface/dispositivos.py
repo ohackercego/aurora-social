@@ -29,7 +29,7 @@ class DialogoDispositivos(wx.Dialog):
         self.escolha_mic = self._campo(
             lay, "&Microfone:", self.itens_mic, pos_mic, "Microfone")
         self.escolha_aviso = self._campo(
-            lay, "Saída dos sons de a&viso do TeleZapp (mensagens novas, "
+            lay, "Saída dos sons de a&viso do Aurora Social (mensagens novas, "
                  "toques, bipes):", self.itens_aviso, pos_aviso,
             "Saída dos sons de aviso")
         botoes = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)

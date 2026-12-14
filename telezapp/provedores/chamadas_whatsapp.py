@@ -84,7 +84,7 @@ SEM_AUDIO_COM_RETORNO = ("A chamada foi atendida, mas o som do outro lado "
                          "não chegou. Ligando de volta para a pessoa.")
 SEM_AUDIO = ("A chamada foi atendida, mas o som do outro lado não chegou. "
              "Pode ser a rede ou o firewall do Windows bloqueando o áudio "
-             "da chamada. Veja se o TeleZapp está liberado no firewall e "
+             "da chamada. Veja se o Aurora Social está liberado no firewall e "
              "tente de novo.")
 
 
@@ -1073,7 +1073,7 @@ class ChamadasWhatsApp:
                 lig.era_grupo or lig.call_id in self._vistos_de_grupo):
             motivo = ch.FALHA
             erro = ("O WhatsApp recusou a entrada nesta chamada em grupo "
-                    "(%s). O TeleZapp só entra em chamadas em grupo "
+                    "(%s). O Aurora Social só entra em chamadas em grupo "
                     "comuns por voz, sem vídeo." % razao
                     if self.grupo_ligado() else
                     "Esta era uma chamada em grupo, e o WhatsApp recusa o "
@@ -1082,7 +1082,7 @@ class ChamadasWhatsApp:
                     "em chamadas em grupo que já começaram, em "
                     "Configurações, Recursos experimentais. O vídeo só existe "
                     "nas chamadas por link; nas chamadas em grupo comuns "
-                    "o TeleZapp só usa voz." % razao)
+                    "o Aurora Social só usa voz." % razao)
         elif razao.startswith("server"):
             motivo, erro = ch.FALHA, ("O WhatsApp recusou a chamada (%s)."
                                       % razao)
@@ -2126,7 +2126,7 @@ class ChamadasWhatsApp:
         saida padrao do Windows). O microfone segue valendo (e continua
         podendo ser silenciado). A voz do outro lado e retirada do que sai:
         se o computador toca a chamada na mesma saida que e captada, o
-        TeleZapp subtrai o que ele mesmo esta tocando."""
+        Aurora Social subtrai o que ele mesmo esta tocando."""
         with self._trava:
             lig = self.ligacoes.get(cid)
         if lig is None or lig.chamada.estado != ch.EM_CHAMADA or \
@@ -2154,7 +2154,7 @@ class ChamadasWhatsApp:
         lig.eco_pc = None
         if getattr(lig.som_pc, "exato", False):
             log.info("som do computador: captura por processo, sem o som "
-                     "do TeleZapp (a voz do outro lado não entra)")
+                     "do Aurora Social (a voz do outro lado não entra)")
             return
         capturada = lig.som_pc_saida or self.som_pc.saida_padrao()
         tocando = lig.saida or self.som_pc.saida_padrao()

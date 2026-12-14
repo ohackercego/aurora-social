@@ -3,7 +3,7 @@
 """Cancelamento de eco e reducao de ruido do microfone nas chamadas de voz.
 
 Quem escuta a chamada pelo alto-falante faz o microfone captar a voz da outra
-pessoa, que a ouve de volta. O TeleZapp toca o som e capta o microfone, entao
+pessoa, que a ouve de volta. O Aurora Social toca o som e capta o microfone, entao
 tem os dois sinais: o que foi para o alto-falante (a referencia) e o que o
 microfone captou. Os dois passam pelo modulo de processamento de audio do
 WebRTC (AEC3 e supressor de ruido, o motor do Chrome e do Google Meet), pelo
@@ -11,7 +11,7 @@ pacote `livekit`.
 
 A ideia de segurar a referencia quando o eco volta muito tarde (retorno de
 mesa de som, que pode levar mais de meio segundo) e do WinZapp (projeto do
-Gabriel, GPL-3.0); o codigo aqui foi escrito para o fluxo do TeleZapp
+Gabriel, GPL-3.0); o codigo aqui foi escrito para o fluxo do Aurora Social
 (PCM de 16 kHz, mono, 16 bits). O AEC3 so acha eco ate cerca de 0,5 s depois
 da referencia: acima disso a medida da correlacao entre as duas pontas
 atrasa a referencia para o eco chegar uns 150 ms depois dela.

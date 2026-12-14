@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Abrir o TeleZapp ao entrar no Windows: um valor na chave Run do usuario
+"""Abrir o Aurora Social ao entrar no Windows: um valor na chave Run do usuario
 (HKCU), sem precisar de administrador. O programa aberto assim recebe
 --segundo-plano e, se a opcao de continuar em segundo plano estiver ligada,
 fica na bandeja em vez de abrir a janela."""
@@ -11,7 +11,7 @@ import sys
 from telezapp.nucleo import instalacao
 
 CHAVE = r"Software\Microsoft\Windows\CurrentVersion\Run"
-VALOR = "TeleZapp"
+VALOR = "Aurora Social"
 ARGUMENTO = "--segundo-plano"
 
 
@@ -37,7 +37,7 @@ def _winreg():
 
 
 def ativado(chave=CHAVE):
-    """True se ha uma entrada do TeleZapp na inicializacao."""
+    """True se ha uma entrada do Aurora Social na inicializacao."""
     reg = _winreg()
     if reg is None:
         return False

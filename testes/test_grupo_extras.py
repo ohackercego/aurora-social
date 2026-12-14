@@ -232,9 +232,9 @@ def test_fotos_temporarias_sao_apagadas(tmp_path, monkeypatch):
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
     assert ng.limpar_fotos_temporarias() == 0         # sem a pasta: nada
     pasta = ng.pasta_das_fotos()
-    # na pasta temporaria do TeleZapp, nada no %temp% do Windows
+    # na pasta temporaria do Aurora Social, nada no %temp% do Windows
     assert pasta == str(tmp_path / "dados" / "temp" / "fotos")
-    assert ng.pasta_antiga_das_fotos() == str(tmp_path / "TeleZapp-fotos")
+    assert ng.pasta_antiga_das_fotos() == str(tmp_path / "Aurora Social-fotos")
     os.makedirs(pasta)
     for nome in ("contato-1.jpg", "grupo-2.png"):
         with open(os.path.join(pasta, nome), "wb") as f:

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Icone do TeleZapp na area de notificacao do Windows: com a janela
+"""Icone do Aurora Social na area de notificacao do Windows: com a janela
 escondida o programa segue conectado e dando os avisos. Clique no icone
 mostra a janela; o menu do icone tem Abrir e Sair."""
 import os
@@ -12,7 +12,7 @@ try:
 except Exception:                      # sem wx.adv: sem bandeja
     _adv = None
 
-NOME_DO_ICONE = "TeleZapp"
+NOME_DO_ICONE = "Aurora Social"
 
 
 ARQUIVO_DO_ICONE = os.path.join(os.path.dirname(os.path.dirname(
@@ -20,7 +20,7 @@ ARQUIVO_DO_ICONE = os.path.join(os.path.dirname(os.path.dirname(
 
 
 def icone_do_app():
-    """O icone do TeleZapp (um teclado com fone de ouvido), do arquivo
+    """O icone do Aurora Social (um teclado com fone de ouvido), do arquivo
     telezapp.ico; sem o arquivo, o quadrado verde com um T."""
     try:
         icone = wx.Icon(ARQUIVO_DO_ICONE, wx.BITMAP_TYPE_ICO)
@@ -60,7 +60,7 @@ if _adv is not None:
 
         def CreatePopupMenu(self):
             menu = wx.Menu()
-            abrir = menu.Append(wx.ID_ANY, "&Abrir o TeleZapp")
+            abrir = menu.Append(wx.ID_ANY, "&Abrir o Aurora Social")
             sair = menu.Append(wx.ID_ANY, "&Sair")
             menu.Bind(wx.EVT_MENU,
                       lambda e: self.janela._mostrar_da_bandeja(), abrir)

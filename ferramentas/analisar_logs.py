@@ -40,7 +40,7 @@ MOTIVOS = {"desligada": "desligada", "perdida": "perdida",
 
 
 def e_log(caminho):
-    """Um arquivo de texto com linhas de log do TeleZapp."""
+    """Um arquivo de texto com linhas de log do Aurora Social."""
     if os.path.splitext(caminho)[1].lower() in (".html", ".htm", ".py",
                                                ".md", ".json"):
         return False
@@ -114,7 +114,7 @@ class Estatisticas:
         uso._chamadas.clear()
         video, pendente, sem_som = {}, None, set()
         for quando, nivel, modulo, msg in linhas:
-            m = re.search(r"==== TeleZapp (\S+) iniciado", msg)
+            m = re.search(r"==== Aurora Social (\S+) iniciado", msg)
             if m:
                 versao = m.group(1)
             if "terminou sem fechar normalmente" in msg:

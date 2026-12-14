@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
 """Modo de treinamento do teclado: o que cada combinacao de teclas faz no
-TeleZapp, dito em palavras. Sem wx, para testar em qualquer sistema.
+Aurora Social, dito em palavras. Sem wx, para testar em qualquer sistema.
 
 `descricao` devolve (texto, chave): o texto a falar e, se a combinacao e
 atalho de uma funcao de menu, a chave dela (a janela diz se esta disponivel).
@@ -62,7 +62,7 @@ def descricao(canon, registro, foco=OUTRO, enter_envia=True, editavel=False):
     (CONVERSAS, MENSAGENS, CAIXA ou OUTRO). `editavel`: o foco e um campo de
     texto em que se pode escrever."""
     if not canon:
-        return "Esta tecla não faz nada no TeleZapp.", None
+        return "Esta tecla não faz nada no Aurora Social.", None
     ctrl, alt, shift, tecla = at.partes(canon)
     texto, chave = None, None
     dono = registro.dono(canon) if registro is not None else None
@@ -90,5 +90,5 @@ def descricao(canon, registro, foco=OUTRO, enter_envia=True, editavel=False):
     elif canon in at._RESERVADAS:
         texto = at._RESERVADAS[canon]
     else:
-        texto = "Esta combinação não faz nada no TeleZapp"
+        texto = "Esta combinação não faz nada no Aurora Social"
     return texto, chave

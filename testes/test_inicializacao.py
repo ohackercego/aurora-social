@@ -10,14 +10,14 @@ from telezapp.nucleo import instancia
 pytestmark = pytest.mark.skipif(sys.platform != "win32",
                                 reason="so no Windows")
 
-CHAVE_TESTE = r"Software\TeleZappTeste\Run"
+CHAVE_TESTE = r"Software\Aurora SocialTeste\Run"
 
 
 @pytest.fixture
 def chave():
     import winreg
     yield CHAVE_TESTE
-    for sub in (CHAVE_TESTE, r"Software\TeleZappTeste"):
+    for sub in (CHAVE_TESTE, r"Software\Aurora SocialTeste"):
         try:
             winreg.DeleteKey(winreg.HKEY_CURRENT_USER, sub)
         except OSError:
@@ -27,7 +27,7 @@ def chave():
 def test_ligar_e_desligar_a_inicializacao(chave):
     assert not ini.ativado(chave)
     assert ini.definir(True, chave,
-                       linha='"C:/x/TeleZapp.exe" --segundo-plano')
+                       linha='"C:/x/Aurora Social.exe" --segundo-plano')
     assert ini.ativado(chave)
     assert ini.linha_atual(chave).endswith("--segundo-plano")
     assert ini.definir(False, chave)

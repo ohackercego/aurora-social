@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Pacotes de sons: Padrao, TeleZapp e personalizados, com eventos ativados
+"""Pacotes de sons: Padrao, Aurora Social e personalizados, com eventos ativados
 ou desativados e arquivos importados ao aplicar."""
 import os
 
@@ -28,7 +28,7 @@ def som(pasta, nome):
 
 
 def test_pacotes_da_casa_e_personalizados_listados(dados):
-    casa = [("diversos", "Padrão"), ("telezapp", "TeleZapp"),
+    casa = [("diversos", "Padrão"), ("telezapp", "Aurora Social"),
             ("cristal", "Cristal"), ("marimba", "Marimba"),
             ("retro", "Retrô"), ("suave", "Suave"),
             ("padrao", "Bips do sistema")]
@@ -38,7 +38,7 @@ def test_pacotes_da_casa_e_personalizados_listados(dados):
     assert pk.listar()[-1] == ("p:Meu pacote", "Meu pacote")
     assert pk.editavel(pacote_id) and not pk.editavel("telezapp")
     assert pk.criar("meu pacote")[1] == "Já existe um pacote com este nome."
-    assert pk.criar("telezapp")[1]                     # nome da casa
+    assert pk.criar("aurora social")[1]                  # nome da casa (rebrand)
     assert pk.criar("")[1] and pk.criar("a/b")[1] and pk.criar("x" * 41)[1]
     pk.excluir(pacote_id)
     pk.excluir("telezapp")                             # nao exclui os da casa

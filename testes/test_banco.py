@@ -32,7 +32,7 @@ def test_agenda_de_contatos(tmp_path):
 
 
 def test_contato_removido_nao_volta_ao_trazer_os_da_conta(tmp_path):
-    """27/11: contatos apagados voltavam ao reabrir o TeleZapp."""
+    """27/11: contatos apagados voltavam ao reabrir o Aurora Social."""
     from telezapp.armazenamento.banco import Banco
     from telezapp.nucleo import trazer_contatos as tc
     b = Banco(str(tmp_path / "r.db"))

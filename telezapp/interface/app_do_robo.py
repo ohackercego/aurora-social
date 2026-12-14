@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Janela que abre o aplicativo de um robo do Telegram dentro do TeleZapp.
+"""Janela que abre o aplicativo de um robo do Telegram dentro do Aurora Social.
 
 A pagina roda no WebView2 (Edge) e fala com o Telegram pela ponte de
 nucleo.ponte_web_app. Os botoes que o Telegram desenha fora da pagina (principal,
@@ -36,7 +36,7 @@ class JanelaAppDoRobo(wx.Frame):
     metodo(nome, params) -> texto JSON, pedir_escrita() -> bool,
     compartilhar_telefone() -> bool, pagar(slug, fim), buscar_inline(consulta).
     `ao_pagamento(credenciais)`: so na janela do formulario. `abrir_link`
-    abre um endereco pelo TeleZapp; `falar` diz um texto a pessoa."""
+    abre um endereco pelo Aurora Social; `falar` diz um texto a pessoa."""
 
     ROTULOS = {"voltar": "Voltar", "principal": "Botão principal",
                "secundario": "Botão secundário",
@@ -90,7 +90,7 @@ class JanelaAppDoRobo(wx.Frame):
 
     @staticmethod
     def _criar_web(pai):
-        """O WebView com os dados (login dos aplicativos) na pasta do TeleZapp,
+        """O WebView com os dados (login dos aplicativos) na pasta do Aurora Social,
         nao ao lado do programa: a variavel e a do proprio WebView2."""
         os.environ["WEBVIEW2_USER_DATA_FOLDER"] = config.pasta("webview")
         return webview.WebView.New(pai, backend=webview.WebViewBackendEdge)

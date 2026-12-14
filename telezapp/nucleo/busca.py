@@ -7,7 +7,7 @@ critério só vale se estiver preenchido (vazio = não filtra). Todos os
 critérios preenchidos precisam ser verdadeiros ao mesmo tempo. Dentro de uma
 lista (tipos de mensagem, por exemplo), basta uma das opções.
 
-A busca roda no banco do TeleZapp: o que está guardado, não o que existe na
+A busca roda no banco do Aurora Social: o que está guardado, não o que existe na
 conta. Os filtros de estrutura (conta, serviço, tipo, data...) vão para o SQL;
 o texto (sem maiúsculas nem acentos) e as marcas guardadas em `extras` são
 conferidos aqui.

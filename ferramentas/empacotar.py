@@ -2,9 +2,9 @@
 # Copyright (C) 2026 Fábio Scheffer Moraes
 """Gera o que vai para a Release, em lancamento/:
 
-    TeleZapp.zip        a pasta do programa (o atualizador usa este)
-    TeleZapp.zip.sha256 o hash do zip
-    TeleZapp.exe        o instalador de um arquivo so, com o zip dentro
+    Aurora Social.zip        a pasta do programa (o atualizador usa este)
+    Aurora Social.zip.sha256 o hash do zip
+    Aurora Social.exe        o instalador de um arquivo so, com o zip dentro
 
 Passos: PyInstaller do programa (pasta), zip da pasta, PyInstaller do
 instalador com o zip embutido. Depois, `python ferramentas/publicar.py`
@@ -46,7 +46,7 @@ def arquivo_de_versao(pasta, descricao, original):
       StringStruct('OriginalFilename', %(o)r),
       StringStruct('ProductName', %(n)r),
       StringStruct('ProductVersion', %(v)r),
-      StringStruct('Comments', 'https://github.com/reffehcsoibaf/TeleZapp')])]),
+      StringStruct('Comments', 'https://github.com/reffehcsoibaf/Aurora Social')])]),
     VarFileInfo([VarStruct('Translation', [0x0416, 1200])])
   ]
 )
@@ -102,31 +102,31 @@ def _montar():
     programa = os.path.join(TRABALHO, "programa")
     print("1/3 Gerando o programa...")
     pyinstaller(os.path.join(RAIZ, "ferramentas", "empacotar",
-                             "TeleZapp.spec"), programa,
+                             "Aurora Social.spec"), programa,
                 os.path.join(TRABALHO, "work-programa"),
                 {"TELEZAPP_VERSAO": arquivo_de_versao(
-                    TRABALHO, "TeleZapp: WhatsApp e Telegram para leitores "
-                    "de tela", "TeleZapp.exe")})
-    zip_ = os.path.join(SAIDA, "TeleZapp.zip")
+                    TRABALHO, "Aurora Social: WhatsApp e Telegram para leitores "
+                    "de tela", "Aurora Social.exe")})
+    zip_ = os.path.join(SAIDA, "Aurora Social.zip")
     print("2/3 Montando %s..." % zip_)
-    hash_zip = publicar.montar_zip(os.path.join(programa, "TeleZapp"), zip_)
+    hash_zip = publicar.montar_zip(os.path.join(programa, "Aurora Social"), zip_)
     with open(zip_ + ".sha256", "w", encoding="utf-8") as f:
-        f.write("%s *TeleZapp.zip\n" % hash_zip)
+        f.write("%s *Aurora Social.zip\n" % hash_zip)
     print("3/3 Gerando o instalador...")
     pyinstaller(os.path.join(RAIZ, "ferramentas", "empacotar",
                              "Instalador.spec"), SAIDA,
                 os.path.join(TRABALHO, "work-instalador"),
                 {"TELEZAPP_PACOTE": zip_,
                  "TELEZAPP_VERSAO": arquivo_de_versao(
-                     TRABALHO, "Instalador do TeleZapp", "TeleZapp.exe")})
-    exe = os.path.join(SAIDA, "TeleZapp.exe")
+                     TRABALHO, "Instalador do Aurora Social", "Aurora Social.exe")})
+    exe = os.path.join(SAIDA, "Aurora Social.exe")
     from telezapp.nucleo import copia_oficial
     with open(os.path.join(SAIDA, copia_oficial.ARQUIVO_DA_LISTA), "w",
               encoding="utf-8") as f:
-        f.write(copia_oficial.gerar_lista(os.path.join(programa, "TeleZapp"),
+        f.write(copia_oficial.gerar_lista(os.path.join(programa, "Aurora Social"),
                                           exe))
     h = hashlib.sha256(open(exe, "rb").read()).hexdigest()
-    print("Pronto em %s:\n  TeleZapp.zip  %.0f MB\n  TeleZapp.exe  %.0f MB "
+    print("Pronto em %s:\n  Aurora Social.zip  %.0f MB\n  Aurora Social.exe  %.0f MB "
           "(SHA-256 %s)" % (SAIDA, os.path.getsize(zip_) / 1048576,
                             os.path.getsize(exe) / 1048576, h))
 

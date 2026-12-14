@@ -2,7 +2,7 @@
 r"""Fluxo da frase do navegador: botao das Configuracoes e pedido da frase no navegador, com
 as caixas de dialogo trocadas por respostas combinadas. Rodar na area de trabalho OCULTA:
 
-    python testes\rodar_oculto.py C:\github\TeleZapp\venv\Scripts\python.exe C:\github\TeleZapp\testes\oculto_frase_navegador.py
+    python testes\rodar_oculto.py C:\github\Aurora Social\venv\Scripts\python.exe C:\github\Aurora Social\testes\oculto_frase_navegador.py
 """
 import os
 import shutil

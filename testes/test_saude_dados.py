@@ -59,11 +59,11 @@ def test_disco_so_e_perguntado_no_windows(tmp_path):
 
 
 def test_avisos_trazem_o_cuidado_e_a_pasta():
-    pasta = r"E:\TeleZapp\dados"
-    texto = sd.aviso_do_disco(sd.USB, pasta, "TeleZapp")
+    pasta = r"E:\Aurora Social\dados"
+    texto = sd.aviso_do_disco(sd.USB, pasta, "Aurora Social")
     assert pasta in texto and "ejetar" in texto
     assert "disco externo" in texto
-    erro = sd.aviso_do_banco("da conta x", "malformed", "TeleZapp")
+    erro = sd.aviso_do_banco("da conta x", "malformed", "Aurora Social")
     assert "malformed" in erro and "Feedback" in erro
 
 

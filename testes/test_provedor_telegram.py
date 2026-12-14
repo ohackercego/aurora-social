@@ -2962,7 +2962,7 @@ def test_previa_com_erro_inesperado_registra_o_texto(caplog):
 
 # ------------------------------------------- ultima mensagem do dialogo
 def test_guardar_ultimas_grava_so_as_que_faltam(tmp_path):
-    """A conversa mudou com o TeleZapp fechado: a ultima mensagem que o
+    """A conversa mudou com o Aurora Social fechado: a ultima mensagem que o
     Telegram manda junto do dialogo entra no banco (o trecho da lista), sem
     regravar a que ja estava la."""
     banco = Banco(str(tmp_path / "t.db"))

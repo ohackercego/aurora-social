@@ -16,7 +16,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 sys.path.insert(0, RAIZ)
 BASE = os.path.join(RAIZ, "build-pyinstaller", "atualiza")
-ZIP = os.path.join(RAIZ, "lancamento", "TeleZapp.zip")
+ZIP = os.path.join(RAIZ, "lancamento", "Aurora Social.zip")
 os.environ["TELEZAPP_DADOS"] = os.path.join(BASE, "dados")
 os.environ["USERNAME"] = "teste-modulos"
 
@@ -42,7 +42,7 @@ def main():
     pacote = atualizador.extrair(ZIP, os.path.join(BASE, "pacote"))
     man = pm.ler_manifesto(pacote)
     ex = {c: m["arquivos"][0] for c, m in man.items()}
-    destino = os.path.join(BASE, "instalado", "TeleZapp")
+    destino = os.path.join(BASE, "instalado", "Aurora Social")
     ins.instalar(pacote, destino, fazer_atalho=lambda *a, **k: None,
                  registrar=lambda *a, **k: None, modulos_marcados=["telegram"])
     conferir(pm.ler_lista(destino) == ["telegram"], "instalado so telegram")
@@ -53,7 +53,7 @@ def main():
     for c in ("whatsapp", "chamadas_whatsapp", "chamadas_telegram",
               "imagem_video"):
         conferir(not existe(nova, ex[c]), "atualizacao sem " + c)
-    conferir(existe(nova, "TeleZapp.exe"), "atualizacao traz o TeleZapp.exe")
+    conferir(existe(nova, "Aurora Social.exe"), "atualizacao traz o Aurora Social.exe")
 
     # copia completa (sem lista): a atualizacao vem inteira
     inteira = os.path.join(BASE, "inteira")

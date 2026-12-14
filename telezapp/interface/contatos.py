@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Agenda de contatos do TeleZapp: ver, adicionar, editar e remover.
+"""Agenda de contatos do Aurora Social: ver, adicionar, editar e remover.
 
-Os contatos ficam so no TeleZapp (nao vao para o celular nem para a conta).
+Os contatos ficam so no Aurora Social (nao vao para o celular nem para a conta).
 O nome dado aqui vale nas conversas, nos autores e nas mencoes. A janela so
 desenha: quem guarda e o banco, e quem renomeia as conversas e quem chama
 (`ao_mudar`).
@@ -49,7 +49,7 @@ def avisar_conta(prov, conversa_id, nome, telefone, falar, na_agenda=False):
                 if na_agenda else ""))
         elif getattr(prov, "ACEITA_CONTATOS", False):
             wx.CallAfter(falar, "Não consegui avisar a conta. O nome ficou "
-                                "só no TeleZapp.")
+                                "só no Aurora Social.")
     threading.Thread(target=enviar, daemon=True,
                      name="avisar-contato").start()
 
@@ -165,7 +165,7 @@ class GerenciadorContatos(wx.Dialog):
         .provedor(conta_id); ao_mudar(): chamado depois de cada mudanca;
         ao_ocultar(bool): guarda a escolha de ocultar os repetidos;
         ao_trazer_ao_abrir(bool): guarda a escolha de obter os contatos das
-        contas ao abrir o TeleZapp."""
+        contas ao abrir o Aurora Social."""
         super().__init__(pai, title="Contatos",
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self.banco, self.contas = banco, contas
@@ -175,7 +175,7 @@ class GerenciadorContatos(wx.Dialog):
         self.ao_trazer_ao_abrir = ao_trazer_ao_abrir
         lay = wx.BoxSizer(wx.VERTICAL)
         lay.Add(wx.StaticText(
-            self, label="Contatos do TeleZapp. O nome vale nas conversas, "
+            self, label="Contatos do Aurora Social. O nome vale nas conversas, "
                         "autores e menções, só neste computador."), 0,
                 wx.ALL, 10)
         lay.Add(wx.StaticText(self, label="&Buscar contato (nome ou telefone)"),
@@ -187,7 +187,7 @@ class GerenciadorContatos(wx.Dialog):
         self.ocultar.SetValue(bool(ocultar_duplicados))
         lay.Add(self.ocultar, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self.trazer = wx.CheckBox(
-            self, label="&Obter os contatos das contas ao abrir o TeleZapp")
+            self, label="&Obter os contatos das contas ao abrir o Aurora Social")
         self.trazer.SetValue(bool(trazer_ao_abrir))
         lay.Add(self.trazer, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self.lista = wx.ListBox(self, name="Contatos", size=(520, 260))
@@ -324,7 +324,7 @@ class GerenciadorContatos(wx.Dialog):
         if not escolhidos:
             return
         quem = escolhidos[0][2] if len(escolhidos) == 1 else             "os %d contatos marcados" % len(escolhidos)
-        if dialogos.perguntar("confirmar_remover_pessoas", "Remover %s dos contatos do TeleZapp? A pessoa "
+        if dialogos.perguntar("confirmar_remover_pessoas", "Remover %s dos contatos do Aurora Social? A pessoa "
                          "continua na conta; só o nome dado aqui some."
                          % quem, "Contatos",
                          wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION,
@@ -345,7 +345,7 @@ class GerenciadorContatos(wx.Dialog):
             self.ao_trazer_ao_abrir(marcada)
         if not marcada:
             self.falar("Os contatos das contas não serão obtidos ao abrir "
-                       "o TeleZapp.")
+                       "o Aurora Social.")
             return
         novos = 0
         for conta_id, servico, _ in self.contas.lista():

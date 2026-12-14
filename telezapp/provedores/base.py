@@ -152,7 +152,7 @@ class Provedor(ABC):
         """Avisa a conta do nome dado a este contato, para o proprio servico
         reconhecer a pessoa. `na_agenda` pede ao celular que grave tambem na
         agenda do aparelho. True se foi aceito; False quando o contato
-        fica so no TeleZapp."""
+        fica so no Aurora Social."""
         return False
 
     def marcar_ouvida(self, mensagem):
@@ -321,7 +321,7 @@ class Provedor(ABC):
         return "Este serviço não faz essa busca."
 
     def buscar_mensagens_que_faltam(self, conversa_id):
-        """Pede ao celular as mensagens recentes da conversa que o TeleZapp
+        """Pede ao celular as mensagens recentes da conversa que o Aurora Social
         pode nao ter recebido. Devolve "" se o pedido foi enviado (a resposta
         chega depois, com um ev.Aviso) ou o motivo de nao ter sido."""
         return "Este serviço não faz essa busca."
@@ -333,12 +333,12 @@ class Provedor(ABC):
     def arquivar_conversa(self, conversa_id, arquivar):
         """Arquiva (ou desarquiva) a conversa na conta do servico. Devolve
         True se o servico foi avisado; False quando so da para guardar no
-        TeleZapp."""
+        Aurora Social."""
         return False
 
     def fixar_conversa(self, conversa_id, fixar):
         """Fixa (ou desafixa) a conversa na conta. True se o servico foi
-        avisado; False quando so da para guardar no TeleZapp."""
+        avisado; False quando so da para guardar no Aurora Social."""
         return False
 
     def trancar_conversa(self, conversa_id, trancar):
@@ -351,7 +351,7 @@ class Provedor(ABC):
         silencio. True se o servico foi avisado."""
         return False
 
-    # True nos servicos em que o TeleZapp sabe apagar a conversa na conta
+    # True nos servicos em que o Aurora Social sabe apagar a conversa na conta
     # (no celular), alem de apaga-la aqui
     APAGA_NA_CONTA = False
 
@@ -361,7 +361,7 @@ class Provedor(ABC):
 
     def apagar_conversa(self, conversa_id, ultima=None, para_todos=False):
         """Apaga a conversa na conta do servico (no celular). `ultima`: a
-        mensagem mais nova que o TeleZapp tem, ou None. `para_todos`: so nos
+        mensagem mais nova que o Aurora Social tem, ou None. `para_todos`: so nos
         servicos com APAGA_PARA_TODOS. Devolve True se o servico foi
         avisado."""
         return False
@@ -378,7 +378,7 @@ class Provedor(ABC):
         avisar=False: sem falar ao terminar (silenciados)."""
         return 0
 
-    # True nos servicos em que o TeleZapp sabe tirar a conta de um grupo
+    # True nos servicos em que o Aurora Social sabe tirar a conta de um grupo
     SAI_DE_GRUPO = False
 
     def sair_do_grupo(self, conversa_id):

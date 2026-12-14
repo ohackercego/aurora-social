@@ -275,7 +275,7 @@ NOMES_FORA_DO_ACELERADOR = ("Up", "Down", "Left", "Right", "Space")
 
 # As teclas de edicao do Windows num campo de texto: mover e selecionar por
 # letra, palavra, linha e texto, apagar palavra, copiar, colar. Num campo
-# editavel elas valem como no Windows, mesmo que um atalho do TeleZapp use a
+# editavel elas valem como no Windows, mesmo que um atalho do Aurora Social use a
 # mesma combinacao (pedido do responsavel: Control Shift setas tocavam o
 # controle do audio em vez de selecionar palavras).
 TECLAS_DE_EDICAO = frozenset(

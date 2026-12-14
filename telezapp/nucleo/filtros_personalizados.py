@@ -111,7 +111,7 @@ def usa_favoritas(filtro):
 
 def nome_sugerido(contas, tipos, rotulos_de_conta, nao_contas=(),
                   nao_tipos=()):
-    """O nome que o TeleZapp sugere para o filtro, com os itens marcados:
+    """O nome que o Aurora Social sugere para o filtro, com os itens marcados:
     "WhatsApp, Não lidas, Grupos, Arquivadas". "Todas as contas" e "Todas
     as conversas" so aparecem quando nao ha outro item na lista."""
     r_conta = dict(rotulos_de_conta)

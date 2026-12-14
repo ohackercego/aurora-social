@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Seguranca ao entrar: pedir autenticacao ao abrir o TeleZapp. Sem wx.
+"""Seguranca ao entrar: pedir autenticacao ao abrir o Aurora Social. Sem wx.
 
 Neste computador vale o Windows Hello (biometria ou o PIN do Windows), se
-estiver disponivel; senao, ou se a pessoa preferir, o PIN do TeleZapp. Em
+estiver disponivel; senao, ou se a pessoa preferir, o PIN do Aurora Social. Em
 outro computador (a pasta copiada ou levada num pendrive) o Windows Hello de
-la nao prova nada, entao vale so o PIN do TeleZapp.
+la nao prova nada, entao vale so o PIN do Aurora Social.
 
 O que fica guardado, em `seguranca.json` na pasta de dados:
   pin      sal e resumo PBKDF2 do PIN (o PIN em si nunca e gravado);
@@ -13,7 +13,7 @@ O que fica guardado, em `seguranca.json` na pasta de dados:
            pelo proprio Windows (DPAPI): so abre aqui, e e ele que diz se o
            Windows Hello pode ser usado.
 A marca `seguranca_ao_entrar` do config.json repete que a trava esta ligada:
-sem o arquivo, com a marca ligada, o TeleZapp nao abre (alguem apagou).
+sem o arquivo, com a marca ligada, o Aurora Social nao abre (alguem apagou).
 
 Limite (documentado): sem cifrar os dados, quem tem acesso aos arquivos e
 sabe o que faz consegue desligar a trava editando os dois. Ela protege

@@ -47,7 +47,7 @@ def test_abrir_marca_so_avisa_se_a_anterior_ficou(tmp_path, caplog):
 
 
 def test_marca_so_depois_de_saber_que_nao_ha_outro_aberto():
-    # relato (03/11/2026): clicar no atalho com o TeleZapp aberto mostra a
+    # relato (03/11/2026): clicar no atalho com o Aurora Social aberto mostra a
     # janela dele e sai, mas antes achava a marca do que estava aberto e
     # registrava uma queda que nao houve
     import inspect

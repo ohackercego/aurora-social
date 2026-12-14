@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Instalador de um arquivo so (TeleZapp.exe das Releases): abre a tela de
+"""Instalador de um arquivo so (Aurora Social.exe das Releases): abre a tela de
 boas-vindas com Instalar, Criar copia portatil, Guia de uso e Fechar. O
-programa vem dentro dele, como TeleZapp.zip; instalar ou criar a copia
+programa vem dentro dele, como Aurora Social.zip; instalar ou criar a copia
 portatil extrai esse zip e usa a mesma logica do programa. Ao terminar, o
 instalador nao deixa nada para tras.
 
@@ -12,7 +12,7 @@ import os
 import sys
 import traceback
 
-ARQUIVO = "TeleZapp.zip"
+ARQUIVO = "Aurora Social.zip"
 
 
 def caminho_do_pacote(argv=None):
@@ -38,7 +38,7 @@ def main():
         if not os.path.isfile(pacote):
             wx.MessageBox("Este instalador está incompleto: o pacote do "
                           "programa não foi encontrado. Baixe de novo.",
-                          "TeleZapp", wx.OK | wx.ICON_ERROR)
+                          "Aurora Social", wx.OK | wx.ICON_ERROR)
             return 1
         mostrar_boas_vindas(
             lambda progresso=None: ins.extrair_pacote(pacote, progresso))
@@ -48,8 +48,8 @@ def main():
         try:
             import ctypes
             ctypes.windll.user32.MessageBoxW(
-                None, "Erro no instalador do TeleZapp:\n" +
-                traceback.format_exc(), "TeleZapp", 0x10)
+                None, "Erro no instalador do Aurora Social:\n" +
+                traceback.format_exc(), "Aurora Social", 0x10)
         except Exception:
             pass
         return 1

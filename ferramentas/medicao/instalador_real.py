@@ -23,11 +23,11 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 sys.path.insert(0, RAIZ)
 BASE = os.path.join(RAIZ, "build-pyinstaller", "inst")
-ZIP = os.path.join(RAIZ, "lancamento", "TeleZapp.zip")
+ZIP = os.path.join(RAIZ, "lancamento", "Aurora Social.zip")
 DADOS = os.path.join(BASE, "dados")
 os.environ["TELEZAPP_DADOS"] = DADOS
 # a trava de instancia unica e o aviso "mostre a janela" usam o USERNAME: com
-# outro nome, o teste nunca fala com um TeleZapp aberto de verdade
+# outro nome, o teste nunca fala com um Aurora Social aberto de verdade
 os.environ["USERNAME"] = "teste-modulos"
 
 from telezapp.nucleo import atualizador, instalacao as ins  # noqa: E402
@@ -53,7 +53,7 @@ def instalar(programa, destino, marcados, apagar=()):
 
 
 def abrir(destino, segundos=20):
-    p = subprocess.Popen([os.path.join(destino, "TeleZapp.exe")],
+    p = subprocess.Popen([os.path.join(destino, "Aurora Social.exe")],
                          env=dict(os.environ, TELEZAPP_DADOS=DADOS),
                          cwd=destino)
     for _ in range(segundos):
@@ -82,11 +82,11 @@ def main():
     shutil.rmtree(BASE, ignore_errors=True)
     os.makedirs(DADOS)
     programa = os.path.join(BASE, "pacote")
-    programa = atualizador.extrair(ZIP, programa)   # a pasta TeleZapp de dentro
+    programa = atualizador.extrair(ZIP, programa)   # a pasta Aurora Social de dentro
     man = pm.ler_manifesto(programa)
     print("manifesto:", {c: len(m["arquivos"]) for c, m in man.items()})
     exemplo = {c: m["arquivos"][0] for c, m in man.items()}
-    destino = os.path.join(BASE, "instalado", "TeleZapp")
+    destino = os.path.join(BASE, "instalado", "Aurora Social")
 
     print("1) instalar so o Telegram")
     instalar(programa, destino, ["telegram"])

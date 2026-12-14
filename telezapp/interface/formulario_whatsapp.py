@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Fábio Scheffer Moraes
 """Janela do formulario de uma empresa do WhatsApp (Flow, experimental).
 
-A pagina da Meta roda no WebView2 e fala com o TeleZapp pela ponte de
+A pagina da Meta roda no WebView2 e fala com o Aurora Social pela ponte de
 nucleo.ponte_flows. Se a pagina nao fala nada em pouco tempo, a janela diz que
 o formulario nao abriu e fecha a espera. O que a pessoa preenche nunca vai
 para o registro: so os nomes dos eventos e o formato dos dados.
@@ -94,7 +94,7 @@ class JanelaFormulario(wx.Frame):
 
     def _conferir_a_pagina(self):
         if self and not self._pagina_falou and not self._concluido:
-            log.warning("formulário: a página não falou com o TeleZapp em %d "
+            log.warning("formulário: a página não falou com o Aurora Social em %d "
                         "s", ESPERA_DA_PAGINA_MS // 1000)
             self._falar("O formulário não abriu. Use o celular para "
                         "preenchê-lo.")

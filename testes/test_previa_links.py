@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Previa de links buscada pelo TeleZapp: leitura da pagina e as travas."""
+"""Previa de links buscada pelo Aurora Social: leitura da pagina e as travas."""
 import urllib.error
 
 import pytest

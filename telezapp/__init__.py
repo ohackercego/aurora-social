@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""TeleZapp: cliente de WhatsApp e Telegram para Windows, feito para leitores
+"""Aurora Social: cliente de WhatsApp e Telegram para Windows, feito para leitores
 de tela."""
 
 import re
 
-NOME = "TeleZapp"
+NOME = "Aurora Social"
 # ano.mes.dia.digito: o ultimo numero sobe quando sai mais de uma versao no
 # mesmo dia (2026.10.13.0, 2026.10.13.1...)
 VERSAO = "2026.12.9.0"
-SITE = "https://github.com/reffehcsoibaf/TeleZapp"
+SITE = "https://github.com/reffehcsoibaf/Aurora Social"
 # a pagina do projeto (pasta site/, no GitHub Pages)
-PAGINA_DO_PROJETO = "https://reffehcsoibaf.github.io/TeleZapp/"
+PAGINA_DO_PROJETO = "https://reffehcsoibaf.github.io/Aurora Social/"
 # convite do grupo de suporte no WhatsApp (menu Ajuda)
 GRUPO_DE_SUPORTE = "https://chat.whatsapp.com/Cl4ncLRvP9ZDXKTvQyP0Bb"
 

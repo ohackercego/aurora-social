@@ -6,10 +6,10 @@ Rode pela area de trabalho oculta (nenhuma janela na tela de quem usa):
 
     python testes\\rodar_oculto.py <python.exe> ferramentas\\medicao\\congelado.py
 
-Para cada combinacao: extrai lancamento\\TeleZapp.zip numa pasta de
+Para cada combinacao: extrai lancamento\\Aurora Social.zip numa pasta de
 build-pyinstaller\\congelado, apaga os arquivos dos modulos fora da
 combinacao (como o instalador faz), grava modulos-instalados.txt e abre o
-TeleZapp.exe com TELEZAPP_DADOS apontando para uma pasta vazia, nunca a
+Aurora Social.exe com TELEZAPP_DADOS apontando para uma pasta vazia, nunca a
 real. Espera alguns segundos, le o log (modulos instalados, erros) e
 encerra o processo.
 """
@@ -25,7 +25,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(
 sys.path.insert(0, RAIZ)
 from telezapp.nucleo import pacote_de_modulos as pm  # noqa: E402
 
-ZIP = os.path.join(RAIZ, "lancamento", "TeleZapp.zip")
+ZIP = os.path.join(RAIZ, "lancamento", "Aurora Social.zip")
 BASE = os.path.join(RAIZ, "build-pyinstaller", "congelado")
 ESPERA = int(os.environ.get("CONGELADO_ESPERA", "25"))
 
@@ -48,7 +48,7 @@ def preparar(nome, marcados):
     os.makedirs(dados)
     with zipfile.ZipFile(ZIP) as z:
         z.extractall(os.path.join(BASE, nome, "zip"))
-    origem = os.path.join(BASE, nome, "zip", "TeleZapp")
+    origem = os.path.join(BASE, nome, "zip", "Aurora Social")
     os.rename(origem, pasta)
     tirados = pm.podar(pasta, marcados)
     if nome != "tudo":
@@ -59,7 +59,7 @@ def preparar(nome, marcados):
 def rodar(nome, marcados):
     pasta, dados, tirados = preparar(nome, marcados)
     env = dict(os.environ, TELEZAPP_DADOS=dados, USERNAME="teste-modulos")
-    exe = os.path.join(pasta, "TeleZapp.exe")
+    exe = os.path.join(pasta, "Aurora Social.exe")
     t0 = time.time()
     p = subprocess.Popen([exe], env=env, cwd=pasta)
     vivo = True

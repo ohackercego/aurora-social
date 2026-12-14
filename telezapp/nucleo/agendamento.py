@@ -5,13 +5,13 @@ limites do servico e dizer o horario em palavras. Sem wx, para testar em
 qualquer sistema.
 
 No Telegram o servidor guarda a mensagem e a envia na hora marcada, mesmo com
-o TeleZapp fechado; aqui so se decide quando."""
+o Aurora Social fechado; aqui so se decide quando."""
 import re
 from datetime import date, datetime, timedelta
 
 # o Telegram nao aceita uma data quase colada em "agora" nem muito distante
 MINIMO_SEGUNDOS = 60
-# quanto depois da hora o TeleZapp ainda envia sozinho (agenda propria)
+# quanto depois da hora o Aurora Social ainda envia sozinho (agenda propria)
 TOLERANCIA_SEGUNDOS = 120
 MAXIMO_DIAS = 365
 

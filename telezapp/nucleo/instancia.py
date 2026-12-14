@@ -13,7 +13,7 @@ ESPERA_OK = 0
 
 
 def _nome(sufixo=""):
-    return "TeleZapp-mostrar-%s%s" % (os.environ.get("USERNAME", ""), sufixo)
+    return "Aurora Social-mostrar-%s%s" % (os.environ.get("USERNAME", ""), sufixo)
 
 
 def _k32():

@@ -135,7 +135,7 @@ def aviso_experimental(opcao):
         return None
     return ("%s é um recurso experimental.\n\nAinda não sabemos se ele vai "
             "funcionar bem em todos os computadores e contas. Ele pode "
-            "mudar ou sair do TeleZapp nas próximas versões se o "
+            "mudar ou sair do Aurora Social nas próximas versões se o "
             "desempenho não for satisfatório.\n\nSe tiver problemas, "
             "desmarque esta caixa e conte pelo Feedback."
             % opcao.rotulo)

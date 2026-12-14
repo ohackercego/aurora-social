@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Atualizar o TeleZapp pelo proprio programa: baixa o zip da Release, confere
+"""Atualizar o Aurora Social pelo proprio programa: baixa o zip da Release, confere
 o SHA-256, extrai ao lado da pasta do programa e, depois que o programa
 fecha, um script troca a pasta e abre a versao nova. A pasta `dados`, a marca
 de instalado e a da tela de boas-vindas passam para a pasta nova. Sem
@@ -24,7 +24,7 @@ from telezapp.nucleo.atualizacao import (abrir_url, falha_de_certificado,
 
 log = logging.getLogger("telezapp.atualizador")
 
-EXE = "TeleZapp.exe"
+EXE = "Aurora Social.exe"
 MANTER = ("dados", "instalado.txt", "sem-boas-vindas.txt",
           "modulos-instalados.txt", "modulos-apagar-dados.txt")
 HOSTS = ("github.com", "api.github.com")
@@ -68,7 +68,7 @@ def _url_ok(url):
 
 def _abrir(url, tempo=30):
     return abrir_url(urllib.request.Request(
-        url, headers={"User-Agent": "TeleZapp/" + VERSAO}), tempo)
+        url, headers={"User-Agent": "Aurora Social/" + VERSAO}), tempo)
 
 
 def _hash_esperado(lanc, abrir):
@@ -126,7 +126,7 @@ def baixar(lanc, pasta, progresso=None, abrir=_abrir, cancelado=None):
 
 
 def extrair(arquivo_zip, pasta, progresso=None, programa=None):
-    """Extrai o zip em `pasta` e devolve a pasta TeleZapp de dentro dela.
+    """Extrai o zip em `pasta` e devolve a pasta Aurora Social de dentro dela.
     `progresso(feito, total)`: quantos itens ja foram extraidos. `programa`:
     a pasta do programa em uso; so os modulos instalados nela ficam."""
     shutil.rmtree(pasta, ignore_errors=True)
@@ -135,7 +135,7 @@ def extrair(arquivo_zip, pasta, progresso=None, programa=None):
     try:
         with zipfile.ZipFile(arquivo_zip) as z:
             nomes = z.namelist()
-            if "TeleZapp/" + EXE not in nomes:
+            if "Aurora Social/" + EXE not in nomes:
                 raise ErroAtualizacao("O arquivo da atualização não tem o "
                                       "%s." % EXE)
             for n in nomes:
@@ -149,7 +149,7 @@ def extrair(arquivo_zip, pasta, progresso=None, programa=None):
                     progresso(i, len(nomes))
     except zipfile.BadZipFile:
         raise ErroAtualizacao("O arquivo da atualização está corrompido.")
-    nova = os.path.join(pasta, "TeleZapp")
+    nova = os.path.join(pasta, "Aurora Social")
     if programa:
         from telezapp.nucleo import pacote_de_modulos as pm
         lista = pm.ler_lista(programa)
@@ -192,7 +192,7 @@ def baixar_diferencas(lanc, pasta, programa, progresso=None, preparando=None,
     """Monta a pasta nova baixando so os arquivos que mudaram: os iguais aos
     da pasta em uso (`programa`) sao copiados, e os modulos que a pessoa nao
     instalou nem entram. `progresso(feito, total)` conta bytes baixados;
-    `preparando(feito, total)`, arquivos copiados. Devolve a pasta TeleZapp
+    `preparando(feito, total)`, arquivos copiados. Devolve a pasta Aurora Social
     montada. Levanta UsarZip se nao der (o chamador baixa o zip inteiro) e
     ErroAtualizacao se a pessoa cancelou."""
     from telezapp.nucleo import pacote_de_modulos as pm
@@ -207,7 +207,7 @@ def baixar_diferencas(lanc, pasta, programa, progresso=None, preparando=None,
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise UsarZip("lista de arquivos ilegível: %s" % e)
     shutil.rmtree(pasta, ignore_errors=True)
-    nova = os.path.join(pasta, "TeleZapp")
+    nova = os.path.join(pasta, "Aurora Social")
     os.makedirs(nova)
 
     def checar():

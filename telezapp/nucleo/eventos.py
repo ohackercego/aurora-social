@@ -344,7 +344,7 @@ class EstadoChatDeVoz:
 class ChatDeVozAtivo:
     """Uma conversa do Telegram tem (ou deixou de ter) chat de voz ou live em
     andamento. `iniciou`: acabou de comecar (vale um aviso falado); sem ele, e
-    so o que ja estava em andamento quando o TeleZapp soube."""
+    so o que ja estava em andamento quando o Aurora Social soube."""
     conta_id: str
     conversa_id: str
     ativo: bool
@@ -354,7 +354,7 @@ class ChatDeVozAtivo:
 
 @dataclass
 class ChamadaWhatsApp:
-    """Uma chamada do WhatsApp que o TeleZapp ainda nao atende: so avisa.
+    """Uma chamada do WhatsApp que o Aurora Social ainda nao atende: so avisa.
     `fase`: "tocando" (alguem esta ligando), "perdida", "recusada",
     "atendida" (em outro aparelho; `segundos` = duracao) ou "encerrada"."""
     conta_id: str

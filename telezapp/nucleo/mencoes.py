@@ -9,7 +9,7 @@ e um dicionario {"id": identificador do participante, "nome": nome mostrado,
 
 Mencionar todos do grupo (so no WhatsApp) e o trecho "@todos" ou "@all" na
 caixa. Ao enviar ele vai como "@all", o que o WhatsApp entende e liga o aviso
-a todos; o celular e o TeleZapp mostram "@todos".
+a todos; o celular e o Aurora Social mostram "@todos".
 """
 import re
 

@@ -13,20 +13,20 @@ import publicar  # noqa: E402  (ferramentas/publicar.py)
 
 
 def main():
-    programa = os.path.join(e.TRABALHO, "programa", "TeleZapp")
-    zip_ = os.path.join(e.SAIDA, "TeleZapp.zip")
+    programa = os.path.join(e.TRABALHO, "programa", "Aurora Social")
+    zip_ = os.path.join(e.SAIDA, "Aurora Social.zip")
     print("2/3 Montando %s..." % zip_)
     hash_zip = publicar.montar_zip(programa, zip_)
     with open(zip_ + ".sha256", "w", encoding="utf-8") as f:
-        f.write("%s *TeleZapp.zip\n" % hash_zip)
+        f.write("%s *Aurora Social.zip\n" % hash_zip)
     print("3/3 Gerando o instalador...")
     e.pyinstaller(
         os.path.join(RAIZ, "ferramentas", "empacotar", "Instalador.spec"),
         e.SAIDA, os.path.join(e.TRABALHO, "work-instalador"),
         {"TELEZAPP_PACOTE": zip_,
          "TELEZAPP_VERSAO": e.arquivo_de_versao(
-             e.TRABALHO, "Instalador do TeleZapp", "TeleZapp.exe")})
-    exe = os.path.join(e.SAIDA, "TeleZapp.exe")
+             e.TRABALHO, "Instalador do Aurora Social", "Aurora Social.exe")})
+    exe = os.path.join(e.SAIDA, "Aurora Social.exe")
     print("Pronto: zip %.0f MB | instalador %.0f MB"
           % (os.path.getsize(zip_) / 1048576,
              os.path.getsize(exe) / 1048576))

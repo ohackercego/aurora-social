@@ -29,7 +29,7 @@ from telezapp import VERSAO, config
 log = logging.getLogger("telezapp.backup")
 
 PARTES = (
-    ("configuracoes", "Configurações do TeleZapp (as opções da janela de "
+    ("configuracoes", "Configurações do Aurora Social (as opções da janela de "
                       "Configurações, fora os atalhos e os sons)"),
     ("atalhos", "Atalhos personalizados (as teclas que você escolheu)"),
     ("sons", "Configurações de sons (o pacote escolhido, os sons ligados e "
@@ -517,14 +517,14 @@ def precisa_de_senha(arquivo):
         with pyzipper.AESZipFile(arquivo) as z:
             return any(i.flag_bits & 0x1 for i in z.infolist())
     except (pyzipper.BadZipFile, OSError):
-        raise ErroBackup("Este arquivo não é um backup do TeleZapp.")
+        raise ErroBackup("Este arquivo não é um backup do Aurora Social.")
 
 
 def _abrir(arquivo, senha):
     try:
         z = pyzipper.AESZipFile(arquivo)
     except (pyzipper.BadZipFile, OSError):
-        raise ErroBackup("Este arquivo não é um backup do TeleZapp.")
+        raise ErroBackup("Este arquivo não é um backup do Aurora Social.")
     if senha:
         z.setpassword(senha.encode("utf-8"))
     return z
@@ -538,7 +538,7 @@ def ler_manifesto(arquivo, senha=""):
         try:
             dados = json.loads(z.read(MANIFESTO).decode("utf-8"))
         except KeyError:
-            raise ErroBackup("Este arquivo não é um backup do TeleZapp.")
+            raise ErroBackup("Este arquivo não é um backup do Aurora Social.")
         except RuntimeError:
             raise ErroBackup("Senha errada." if senha else
                              "Este backup tem senha.")
@@ -548,7 +548,7 @@ def ler_manifesto(arquivo, senha=""):
         z.close()
     if not isinstance(dados, dict) or not isinstance(dados.get("partes"),
                                                      list):
-        raise ErroBackup("Este arquivo não é um backup do TeleZapp.")
+        raise ErroBackup("Este arquivo não é um backup do Aurora Social.")
     return Manifesto(str(dados.get("versao", "")),
                      float(dados.get("data") or 0),
                      [p for p in dados["partes"] if p in NOMES_PARTES],
@@ -688,9 +688,9 @@ def restaurar(arquivo, senha, partes, pasta_dados, resultado=None,
             if parcial and "conversas" in escolhidas and                     "telezapp.db" in z.namelist() and                     _layout_com_separacao(pasta_dados):
                 raise ErroBackup(
                     "Este backup é de só algumas contas e foi feito com os "
-                    "dados em um banco único, mas o TeleZapp está com os "
+                    "dados em um banco único, mas o Aurora Social está com os "
                     "dados de cada conta em pasta separada. Desmarque a "
-                    "separação em Gerenciar contas, reabra o TeleZapp e "
+                    "separação em Gerenciar contas, reabra o Aurora Social e "
                     "restaure de novo.")
 
             def a_extrair(parte):

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Os modulos do TeleZapp: o que a pessoa pode escolher instalar.
+"""Os modulos do Aurora Social: o que a pessoa pode escolher instalar.
 
 O nucleo (janela, banco, configuracoes, som e fala) sempre vai. Cada modulo
 junta o que um servico ou um recurso pesado precisa. Esta lista e a fonte
@@ -176,4 +176,4 @@ def aviso_de_ausente(codigo):
                 + ", que não estão instalados")
         marcar = "os módulos"
     return (f"Isto precisa {quem}. Para instalar, execute o instalador do "
-            f"TeleZapp de novo e marque {marcar}.")
+            f"Aurora Social de novo e marque {marcar}.")

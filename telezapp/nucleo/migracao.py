@@ -5,7 +5,7 @@
 Com a separacao marcada (opcao "contas_em_pastas"), cada conta tem a
 propria pasta (ver config.pasta_da_conta): conversas.db, sessoes\\ e
 midias\\ dentro dela; a raiz das pastas das contas e a pasta de dados do
-TeleZapp (\\contas) ou a pasta escolhida em Gerenciar contas (opcao
+Aurora Social (\\contas) ou a pasta escolhida em Gerenciar contas (opcao
 "contas_pasta"). Desmarcada, todas as contas dividem o layout antigo: um
 banco so, as sessoes e as midias na pasta de dados
 (<dados>\\telezapp.db, <dados>\\sessoes e <dados>\\midias\\<conta>).
@@ -230,7 +230,7 @@ def _ha_espaco(destino, necessario, quem):
     texto = ("Não há espaço livre suficiente para levar os dados de %s "
              "para %s: faltam cerca de %.1f GB. Liberte espaço nesse "
              "disco (ou escolha outra pasta em Gerenciar contas) e abra "
-             "o TeleZapp de novo. Nada foi mexido: seus dados continuam "
+             "o Aurora Social de novo. Nada foi mexido: seus dados continuam "
              "onde estavam." % (quem, destino, (precisa - livre) / gb))
     log.warning(texto)
     AVISOS.append(texto)

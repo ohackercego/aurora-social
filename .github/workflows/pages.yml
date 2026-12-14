@@ -1,4 +1,4 @@
-name: Página do TeleZapp
+name: Página do Aurora Social
 
 # Publica a pasta site/ no GitHub Pages quando ela muda na branch main.
 on:

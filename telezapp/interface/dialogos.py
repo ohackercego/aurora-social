@@ -94,7 +94,7 @@ def pedir_credenciais_telegram(pai, validar):
     """Pede api id e api hash do Telegram; (id, hash) ou None."""
     titulo = "Credenciais do aplicativo no Telegram"
     explicacao = (
-        "Esta cópia do TeleZapp veio sem as credenciais do aplicativo no "
+        "Esta cópia do Aurora Social veio sem as credenciais do aplicativo no "
         "Telegram. Informe o api id e o api hash criados em "
         "my.telegram.org, na opção API development tools. Eles identificam "
         "o aplicativo, não a sua conta, e ficam só neste computador. Não "
@@ -118,14 +118,14 @@ def pedir_credenciais_telegram(pai, validar):
                       wx.OK | wx.ICON_WARNING, pai)
 
 
-# A janela principal poe aqui quem tenta abrir pelo TeleZapp os links do Telegram
+# A janela principal poe aqui quem tenta abrir pelo Aurora Social os links do Telegram
 # e do WhatsApp: f(url) -> True se cuidou do link.
 abrir_por_dentro = None
 PELO_TELEZAPP = "telezapp"       # abrir_link: nao foi para o navegador
 
 
 def abrir_link(url):
-    """Abre pelo TeleZapp, se for um link que ele sabe abrir; senao, no
+    """Abre pelo Aurora Social, se for um link que ele sabe abrir; senao, no
     navegador interno (WebView2) ou, sem ele, no navegador padrao do
     Windows. So enderecos http e https."""
     if abrir_por_dentro is not None and abrir_por_dentro(url):
@@ -163,7 +163,7 @@ def _perguntar_destino(cfg):
     """Lista por onde abrir o link. Devolve ("interno"|"padrao", None),
     ("exe", caminho) ou None se a pessoa desistiu."""
     from telezapp.nucleo import navegadores
-    opcoes = [("Navegador interno do TeleZapp", ("interno", None)),
+    opcoes = [("Navegador interno do Aurora Social", ("interno", None)),
               ("Navegador padrão do Windows", ("padrao", None))]
     for nome, exe in navegadores.listar():
         opcoes.append((nome, ("exe", exe)))
@@ -350,7 +350,7 @@ def gravar_voz(pai, nova_gravacao, titulo, instrucao, fala,
     `ao_terminar(gravacao_ou_None)`, ela abre sem travar o programa e volta
     na hora com a janela; o resultado chega por essa funcao. Nesse modo,
     `ocultar(dlg)` liga o botao "Ocultar a janela": a gravacao segue, e a
-    pessoa usa o TeleZapp ate trazer a janela de volta. `falar_preparando`
+    pessoa usa o Aurora Social ate trazer a janela de volta. `falar_preparando`
     (ligado por padrao) controla o aviso falado "Preparando..." quando a
     conversao de uma gravacao longa roda em segundo plano; desligado, a janela
     entra nessa fase em silencio. `ao_tempo((segundos, pausada) ou None)`
@@ -1032,7 +1032,7 @@ INSTRUCOES_CODIGO = (
     "conectados, Conectar dispositivo, e escolha Conectar com número de "
     "telefone. Digite abaixo o número do WhatsApp em formato internacional: "
     "sinal de mais, código do país, DDD e número, por exemplo "
-    "+55 51 99999 8888. Depois digite lá o código que o TeleZapp mostrar.")
+    "+55 51 99999 8888. Depois digite lá o código que o Aurora Social mostrar.")
 INSTRUCOES_QR = (
     "No celular, abra o WhatsApp, vá em Configurações, Dispositivos "
     "conectados, Conectar dispositivo, e aponte a câmera para o QR Code. "
@@ -1088,7 +1088,7 @@ def escolher_historico(pai, opcoes):
     chaves = list(opcoes)
     dlg = wx.SingleChoiceDialog(
         pai, "Escolha até onde o WhatsApp deve trazer as mensagens antigas "
-        "para o TeleZapp. Isso só pode ser escolhido agora, antes de "
+        "para o Aurora Social. Isso só pode ser escolhido agora, antes de "
         "conectar. Quem decide no fim é o celular: ele pode mandar menos.",
         "Mensagens antigas para trazer", [opcoes[k][0] for k in chaves])
     try:
@@ -1458,7 +1458,7 @@ class DialogoPareamento(wx.Dialog):
 
 
 class DialogoAvisoDeChamada(wx.Dialog):
-    """Alguem esta ligando pelo WhatsApp e o TeleZapp ainda nao atende:
+    """Alguem esta ligando pelo WhatsApp e o Aurora Social ainda nao atende:
     janela sem bloqueio com o aviso e os botoes OK e Conversar. O texto muda
     se a chamada acabar enquanto a janela esta aberta."""
 
