@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela da chamada de voz, com controles nativos lidos pelo NVDA.
 
 Uma janela so, que muda de estado: tocando (Atender e Recusar), chamando e

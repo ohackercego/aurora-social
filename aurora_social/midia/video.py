@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Video das chamadas: a camera, o codificador e o decodificador H.264.
 
 O meowcaller leva o video do WhatsApp como H.264 em unidades de acesso

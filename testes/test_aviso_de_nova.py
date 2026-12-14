@@ -4,7 +4,7 @@ conversa, e como a lista e o modelo se sincronizam."""
 from aurora_social.nucleo import aviso_de_nova as an
 
 PARTES = {"inicio": "Nova mensagem", "conversa": "Família",
-          "servico": "WhatsApp", "conta": "Fábio", "autor": "Ana",
+          "servico": "WhatsApp", "conta": "Juan", "autor": "Ana",
           "hora": "10:00", "conteudo": "oi"}
 
 
@@ -133,7 +133,7 @@ def test_padrao_do_config_e_o_mesmo_do_modulo():
 
 def test_exemplo_de_notificacao_tem_dados_de_cada_tipo():
     assert an.exemplo_de_aviso(None) == (
-        "Nova mensagem em Fábio Schefer. Ana, 10:00, Mensagem de teste")
+        "Nova mensagem em Juan Rebello. Ana, 10:00, Mensagem de teste")
     assert an.exemplo_de_aviso(None, "grupo") == (
         "Nova mensagem em Aurora Social. Bia, 10:00, Mensagem de teste")
     assert an.exemplo_de_aviso(None, "canal") == (

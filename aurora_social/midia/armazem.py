@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Onde as midias baixadas ficam: dentro da pasta da conta
 (<pasta da conta>\\midias\\<conversa>; ver config.pasta_da_conta), nunca
 espalhadas pelo sistema."""

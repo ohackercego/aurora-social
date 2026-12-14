@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janelas dos filtros personalizados (Configurações, Interface, Filtros):
 ativar, criar, editar, renomear e excluir filtros que juntam serviço ou conta
 e tipo de conversa, com o que o filtro contém e o que não contém. Quem guarda

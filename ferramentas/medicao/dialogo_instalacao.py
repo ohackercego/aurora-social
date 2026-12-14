@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Confere a caixa "Tipo de instalacao" do dialogo, com wx real.
 
     python testes\\rodar_oculto.py <python.exe> ferramentas\\medicao\\dialogo_instalacao.py

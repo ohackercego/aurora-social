@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """O que os botoes de robo do Telegram fazem na janela principal.
 
 `j` e a janela. O que sai da conta da pessoa (telefone, localizacao, dinheiro)

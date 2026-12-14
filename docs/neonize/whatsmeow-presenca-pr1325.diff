@@ -23,7 +23,7 @@ index e84f51a..e41ed4a 100644
  			cli.Log.Debugf("Trying to subscribe to presence of %s without privacy token", jid)
  		}
  	}
-+	// TeleZapp: desde 10/12/2026 o servidor so responde as assinaturas feitas pelo
++	// Aurora Social: desde 10/12/2026 o servidor so responde as assinaturas feitas pelo
 +	// endereco LID; TELEZAPP_PRESENCA_LID=0 volta a assinar pelo numero (diagnostico).
 +	if os.Getenv("TELEZAPP_PRESENCA_LID") != "0" && jid.Server == types.DefaultUserServer {
 +		if lid, errLID := cli.Store.LIDs.GetLIDForPN(ctx, jid); errLID == nil && !lid.IsEmpty() {

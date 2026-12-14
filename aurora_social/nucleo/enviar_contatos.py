@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Enviar contatos numa conversa: quem pode ser enviado e o cartao. Sem wx."""
 from aurora_social.nucleo import modelos as m
 

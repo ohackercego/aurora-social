@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Desenha o icone do Aurora Social (um teclado com fone de ouvido) e grava
 aurora_social/imagens/aurora_social.ico e aurora_social.png. Rode de novo se mudar o
 desenho: venv/Scripts/python ferramentas/gerar_icone.py"""

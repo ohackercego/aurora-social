@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Biometria (Windows Hello) e localizacao do computador.
 
 Sao APIs WinRT do Windows; quem as chama e um PowerShell sem janela, para nao

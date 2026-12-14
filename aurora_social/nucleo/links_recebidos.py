@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Links que o Windows entregou ao Aurora Social (--link).
 
 Quem foi aberto so para entregar o link o grava aqui e avisa a abertura que ja

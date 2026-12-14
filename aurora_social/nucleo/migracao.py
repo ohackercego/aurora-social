@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Os lugares onde os dados das contas ficam, e as passagens entre eles.
 
 Com a separacao marcada (opcao "contas_em_pastas"), cada conta tem a

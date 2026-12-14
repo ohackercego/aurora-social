@@ -6,7 +6,7 @@ index 47b0e21..737368a 100644
  	}
  	switch child.Tag {
  	case "offer":
-+		// TeleZapp: o servidor marca com "offline" o aviso que estava na fila de
++		// Aurora Social: o servidor marca com "offline" o aviso que estava na fila de
 +		// quando o aparelho estava desconectado (oferta que ja nao esta tocando).
 +		// O evento nao leva o no externo, entao a marca vai para os atributos
 +		// do no "offer" (copiados, sem mexer no no original).

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Gera os sons de exemplo dos eventos do Aurora Social, todos sintetizados aqui
 (nenhuma amostra de terceiros), em Ogg Vorbis estereo.
 

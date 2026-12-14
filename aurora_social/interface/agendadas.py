@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Mensagens agendadas: a janela para agendar (texto, data e hora) e a lista
 das agendadas de uma conversa, com mudar o horário e cancelar. A conta e o
 servidor ficam em `janela.py` e no provedor; a data e a hora são lidas em

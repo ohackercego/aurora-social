@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Icone do Aurora Social na area de notificacao do Windows: com a janela
 escondida o programa segue conectado e dando os avisos. Clique no icone
 mostra a janela; o menu do icone tem Abrir e Sair."""

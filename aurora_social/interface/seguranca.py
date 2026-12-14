@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janelas da seguranca ao entrar: pedir a autenticacao ao abrir, ligar
 (criar o PIN do Aurora Social) e desligar. Quem decide e `nucleo.seguranca`."""
 import logging

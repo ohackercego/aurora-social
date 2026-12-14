@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Le os menus do programa EMPACOTADO em cada combinacao de modulos.
 
 Rode pela area oculta (a janela do programa nasce na mesma area oculta, e

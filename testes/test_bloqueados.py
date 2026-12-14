@@ -233,7 +233,7 @@ class ContasFalsas:
         self.provedores = provedores
 
     def lista(self):
-        return [("w1", "whatsapp", "Fábio"), ("t1", "telegram", "Fábio")]
+        return [("w1", "whatsapp", "Juan"), ("t1", "telegram", "Juan")]
 
     def provedor(self, conta_id):
         return self.provedores.get(conta_id)
@@ -244,7 +244,7 @@ def test_ler_bloqueados_junta_as_contas_e_avisa_de_quem_falhou():
     t = ProvFalso(erro=base.ErroBloqueio("Sem conexão."))
     itens, avisos = bl.ler_bloqueados(ContasFalsas(w1=w, t1=t))
     assert itens == [("w1", "5551@s.whatsapp.net", "Ana", "+5551")]
-    assert avisos == ["Telegram (Fábio): Sem conexão."]
+    assert avisos == ["Telegram (Juan): Sem conexão."]
 
 
 def test_janela_de_bloqueados_mostra_e_desbloqueia():
@@ -253,13 +253,13 @@ def test_janela_de_bloqueados_mostra_e_desbloqueia():
     falas = []
     g = bl.GerenciadorBloqueados(None, ContasFalsas(w1=w), lambda: None,
                                  falas.append)
-    assert g.lista.itens == ["Ana, WhatsApp (Fábio)",
-                             "Bruno, +2, WhatsApp (Fábio)"]
+    assert g.lista.itens == ["Ana, WhatsApp (Juan)",
+                             "Bruno, +2, WhatsApp (Juan)"]
     assert falas[-1] == "2 contatos bloqueados."
     g.lista.SetSelection(1)
     g._desbloquear()
     assert w.pedidos == [("2@s.whatsapp.net", False)]
-    assert g.lista.itens == ["Ana, WhatsApp (Fábio)"]
+    assert g.lista.itens == ["Ana, WhatsApp (Juan)"]
     assert "Contato Bruno desbloqueado." in falas
 
 

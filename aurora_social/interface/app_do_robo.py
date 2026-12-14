@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela que abre o aplicativo de um robo do Telegram dentro do Aurora Social.
 
 A pagina roda no WebView2 (Edge) e fala com o Telegram pela ponte de

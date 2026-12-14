@@ -121,7 +121,7 @@ class ContasFalsas:
         return self.p
 
     def nome(self, conta_id):
-        return "Fábio"
+        return "Juan"
 
     def iniciar_salvas(self):
         self.iniciadas = True
@@ -166,7 +166,7 @@ def msg(id, texto, minha=False, conversa="10", data=None):
 def j(tmp_path, monkeypatch):
     monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     cfg = config.Config()
-    cfg.salvar_conta({"id": "t1", "servico": "telegram", "nome": "Fábio"})
+    cfg.salvar_conta({"id": "t1", "servico": "telegram", "nome": "Juan"})
     # o padrao e falar pouco; os testes olham o que se fala, entao ligam
     for chave in ("falar_novas", "falar_novas_outras_conversas",
                   "falar_novas_fora_do_aurora_social", "confirmar_envio",
@@ -490,7 +490,7 @@ def test_pareamento_do_whatsapp(j):
     assert dlg.imagem.bitmap.img.w == dlg.imagem.bitmap.img.h > 100
     assert dlg.situacao_qr.GetValue().startswith("QR Code pronto")
     # pareou: a janela fecha sozinha
-    j.b.publicar(ev.ContaPronta("w-nova", "Fábio", "+5551999998888"))
+    j.b.publicar(ev.ContaPronta("w-nova", "Juan", "+5551999998888"))
     assert "w-nova" not in j.pareamentos and not dlg.vivo
 
 
@@ -525,7 +525,7 @@ def test_entregue_e_lida_no_whatsapp(j):
 
 def test_whatsapp_pergunta_o_historico_e_preenche_o_numero(j):
     j.cfg.salvar_conta({"id": "t1", "servico": "telegram",
-                        "telefone": "+5551999998888", "nome": "Fábio"})
+                        "telefone": "+5551999998888", "nome": "Juan"})
     wx_falso.escolha_lista[0] = 3          # "Último ano"
     j.adicionar_conta("whatsapp")
     assert j.contas.adicionadas == ("whatsapp", "+5551999998888", "365")
@@ -561,7 +561,7 @@ def test_codigo_abre_janela_propria_e_tela_cheia_do_qr(j):
     assert cheia.imagem.bitmap.img.w >= 900
     j.b.publicar(ev.QrPareamento("w-nova", "2@" + "y" * 150))
     assert cheia.codigo == "2@" + "y" * 150
-    j.b.publicar(ev.ContaPronta("w-nova", "Fábio", "+55"))
+    j.b.publicar(ev.ContaPronta("w-nova", "Juan", "+55"))
     assert not cheia.vivo and not dlg.janela_codigo
 
 
@@ -2613,7 +2613,7 @@ def _perfil_falso(j, monkeypatch, valores, foto=None):
     from aurora_social.interface import perfil as janela_perfil
     p = j.contas.p
     p.PODE_EDITAR_PERFIL, p.PERFIL_SOBRENOME = True, True
-    p.meu_perfil = lambda: {"nome": "Fábio", "sobrenome": "S.",
+    p.meu_perfil = lambda: {"nome": "Juan", "sobrenome": "S.",
                             "recado": "Oi"}
     p.salvos = []
     feito = threading.Event()
@@ -2645,7 +2645,7 @@ def _perfil_falso(j, monkeypatch, valores, foto=None):
 
 def test_editar_perfil_grava_so_o_que_mudou(j, monkeypatch):
     p, ditas = _perfil_falso(j, monkeypatch, {
-        "nome": "Fábio", "sobrenome": "S.", "recado": "Livre"}, b"JPEG")
+        "nome": "Juan", "sobrenome": "S.", "recado": "Livre"}, b"JPEG")
     j._perfil_lido("t1", p.meu_perfil(), "")
     assert p.feito.wait(5)
     for _ in range(100):             # o resumo e falado depois de gravar
@@ -2658,7 +2658,7 @@ def test_editar_perfil_grava_so_o_que_mudou(j, monkeypatch):
 
 def test_editar_perfil_sem_mudanca_nao_grava(j, monkeypatch):
     p, ditas = _perfil_falso(j, monkeypatch, {
-        "nome": "Fábio ", "sobrenome": "S.", "recado": "Oi"})
+        "nome": "Juan ", "sobrenome": "S.", "recado": "Oi"})
     j._perfil_lido("t1", p.meu_perfil(), "")
     assert p.salvos == [] and ditas[-1] == "Nada mudou no perfil."
 
@@ -3101,7 +3101,7 @@ def test_caixa_de_contas_e_filtro_por_servico_e_conta(j):
                    data=AGORA)]))
     # com duas contas do Telegram, cada uma aparece depois do servico
     assert j.cx_conta.itens == ["Todas as contas", "Telegram",
-                                "Fábio, Telegram", "Outra, Telegram",
+                                "Juan, Telegram", "Outra, Telegram",
                                 "WhatsApp"]
     j.cx_conta.SetSelection(4)
     j._ao_filtro_conta()
@@ -3249,21 +3249,21 @@ def test_marcar_e_desmarcar_conta_no_gerenciar_contas(j):
     chamadas = []
     j.contas.ativar = lambda cid: chamadas.append(("ativar", cid)) or True
     j.contas.desativar = lambda cid: chamadas.append(("desativar", cid)) or True
-    j.cfg.salvar_conta({"id": "t1", "servico": "telegram", "nome": "Fábio"})
+    j.cfg.salvar_conta({"id": "t1", "servico": "telegram", "nome": "Juan"})
     ditas = []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
-    assert j._itens_de_contas() == [("t1", "Fábio, Telegram", True)]
+    assert j._itens_de_contas() == [("t1", "Juan, Telegram", True)]
     assert j._marcar_conta("t1", False) is True
     assert chamadas == [("desativar", "t1")]
-    assert ditas[-1] == "Fábio desativada."
+    assert ditas[-1] == "Juan desativada."
     assert j._marcar_conta("t1", True) is True
     assert chamadas[-1] == ("ativar", "t1")
-    assert ditas[-1] == "Fábio ativada, conectando."
+    assert ditas[-1] == "Juan ativada, conectando."
     assert j._marcar_conta("nao-existe", True) is False
 
 
 def test_renomear_conta_vale_na_caixa_de_contas(j):
-    j.cfg.salvar_conta({"id": "t1", "servico": "telegram", "nome": "Fábio"})
+    j.cfg.salvar_conta({"id": "t1", "servico": "telegram", "nome": "Juan"})
     guardado = []
     j.contas.renomear = lambda cid, nome: (
         guardado.append((cid, nome)),
@@ -6410,7 +6410,7 @@ def test_gerenciar_contatos_busca_por_nome_e_telefone(monkeypatch):
 
     class Contas:
         def lista(self):
-            return [("t1", "telegram", "Fábio")]
+            return [("t1", "telegram", "Juan")]
 
         def provedor(self, cid):
             return None
@@ -7790,9 +7790,9 @@ def test_opcao_cala_a_quantidade_ao_trocar_de_filtro(j):
 
 def test_mudar_como_me_chamar_vale_na_hora(j, monkeypatch):
     monkeypatch.setattr(m, "_meu_nome", m.VOCE)
-    j._aplicar_opcao("como_me_chamar", "Fabio")
-    assert j.cfg.get("como_me_chamar") == "Fabio"
-    assert m.meu_nome() == "Fabio"
+    j._aplicar_opcao("como_me_chamar", "Juan")
+    assert j.cfg.get("como_me_chamar") == "Juan"
+    assert m.meu_nome() == "Juan"
 
 
 def test_botao_de_chamada_pergunta_e_liga(j, monkeypatch):
@@ -10520,7 +10520,7 @@ def test_filtro_personalizado_vem_de_configuracoes(j):
 
 
 def _contas_para_filtros():
-    return jm.m.opcoes_de_conta([("w1", "whatsapp", "Fábio"),
+    return jm.m.opcoes_de_conta([("w1", "whatsapp", "Juan"),
                                  ("t1", "telegram", "Tel")])
 
 

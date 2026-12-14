@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Agenda de contatos do Aurora Social: ver, adicionar, editar e remover.
 
 Os contatos ficam so no Aurora Social (nao vao para o celular nem para a conta).

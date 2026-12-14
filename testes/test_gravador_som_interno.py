@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Captura do som do computador: se a abertura falha no formato de sempre,
 tenta outros e registra o motivo de cada falha no log."""
 import logging

@@ -6,7 +6,7 @@
  
 +// candidatosDeRelay lista os relays da oferta na ordem em que a midia de uma chamada recebida deve
 +// tentar: primeiro o que getMediaRelayEndpoint escolhe, depois os outros por (nao proprio antes do
-+// proprio, menor c2r_rtt antes do maior, sem rtt por ultimo). Sem repeticao. TeleZapp: plano B das
++// proprio, menor c2r_rtt antes do maior, sem rtt por ultimo). Sem repeticao. Aurora Social: plano B das
 +// chamadas recebidas sem som (meowcaller#40, #37): se o relay escolhido nao traz a midia do outro
 +// lado, o proximo e tentado.
 +func candidatosDeRelay(rd *relayData, inbound bool) []*relayEndpoint {
@@ -37,7 +37,7 @@
 +}
 +
  // descreverRelaysDaOferta resume os endpoints da oferta para o log (nunca enderecos nem tokens):
- // nome, is_fna, token_id, auth_token_id e c2r_rtt. TeleZapp.
+ // nome, is_fna, token_id, auth_token_id e c2r_rtt. Aurora Social.
  func descreverRelaysDaOferta(rd *relayData) string {
 --- engine_media.go.orig-tentativas	2026-11-09 15:05:40.967513800 -0300
 +++ engine_media.go	2026-11-09 15:06:14.088871200 -0300
@@ -58,7 +58,7 @@
 +func (e *engine) connectAndAllocate(ctx context.Context, rd *relayData, streamSsrcs [9]uint32, inbound bool, forcado *relayEndpoint) (*relay.RelayMediaChannel, []byte, error) {
  	log := e.c.log
 -	ep := getMediaRelayEndpoint(rd, inbound)
-+	ep := forcado // TeleZapp: tentativa em outro relay
++	ep := forcado // Aurora Social: tentativa em outro relay
 +	if ep == nil {
 +		ep = getMediaRelayEndpoint(rd, inbound)
 +	}
@@ -88,7 +88,7 @@
  			if rtcpIn++; rtcpIn == 1 {
  				log.Info().Uint32("ssrc", senderSsrc).Uint32("index", index).Msg("first authenticated peer SRTCP received")
 +				if aoOuvirOPar != nil {
-+					aoOuvirOPar() // TeleZapp: o outro lado chegou por este relay
++					aoOuvirOPar() // Aurora Social: o outro lado chegou por este relay
 +				}
  			}
  			keyframe := rtp.RtcpRequestsKeyframe(plain, videoSelfSsrc)
@@ -98,7 +98,7 @@
  			if rtpIn++; rtpIn == 1 {
  				log.Info().Msg("first RTP decoded from relay, inbound audio flowing")
 +				if aoOuvirOPar != nil {
-+					aoOuvirOPar() // TeleZapp: o outro lado chegou por este relay
++					aoOuvirOPar() // Aurora Social: o outro lado chegou por este relay
 +				}
  				e.c.diag.Emit("meta", map[string]any{"event": "first_rtp_in", "call_id": callID})
  				if call != nil {
@@ -107,13 +107,13 @@
 +++ engine.go
 @@ type engineCall struct {
  	acceptPending bool
-+	aceitoEm      time.Time // TeleZapp: quando o <accept> saiu (plano B: o prazo do relay conta daqui)
++	aceitoEm      time.Time // Aurora Social: quando o <accept> saiu (plano B: o prazo do relay conta daqui)
 @@ func (e *engine) sendAccept(...)
  	m.acceptPending = false
 +	m.aceitoEm = time.Now()
  	e.mu.Unlock()
 --- /dev/null	2026-11-09 15:21:43.000000000 -0300
-+++ engine_tentativas_telezapp.go	2026-11-09 15:20:25.725464900 -0300
++++ engine_tentativas_aurora_social.go	2026-11-09 15:20:25.725464900 -0300
 @@ -0,0 +1,112 @@
 +package meowcaller
 +
@@ -136,7 +136,7 @@
 +// de um relay na oferta, se o relay escolhido nao traz nada autenticado do outro lado em
 +// janelaSemMidiaDoPar (contada a partir do momento em que a chamada foi atendida), derruba a midia e
 +// tenta o proximo (candidatosDeRelay), dando voltas na lista. Chamada de saida e de grupo seguem o
-+// caminho de sempre. TeleZapp.
++// caminho de sempre. Aurora Social.
 +func (e *engine) runMediaComTentativas(ctx context.Context, callID string, call *Call, callKey []byte, selfLID, peerLID string, rd *relayData, inbound, grupo bool) error {
 +	return e.tentarRelays(ctx, callID, inbound, grupo, rd, func(c context.Context, ep *relayEndpoint, par func()) error {
 +		return e.runMedia(c, callID, call, callKey, selfLID, peerLID, rd, inbound, ep, par)
@@ -189,7 +189,7 @@
 +					if prazo := e.prazoDaTentativa(callID, inicio); !prazo.IsZero() && time.Now().After(prazo) {
 +						estourou.Store(true)
 +						e.c.log.Warn().Str("call_id", callID).Str("relay", ep.relayName).
-+							Msg("TeleZapp: nada do outro lado neste relay; tentando o proximo")
++							Msg("Aurora Social: nada do outro lado neste relay; tentando o proximo")
 +						cancel()
 +						return
 +					}
@@ -197,14 +197,14 @@
 +			}(ep)
 +		}
 +		e.c.log.Info().Str("call_id", callID).Str("relay", ep.relayName).Int("tentativa", n+1).
-+			Int("de", total).Msg("TeleZapp: midia no relay")
++			Int("de", total).Msg("Aurora Social: midia no relay")
 +		usado := ep
 +		if n == 0 && os.Getenv("TELEZAPP_FORCAR_TENTATIVA") == "1" {
 +			// so para testar o plano B: a primeira tentativa vai a um endereco que nao responde
 +			falso := *ep
 +			falso.addresses = []relayAddress{{ipv4: "192.0.2.1", port: 3478}}
 +			usado = &falso
-+			e.c.log.Warn().Str("call_id", callID).Msg("TeleZapp: TELEZAPP_FORCAR_TENTATIVA ligado; 1a tentativa num endereco que nao responde")
++			e.c.log.Warn().Str("call_id", callID).Msg("Aurora Social: TELEZAPP_FORCAR_TENTATIVA ligado; 1a tentativa num endereco que nao responde")
 +		}
 +		err := rodar(tctx, usado, func() { uma.Do(func() { close(par) }) })
 +		cancel()
@@ -228,7 +228,7 @@
 +	return nil
 +}
 --- /dev/null	2026-11-09 15:21:43.000000000 -0300
-+++ engine_tentativas_telezapp_test.go	2026-11-09 15:20:46.126667700 -0300
++++ engine_tentativas_aurora_social_test.go	2026-11-09 15:20:46.126667700 -0300
 @@ -0,0 +1,169 @@
 +package meowcaller
 +
@@ -403,7 +403,7 @@
 +++ engine_media.go
 @@ func (e *engine) runMedia(...)
 -	defer ch.Close()
-+	// TeleZapp: o Recv abaixo bloqueia e nao olha o contexto; ao cancelar (plano B das tentativas de
++	// Aurora Social: o Recv abaixo bloqueia e nao olha o contexto; ao cancelar (plano B das tentativas de
 +	// relay, ou fim da chamada) o canal e fechado para soltar o Recv. O Once evita fechar duas vezes.
 +	fimDoLaco := make(chan struct{})
 +	var fecharCanal sync.Once

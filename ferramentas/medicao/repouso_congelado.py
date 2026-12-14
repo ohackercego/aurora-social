@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Memoria e CPU em repouso do programa EMPACOTADO em cada combinacao.
 
     python testes\\rodar_oculto.py <python.exe> ferramentas\\medicao\\repouso_congelado.py [combinacoes]

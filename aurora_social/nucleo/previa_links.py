@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Previa de links buscada pelo proprio Aurora Social (titulo, descricao e nome do
 site de uma pagina), para as mensagens recebidas e as que ele envia.
 

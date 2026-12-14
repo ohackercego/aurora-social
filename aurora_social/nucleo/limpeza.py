@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Limpeza de midias baixadas e de mensagens: escolhe pelos filtros, mostra o
 total e so depois apaga. O que foi limpo fica registrado (tabela `limpas`),
 e por isso nao volta por historico, nova leitura ou download; so volta com um

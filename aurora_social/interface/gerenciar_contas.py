@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela de Gerenciar contas: uma lista em que cada conta tem uma caixa de
 marcar (marcada = ativada, desmarcada = desativada), e, com a conta em foco,
 os botões Nova conta, Excluir e Renomear (Tab) e, depois deles, a caixa de

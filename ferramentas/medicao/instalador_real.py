@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Instala o zip REAL por modulos, numa pasta temporaria, e confere.
 
 Sem atalhos nem registro do Windows (as funcoes que os fazem sao trocadas por

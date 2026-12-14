@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """O que o instalador, o atualizador e o programa sabem sobre os modulos de
 uma pasta do Aurora Social.
 

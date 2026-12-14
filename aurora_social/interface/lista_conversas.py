@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela do que a lista de conversas (ou a de mensagens) mostra: ativar e
 desativar cada informacao e escolher a ordem em que aparecem.
 

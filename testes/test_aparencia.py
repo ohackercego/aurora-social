@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Modo de exibicao e tamanho da letra."""
 from aurora_social import config
 from aurora_social.nucleo import aparencia as ap

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Participantes silenciados por grupo. Sem wx. So neste computador: o servico
 nao fica sabendo, e as mensagens continuam guardadas.
 

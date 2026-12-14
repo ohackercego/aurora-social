@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Navegador interno simples: abre um link dentro do Aurora Social pelo WebView2
 (Edge), em vez do navegador padrao do Windows. So a pagina, Voltar, Avancar,
 Recarregar e Fechar - sem barra de endereco, porque a pessoa so chega aqui

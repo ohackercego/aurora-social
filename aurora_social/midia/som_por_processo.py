@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Captura do som do computador SEM o som do próprio Aurora Social (loopback por
 processo do WASAPI, Windows 10 build 20348 em diante).
 

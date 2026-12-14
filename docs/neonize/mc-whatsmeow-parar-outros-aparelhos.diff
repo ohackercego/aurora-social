@@ -1,11 +1,11 @@
---- /c/Users/fabio/AppData/Local/Temp/claude/C--github-TeleZapp/f6ced813-17e5-42fa-96fd-d3ec0543fc7f/scratchpad/engine.go.antes	2026-10-30 07:51:47.304515500 -0300
+--- /c/Users/juan/AppData/Local/Temp/claude/C--github-aurora-social/f6ced813-17e5-42fa-96fd-d3ec0543fc7f/scratchpad/engine.go.antes	2026-10-30 07:51:47.304515500 -0300
 +++ /c/github/neonize-build/mc-whatsmeow/engine.go	2026-10-30 10:12:34.791001500 -0300
 @@ -77,6 +77,10 @@
  
  	// The callee <accept> is deferred until the caller's <mute_v2> arrives.
  	acceptPending bool
 +
-+	// TeleZapp: os aparelhos que receberam a nossa oferta; quem liga e que manda
++	// Aurora Social: os aparelhos que receberam a nossa oferta; quem liga e que manda
 +	// parar de tocar nos que nao atenderam (dismissOtherDevices).
 +	ringingDevices []types.JID
  }
@@ -26,7 +26,7 @@
 +	e.dismissOtherDevices(ev.CallID, ev.From, "accepted_elsewhere")
 +}
 +
-+// dismissOtherDevices (TeleZapp) manda parar de tocar nos aparelhos do outro lado que nao
++// dismissOtherDevices (Aurora Social) manda parar de tocar nos aparelhos do outro lado que nao
 +// decidiram: um <terminate reason=...> por aparelho (accepted_elsewhere ou
 +// rejected_elsewhere), como o WhatsApp Web e o APK (quem atende ou recusa nao avisa os
 +// proprios aparelhos). So uma vez por chamada. Todos os
@@ -67,7 +67,7 @@
  	e.c.diag.Emit("meta", map[string]any{
  		"event": "peer_reject", "call_id": ev.CallID, "from": ev.From.String(),
  	})
-+	// TeleZapp: "busy" e "enc" dizem so desse aparelho, nao decidem pela pessoa
++	// Aurora Social: "busy" e "enc" dizem so desse aparelho, nao decidem pela pessoa
 +	if m.direction == CallDirectionOutgoing && ev.Data != nil {
 +		motivo := ev.Data.AttrGetter().OptionalString("reason")
 +		if motivo != "busy" && motivo != "enc" {

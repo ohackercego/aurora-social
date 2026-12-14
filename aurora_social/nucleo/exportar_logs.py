@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Compacta a pasta de logs para a pessoa mandar ao suporte. Sem wx.
 
 O .zip fica fora de `temp`, que e apagada ao abrir e fechar o programa: a pessoa

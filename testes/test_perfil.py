@@ -14,10 +14,10 @@ from aurora_social.provedores import whatsapp as wa
 
 # --------------------------------------------------------------- regras
 def test_mudancas_so_os_campos_que_mudaram():
-    atual = {"nome": "Fábio", "sobrenome": "", "recado": "Oi"}
-    assert np_.mudancas(atual, {"nome": " Fábio ", "recado": "Olá"}) == {
+    atual = {"nome": "Juan", "sobrenome": "", "recado": "Oi"}
+    assert np_.mudancas(atual, {"nome": " Juan ", "recado": "Olá"}) == {
         "recado": "Olá"}
-    assert np_.mudancas(atual, {"nome": "Fábio", "recado": "Oi"}) == {}
+    assert np_.mudancas(atual, {"nome": "Juan", "recado": "Oi"}) == {}
     # um campo que o formulario nao tem (sobrenome no WhatsApp) fica de fora
     assert np_.mudancas(atual, {"nome": "F"}) == {"nome": "F"}
     # apagar o recado e uma mudanca
@@ -83,7 +83,7 @@ class ClienteWhatsApp:
     def get_me(self):
         from neonize.proto import Neonize_pb2 as N
         return N.Device(JID=wa._jid_obj("5551999998888", "s.whatsapp.net"),
-                        PushName="Fábio")
+                        PushName="Juan")
 
     def get_user_info(self, *jids):
         from neonize.proto import Neonize_pb2 as N
@@ -114,7 +114,7 @@ def whatsapp(**k):
 def test_whatsapp_le_o_proprio_perfil():
     p = whatsapp()
     assert p.PODE_EDITAR_PERFIL and not p.PERFIL_SOBRENOME
-    assert p.meu_perfil() == {"nome": "Fábio", "recado": "Ocupado"}
+    assert p.meu_perfil() == {"nome": "Juan", "recado": "Ocupado"}
 
 
 def test_whatsapp_salva_so_o_que_mudou_e_conta_o_que_recusou():
@@ -143,7 +143,7 @@ class ClienteTelegram:
         self.pedidos, self.erro, self.erro_foto = [], erro, erro_foto
 
     async def get_me(self):
-        return types.SimpleNamespace(first_name="Fábio", last_name="S.")
+        return types.SimpleNamespace(first_name="Juan", last_name="S.")
 
     async def upload_file(self, arquivo):
         self.arquivo = (arquivo.name, arquivo.read())
@@ -172,7 +172,7 @@ def telegram(**k):
 def test_telegram_le_o_proprio_perfil():
     p = telegram()
     assert p.PODE_EDITAR_PERFIL and p.PERFIL_SOBRENOME
-    assert p.meu_perfil() == {"nome": "Fábio", "sobrenome": "S.",
+    assert p.meu_perfil() == {"nome": "Juan", "sobrenome": "S.",
                               "recado": "Sobre mim"}
 
 

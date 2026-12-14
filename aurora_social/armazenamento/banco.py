@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Banco local (SQLite) de UMA conta: conversas, mensagens, contatos e
 midias dela (o resto do programa conversa com todos eles pelo
 armazenamento.bancos.Bancos, que despacha por conta).

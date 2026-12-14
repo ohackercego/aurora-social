@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Prepara a Release do Aurora Social para o GitHub.
 
 Reaproveita o que ferramentas/empacotar.py gerou em lancamento/ (se o zip
@@ -47,9 +47,9 @@ AVISO = (
     "risco. Não é um produto oficial do WhatsApp nem do Telegram. Os canais "
     "oficiais são a página do projeto "
     "(https://ohackercego.github.io/aurora-social/ ou "
-    "https://aurora_social.fabioscheffer.workers.dev), estas Releases e as "
+    "https://ohackercego.github.io/aurora-social), estas Releases e as "
     "atualizações feitas pelo próprio programa; cópias obtidas fora deles não "
-    "são de responsabilidade de Fábio Scheffer Moraes.")
+    "são de responsabilidade de Juan Mathews Rebello Santos.")
 
 
 def versao_atual():

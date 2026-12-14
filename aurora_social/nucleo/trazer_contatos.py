@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Trazer para a agenda do Aurora Social os contatos que as contas ja tem. Sem wx.
 
 Nao troca o nome de quem a pessoa ja nomeou no Aurora Social: so entram os

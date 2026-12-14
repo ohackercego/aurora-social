@@ -1,5 +1,5 @@
 @echo off
-rem Publica o Worker do TeleZapp (relatos e informacoes de uso) na Cloudflare.
+rem Publica o Worker do Aurora Social (relatos e informacoes de uso) na Cloudflare.
 rem Grava tudo em C:\logs\publicar-worker.txt. Rode com um duplo clique.
 rem (Sem blocos com parenteses: o PATH do Windows tem "(x86)" e quebraria.)
 setlocal

@@ -1244,12 +1244,12 @@ def test_como_me_chamar_troca_voce_so_na_exibicao(monkeypatch):
     monkeypatch.setattr(m, "_meu_nome", m.VOCE)
     x = m.Mensagem("c", "1", "9", minha=True, data=1.0, texto="oi")
     m.atualizar_extras(x, reacoes=[{"id": "eu", "quem": m.VOCE, "emoji": "👍"}])
-    m.definir_meu_nome("  Fabio   S ")
-    assert m.meu_nome() == "Fabio S"
-    assert m.quem_enviou(x) == "Fabio S"
-    assert lc.previa_da_mensagem(x).startswith("Fabio S: oi")
-    assert lc.autor_da_mensagem(x, grupo=True) == "Fabio S"
-    assert m.resumo_reacoes(x) == "👍 de Fabio S"
+    m.definir_meu_nome("  Juan   S ")
+    assert m.meu_nome() == "Juan S"
+    assert m.quem_enviou(x) == "Juan S"
+    assert lc.previa_da_mensagem(x).startswith("Juan S: oi")
+    assert lc.autor_da_mensagem(x, grupo=True) == "Juan S"
+    assert m.resumo_reacoes(x) == "👍 de Juan S"
     assert m.minha_reacao(x) == "👍"       # o marcador guardado nao muda
     assert m.nome_a_mostrar("Ana") == "Ana"
     m.definir_meu_nome("   ")

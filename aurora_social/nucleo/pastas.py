@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Pastas do Telegram (e, no futuro, listas do WhatsApp) como filtro extra da
 lista de conversas. Sem wxPython nem Telethon.
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela de acompanhar uma localizacao em tempo real do Telegram: o texto se
 atualiza sozinho e o movimento e falado."""
 import wx

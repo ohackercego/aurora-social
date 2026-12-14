@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Texto de uma localizacao recebida (WhatsApp e Telegram): o que a pessoa
 escreveu, o nome e o endereco do lugar, as coordenadas e um link para abrir
 no mapa. A mensagem so guarda texto, entao tudo vai nele. Aqui tambem fica o

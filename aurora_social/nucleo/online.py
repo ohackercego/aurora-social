@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Contatos online: quem esta conectado agora e o aviso "fulano ficou online".
 
 O WhatsApp nao avisa a conexao de todo mundo de uma vez: e preciso assinar a

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Guia de uso e novidades, com a versao atual.
 
 Os modelos ficam em aurora_social/ajuda com marcas {{versao}} e {{site}}. O guia e

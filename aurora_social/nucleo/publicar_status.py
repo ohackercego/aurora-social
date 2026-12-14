@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Conferencia do que a pessoa quer publicar como status (WhatsApp) ou
 historia (Telegram), antes de enviar. Sem wx, para testar."""
 from aurora_social.midia import envio

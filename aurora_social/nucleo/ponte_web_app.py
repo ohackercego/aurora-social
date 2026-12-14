@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """A conversa entre um aplicativo de robo do Telegram e o Aurora Social.
 
 A pagina chama `window.TelegramWebviewProxy.postEvent(tipo, dados)`, como faz

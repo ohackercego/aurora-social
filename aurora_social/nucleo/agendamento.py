@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Mensagens agendadas: ler a data e a hora que a pessoa digitou, conferir os
 limites do servico e dizer o horario em palavras. Sem wx, para testar em
 qualquer sistema.

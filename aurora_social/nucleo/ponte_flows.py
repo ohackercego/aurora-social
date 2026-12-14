@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Formularios do WhatsApp (Flows): a conversa entre a pagina da Meta e o
 Aurora Social. Sem wx.
 

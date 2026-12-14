@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """O que o aviso falado de mensagem nova diz, e em que ordem (como a lista
 de conversas e a de mensagens). Sem wx.
 
@@ -52,7 +52,7 @@ ROTULOS_TIPO = {
 # Dados ficticios para o botao de teste, um por tipo de conversa. Nao vem
 # de conta nem de mensagem nenhuma: serve so para ouvir o modelo montado.
 EXEMPLOS = {
-    "privada": {"conversa": "Fábio Schefer", "servico": "WhatsApp",
+    "privada": {"conversa": "Juan Rebello", "servico": "WhatsApp",
                 "autor": "Ana"},
     "grupo": {"conversa": "Aurora Social", "servico": "WhatsApp",
               "autor": "Bia"},

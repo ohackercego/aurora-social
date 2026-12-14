@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Gera aurora_social/nucleo/emojis_cldr_pt.py: as palavras-chave em portugues do
 Brasil de cada emoji (sinonimos e termos equivalentes), tiradas do CLDR do
 Unicode (common/annotations/pt.xml e common/annotationsDerived/pt.xml).

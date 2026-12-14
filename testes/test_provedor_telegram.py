@@ -129,7 +129,7 @@ class ClienteFalso:
         self.autorizado = True
 
     async def get_me(self):
-        return types.SimpleNamespace(first_name="Fábio", last_name="",
+        return types.SimpleNamespace(first_name="Juan", last_name="",
                                      username="", title=None,
                                      phone="5551999998888")
 
@@ -334,7 +334,7 @@ def test_sessao_salva_conecta_e_lista_conversas(ambiente):
     p.iniciar()
     try:
         pronta = esperar(ambiente.fila, ev.ContaPronta)
-        assert pronta.telefone == "+5551999998888" and pronta.nome == "Fábio"
+        assert pronta.telefone == "+5551999998888" and pronta.nome == "Juan"
         convs = esperar(ambiente.fila, ev.ConversasAtualizadas).conversas
         assert [(c.nome, c.tipo, c.nao_lidas, c.arquivada) for c in convs] == [
             ("Ana", "privada", 2, False), ("Família", "grupo", 0, False),

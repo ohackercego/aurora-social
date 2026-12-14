@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Selecao multipla numa lista simples (wx.ListBox), igual a das listas de
 conversas e de mensagens: Control Espaco liga o modo de selecao e marca o
 item em foco; no modo, Espaco marca e desmarca; Control A marca todos (ou

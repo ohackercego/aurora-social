@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Modo de treinamento do teclado: o que cada combinacao de teclas faz no
 Aurora Social, dito em palavras. Sem wx, para testar em qualquer sistema.
 

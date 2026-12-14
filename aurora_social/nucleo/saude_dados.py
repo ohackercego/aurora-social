@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """A saude dos dados: o banco de conversas esta inteiro? Os dados estao num
 disco que pode ser tirado ou que some (pendrive, disco externo, rede)? Sem
 wx. O banco usa o modo WAL, e disco removivel e o lugar onde ele mais se

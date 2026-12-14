@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Conserto do libmagic (reconhece o tipo dos arquivos que o neonize envia).
 
 O libmagic abre o banco `magic.mgc` com o caminho em ANSI: se o programa

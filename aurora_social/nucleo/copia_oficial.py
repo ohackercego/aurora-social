@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Esta copia e a que foi publicada? Cada Release traz a lista dos arquivos do
 programa com o SHA-256 de cada um; aqui ela e comparada com o que esta rodando.
 
@@ -35,7 +35,7 @@ ENDERECO_OFICIAL = "github.com/ohackercego/aurora-social/releases"
 AVISO_CANAIS = (
     "Os canais oficiais do Aurora Social são a página do projeto (%s) e as "
     "atualizações feitas pelo próprio programa. Cópias obtidas fora deles não "
-    "são de responsabilidade de Fábio Scheffer Moraes." % ENDERECO_OFICIAL)
+    "são de responsabilidade de Juan Mathews Rebello Santos." % ENDERECO_OFICIAL)
 TEXTOS_DO_ESTADO = {
     OFICIAL: "Os arquivos do programa conferem com a versão publicada. Se "
              "você recebeu o Aurora Social de outra pessoa, confira também o "

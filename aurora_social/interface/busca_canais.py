@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela de busca de canais do WhatsApp: procura no diretório do WhatsApp
 canais que a conta ainda não segue (e mostra os que ela já segue), por texto
 ou pelas listas do diretório (recomendados, em alta, populares, novos), com

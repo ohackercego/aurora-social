@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Instalador de um arquivo so (Aurora Social.exe das Releases): abre a tela de
 boas-vindas com Instalar, Criar copia portatil, Guia de uso e Fechar. O
 programa vem dentro dele, como Aurora Social.zip; instalar ou criar a copia

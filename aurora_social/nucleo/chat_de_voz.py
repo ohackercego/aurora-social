@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Chat de voz de grupo e live de canal do Telegram (recurso EXPERIMENTAL).
 
 Sem wx e sem rede, para ser testado fora do Windows. O provedor publica

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Envia um relato (Ajuda, Feedback) ao mesmo recebedor do formulario da
 pagina, sem navegador; veja relatos/LEIAME.md. Sem wx."""
 import json

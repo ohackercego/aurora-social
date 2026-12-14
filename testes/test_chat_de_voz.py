@@ -39,8 +39,8 @@ def test_rotulo_diz_o_estado_de_cada_um():
         "Ana, microfone aberto"
     assert cv.rotulo(cv.Participante(1, "Ana", mao=True)) == \
         "Ana, mão levantada"
-    assert cv.rotulo(cv.Participante(1, "Fábio", eu=True)) == \
-        "Fábio, você, silenciado"
+    assert cv.rotulo(cv.Participante(1, "Juan", eu=True)) == \
+        "Juan, você, silenciado"
 
 
 def test_lista_tem_limite():
@@ -218,7 +218,7 @@ class Sala:
         self.eventos = []
         b = ev.Barramento()
         b.ouvir(self.eventos.append)
-        nomes = {1: "Ana", 2: "Bruno", 3: "Carla", 99: "Fábio"}
+        nomes = {1: "Ana", 2: "Bruno", 3: "Carla", 99: "Juan"}
 
         async def nome_de(chat_id):
             return nomes.get(chat_id, "Grupo")
@@ -227,7 +227,7 @@ class Sala:
         self.maos = []
         self.info = info if info is not None else cvt.Info(
             True, "Papo", total=2, chamada="call",
-            nomes={1: "Ana", 99: "Fábio"},
+            nomes={1: "Ana", 99: "Juan"},
             iniciais=[(1, True, False), (99, True, False)])
 
     async def iniciar(self):
@@ -278,8 +278,8 @@ def test_entrar_conecta_mudo_e_lista_os_participantes():
     assert ("record", GRUPO, ("saida", "Fones")) in acoes
     assert Motor.app.configs[-1] == ("grupo", False)   # nunca cria o chat
     nomes = {p[1] for p in s.ultimo().participantes}
-    assert nomes == {"Ana", "Fábio"}
-    assert [p for p in s.ultimo().participantes if p[4]][0][1] == "Fábio"
+    assert nomes == {"Ana", "Juan"}
+    assert [p for p in s.ultimo().participantes if p[4]][0][1] == "Juan"
 
 
 def test_sem_chat_de_voz_ativo_so_avisa():
@@ -606,7 +606,7 @@ def _sala_com_chamada():
     return Sala(cvt.Info(
         True, "Papo", total=2, chamada=types.SimpleNamespace(id=7),
         iniciais=[(1, True, False), (99, True, False)],
-        nomes={1: "Ana", 99: "Fábio"}))
+        nomes={1: "Ana", 99: "Juan"}))
 
 
 class UpdateGroupCallParticipants:

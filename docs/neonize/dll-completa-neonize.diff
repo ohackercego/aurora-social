@@ -779,7 +779,7 @@ index 06ac687..20b68c1 100644
  }
 +
 +
-+// ---- Transferencias de midia com progresso e cancelamento (TeleZapp) ------
++// ---- Transferencias de midia com progresso e cancelamento (Aurora Social) ------
 +// O download grava direto no arquivo (DownloadToFile, sem carregar a midia
 +// inteira na memoria) e o upload le de um arquivo (UploadReader). Cada
 +// transferencia tem uma chave dada por quem chama: TransferProgress devolve
@@ -918,7 +918,7 @@ index 06ac687..20b68c1 100644
 +		return_.Error = proto.String(err.Error())
 +		return ProtoReturnV3(&return_)
 +	}
-+	temp, err := os.CreateTemp("", "telezapp-upload-*")
++	temp, err := os.CreateTemp("", "aurora-upload-*")
 +	if err != nil {
 +		return_.Error = proto.String(err.Error())
 +		return ProtoReturnV3(&return_)

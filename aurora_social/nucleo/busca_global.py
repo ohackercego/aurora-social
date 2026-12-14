@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Busca global no Telegram: o que a busca do aplicativo acha.
 
 Sem wx. O Telegram responde a três perguntas diferentes e a janela junta as

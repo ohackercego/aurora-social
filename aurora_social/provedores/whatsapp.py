@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Provedor do WhatsApp (neonize, ligacao Python da whatsmeow).
 
 - O neonize bloqueia ao conectar: connect() roda numa thread so dele, e os

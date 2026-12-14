@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Som de limite de lista: seta para cima no primeiro item ou seta para
 baixo no ultimo, em qualquer lista do programa (janela principal e todas as
 janelas de dialogo). Um filtro de eventos do wx olha as teclas antes de

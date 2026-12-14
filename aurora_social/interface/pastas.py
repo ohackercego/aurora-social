@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela para pôr e tirar uma conversa das pastas do Telegram ou das listas
 do WhatsApp: uma lista de caixas de marcar (marcada = a conversa está nela),
 com o rótulo antes. Enter aplica, Esc cancela."""

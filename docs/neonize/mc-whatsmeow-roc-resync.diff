@@ -15,7 +15,7 @@
 -		p.recvMu.Unlock()
 -		p.log.Debug().Uint32("ssrc", header.Ssrc).Uint16("seq", header.SequenceNumber).Uint32("roc", roc).Msg("unprotect: WARP MI authentication failed")
 -		return rtp.RtpHeader{}, nil, false
-+		// TeleZapp: o estimador pode ter perdido o ROC (rolagem da sequencia, perda
++		// Aurora Social: o estimador pode ter perdido o ROC (rolagem da sequencia, perda
 +		// grande). Tenta os vizinhos; se um autentica, o pacote e valido e o
 +		// estimador volta a acompanhar. A etiqueta de autenticacao garante que nao
 +		// aceita pacote falso.

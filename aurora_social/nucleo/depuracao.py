@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Textos do menu Depurar: tudo que o Aurora Social sabe sobre uma mensagem ou
 uma conversa, em texto simples para ler, copiar e colar num relato."""
 import json

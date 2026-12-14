@@ -1,6 +1,6 @@
-diff --git "a/C:\\Users\\fabio\\AppData\\Local\\Temp/engine.go.antes" b/engine.go
+diff --git "a/C:\\Users\\juan\\AppData\\Local\\Temp/engine.go.antes" b/engine.go
 index eb5e6e1..be893a8 100644
---- "a/C:\\Users\\fabio\\AppData\\Local\\Temp/engine.go.antes"
+--- "a/C:\\Users\\juan\\AppData\\Local\\Temp/engine.go.antes"
 +++ b/engine.go
 @@ -1575,6 +1575,7 @@ type relayEndpoint struct {
  	relayName   string
@@ -22,7 +22,7 @@ index eb5e6e1..be893a8 100644
  				return e
  			}
  		}
-+		// TeleZapp (meowcaller#40): oferta sem nenhum <te2 is_fna="1">. O relay "proprio"
++		// Aurora Social (meowcaller#40): oferta sem nenhum <te2 is_fna="1">. O relay "proprio"
 +		// (auth_token_id != 0) nao repassa o uplink de quem chamou; o do chamador e um dos
 +		// outros, e o de menor c2r_rtt e o mais provavel. Heuristica de poucos casos.
 +		if e := relayDoChamadorSemFNA(rd); e != nil {
@@ -36,7 +36,7 @@ index eb5e6e1..be893a8 100644
  }
  
 +// relayDoChamadorSemFNA devolve, numa oferta recebida sem endpoint is_fna, o endpoint nao proprio
-+// (auth_token_id == 0) de menor c2r_rtt, ou nil se nao ha candidato. TeleZapp (meowcaller#40).
++// (auth_token_id == 0) de menor c2r_rtt, ou nil se nao ha candidato. Aurora Social (meowcaller#40).
 +func relayDoChamadorSemFNA(rd *relayData) *relayEndpoint {
 +	for i := range rd.endpoints {
 +		if rd.endpoints[i].isFNA {
@@ -57,7 +57,7 @@ index eb5e6e1..be893a8 100644
 +}
 +
 +// descreverRelaysDaOferta resume os endpoints da oferta para o log (nunca enderecos nem tokens):
-+// nome, is_fna, token_id, auth_token_id e c2r_rtt. TeleZapp.
++// nome, is_fna, token_id, auth_token_id e c2r_rtt. Aurora Social.
 +func descreverRelaysDaOferta(rd *relayData) string {
 +	partes := make([]string, 0, len(rd.endpoints))
 +	for _, e := range rd.endpoints {
@@ -68,7 +68,7 @@ index eb5e6e1..be893a8 100644
 +
  // logControleDaChamada registra o nome e os atributos (nunca o conteudo) de uma mensagem de
  // controle da chamada. Os atributos de chave de criptografia nao existem aqui: a chave viaja
- // cifrada nos filhos, que nao sao lidos. TeleZapp.
+ // cifrada nos filhos, que nao sao lidos. Aurora Social.
 @@ -1766,4 +1805,34 @@ func (e *engine) logControleDaChamada(callNode *waBinary.Node, filho waBinary.No
  		Str("atributos", strings.Join(attrs, " ")).
  		Int("filhos", len(filho.GetChildren())).
@@ -81,7 +81,7 @@ index eb5e6e1..be893a8 100644
 +// logOfertaRecebida registra o que a oferta recebida diz de quem chama: os atributos do no <call>
 +// (platform, version, e, t...) e, de cada filho da oferta, so o nome e os NOMES dos atributos
 +// (nunca valores nem conteudo: ha chaves de criptografia nos filhos). Serve para comparar ofertas
-+// que funcionam com as que ficam sem som e ver se algo identifica a versao do chamador. TeleZapp.
++// que funcionam com as que ficam sem som e ver se algo identifica a versao do chamador. Aurora Social.
 +func (e *engine) logOfertaRecebida(callNode *waBinary.Node, oferta waBinary.Node) {
 +	stanza := make([]string, 0, len(callNode.Attrs))
 +	for k, v := range callNode.Attrs {
@@ -102,19 +102,19 @@ index eb5e6e1..be893a8 100644
 +	}
 +	e.c.log.Info().Str("stanza", strings.Join(stanza, " ")).
 +		Str("filhos_da_oferta", strings.Join(filhos, " ")).
-+		Msg("TeleZapp: oferta recebida, stanza e filhos")
++		Msg("Aurora Social: oferta recebida, stanza e filhos")
  }
 
-diff --git "a/C:\\Users\\fabio\\AppData\\Local\\Temp/engine_media.go.antes" b/engine_media.go
+diff --git "a/C:\\Users\\juan\\AppData\\Local\\Temp/engine_media.go.antes" b/engine_media.go
 index 210cc2b..5e75c1d 100644
---- "a/C:\\Users\\fabio\\AppData\\Local\\Temp/engine_media.go.antes"
+--- "a/C:\\Users\\juan\\AppData\\Local\\Temp/engine_media.go.antes"
 +++ b/engine_media.go
 @@ -119,6 +119,8 @@ func (e *engine) connectAndAllocate(ctx context.Context, rd *relayData, streamSs
  	}
  	addr := &net.UDPAddr{IP: net.ParseIP(ep.addresses[0].ipv4), Port: int(ep.addresses[0].port)}
  	log.Info().Str("relay_name", ep.relayName).Str("addr", addr.String()).Msg("connecting media transport to relay")
 +	log.Info().Bool("inbound", inbound).Str("ofertas", descreverRelaysDaOferta(rd)).Str("escolhido", ep.relayName).
-+		Bool("sem_fna_heuristica", inbound && relayDoChamadorSemFNA(rd) == ep).Msg("TeleZapp: relays da oferta e o escolhido para a midia")
++		Bool("sem_fna_heuristica", inbound && relayDoChamadorSemFNA(rd) == ep).Msg("Aurora Social: relays da oferta e o escolhido para a midia")
  	e.c.diag.Emit("relay", map[string]any{
  		"event": "endpoint", "relay_name": ep.relayName,
  		"ipv4": ep.addresses[0].ipv4, "port": ep.addresses[0].port, "token_id": ep.tokenID,

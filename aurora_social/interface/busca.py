@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela da busca por critérios nas mensagens guardadas.
 
 Cada critério tem uma caixa de marcar: só vale se estiver marcada, e os

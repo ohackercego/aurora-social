@@ -3,7 +3,7 @@
 from aurora_social.nucleo import filtros_personalizados as fp
 from aurora_social.nucleo import modelos as m
 
-CONTAS = m.opcoes_de_conta([("w1", "whatsapp", "Fábio"), ("w2", "whatsapp", "Ana"),
+CONTAS = m.opcoes_de_conta([("w1", "whatsapp", "Juan"), ("w2", "whatsapp", "Ana"),
                             ("t1", "telegram", "Tel")])
 
 
@@ -58,7 +58,7 @@ def test_nome_sugerido_com_os_itens_marcados():
         "Todas as conversas"
     assert fp.nome_sugerido([], [], CONTAS) == "Todas as conversas"
     assert fp.nome_sugerido(["conta:w1"], ["grupos"], CONTAS) == \
-        "Fábio, WhatsApp, Grupos"
+        "Juan, WhatsApp, Grupos"
 
 
 def test_nome_livre_e_id_novo():

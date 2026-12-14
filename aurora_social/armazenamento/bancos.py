@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """O gerente dos bancos: um banco SQLite por conta, cada um na pasta da
 conta (ver config.pasta_da_conta). Sem separacao (opcao "contas_em_pastas"
 desmarcada), todas as contas dividem o banco unico de sempre, na pasta

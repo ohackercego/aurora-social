@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Atualizar o Aurora Social pelo proprio programa: baixa o zip da Release, confere
 o SHA-256, extrai ao lado da pasta do programa e, depois que o programa
 fecha, um script troca a pasta e abre a versao nova. A pasta `dados`, a marca

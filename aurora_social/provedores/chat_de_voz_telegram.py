@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Chat de voz de grupo e live de canal do Telegram (EXPERIMENTAL).
 
 Usa o mesmo PyTgCalls e o mesmo cliente Telethon das chamadas 1 a 1

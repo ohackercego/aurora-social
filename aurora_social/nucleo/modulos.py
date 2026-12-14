@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Os modulos do Aurora Social: o que a pessoa pode escolher instalar.
 
 O nucleo (janela, banco, configuracoes, som e fala) sempre vai. Cada modulo

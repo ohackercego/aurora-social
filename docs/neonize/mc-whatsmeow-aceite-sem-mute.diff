@@ -9,7 +9,7 @@
  
  	c.setPhase(CallPhaseConnecting)
  	e.maybeStartMedia(c.id)
-+	// TeleZapp: quem liga com este mesmo codigo (outro TeleZapp) nunca manda o
++	// Aurora Social: quem liga com este mesmo codigo (outro Aurora Social) nunca manda o
 +	// <mute_v2> que dispara o <accept>; sem ele quem ligou nao sabe que
 +	// atendemos e a chave de midia nao troca para o aparelho que atendeu. Se o
 +	// <mute_v2> nao chegar logo, aceita assim mesmo (sendAccept so envia uma vez).

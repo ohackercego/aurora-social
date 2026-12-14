@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Atualizacao por modulo com o zip REAL, numa pasta temporaria.
 
 Instala so o Telegram, extrai o zip como atualizacao (`programa=` a copia

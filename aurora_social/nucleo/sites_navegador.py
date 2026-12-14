@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """O que o navegador interno lembra de cada site: a exibicao (celular ou
 computador), o que a pessoa marcou ou preencheu nos formularios e o usuario e
 a senha que ela mandou guardar.

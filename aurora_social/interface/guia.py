@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Guia de uso numa janela do programa, sem navegador: a caixa de pesquisa, a
 lista de assuntos e o texto do assunto escolhido."""
 import wx

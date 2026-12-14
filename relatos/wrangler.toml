@@ -1,4 +1,4 @@
-name = "telezapp"
+name = "aurora_social"
 main = "worker.js"
 compatibility_date = "2026-10-01"
 preview_urls = false
@@ -10,7 +10,7 @@ id = "fa213f960cc446d3ad355d8941e88e8d"
 
 [vars]
 # Endereço do próprio Worker, usado no aviso opcional pelo Telegram.
-ENDERECO_ADMIN = "https://telezapp.fabioscheffer.workers.dev"
+ENDERECO_ADMIN = "https://aurora_social.juanrebellosantos.workers.dev"
 SUPABASE_URL = "https://zlclakzjktpsbpfkltxa.supabase.co"
 SUPABASE_ANON_KEY = "sb_publishable_o5Rn3Qp_C3boiYCRqQ5Ykw_2sNd3KiQ"
 

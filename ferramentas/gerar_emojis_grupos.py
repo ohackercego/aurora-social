@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Gera aurora_social/nucleo/emojis_grupos.py: a que categoria (grupo) do Unicode
 cada emoji pertence, na ordem do Unicode, para a janela de emojis poder
 mostrar uma categoria de cada vez (Carinhas e emoções, Animais e natureza...).

@@ -334,7 +334,7 @@ automáticos): a lista do que falta testar fica na memória do projeto.
   saldo; ambos pareciam "chave recusada". O Enter em mídia é configurável
   (abrir, baixar ou usar a IA). Fica para depois: perguntas de acompanhamento.
   2026-12-06: o limite de tamanho deixou de ser um número fixo (14 MB). O
-  Fábio era barrado por um limite local; agora vale o que a documentação de
+  Juan era barrado por um limite local; agora vale o que a documentação de
   cada provedor diz por tipo de mídia (`ia/limites.py`, com fonte e data da
   conferência) e, onde ela não diz, só o teto de 100 MB (memória). Recusa real
   do provedor (413, ou 400/422 com texto de tamanho) vira o limite da conta por
@@ -982,7 +982,7 @@ O responsável testou muitas das melhorias do dia, sem dar retorno item a item e
 - **Tirar o silêncio (durante o preparo da 2026.10.31.0):** o responsável removeu pessoas da lista de silenciados no app real e as mensagens reapareceram.
 - **Atualização com "Continuar em segundo plano" (correção da 2026.10.24.0; retorno em 31/10/2026):** o problema foi identificado pelo próprio responsável, que o dá como solucionado.
 - **Retorno de quem relatou (31/10/2026):** Lucas, Valmir, José Gabriel e Vanderlei disseram ao responsável que suas demandas foram atendidas com as últimas atualizações. Relato de segunda mão, sem a versão nem o detalhe de cada um; as causas que eram hipótese continuam sem prova. O Vanderlei especificou que não sentiu mais falta de mensagens, o que é impressão de uso, não comparação com o celular. O Nuno (Windows ARM) segue sem confirmação.
-- **Endereço dos relatos (31/10/2026, pedido do responsável):** novo Worker `aurora_social` (aurora_social.fabioscheffer.workers.dev), com o mesmo KV. O aviso passou do ntfy para o bot do Telegram `aurora_social_relatos_bot`: o ntfy grátis respondeu HTTP 429 de cota diária ao Worker, embora aceitasse o mesmo canal a partir do computador. **Verificado pelo responsável (31/10/2026):** o aviso de um relato de teste chegou ao bot. O link do aviso é assinado com a senha do `/admin` e abre só aquele relato e os logs dele, nunca a lista; quem tiver a mensagem do bot lê esse relato enquanto ele existir, e trocar `ADMIN_TOKEN` invalida os links. O responsável abriu o link direto da mensagem do bot e viu o relato (31/10/2026). **Janela de Feedback, verificado ao vivo (31/10/2026):** o responsável enviou pela janela real, rodando o código, um relato com log, que apareceu no `/admin`; o aviso chegou ao bot, o link abriu e os logs vieram com tamanho coerente. Não comentou como ficou com o leitor de tela nem usou "Enviar sem os logs". Foi criado em vez de renomeado porque a senha do `/admin` não estava guardada aqui e o Cloudflare não devolve segredos: `ADMIN_TOKEN` e `SAL` são novos. O `/admin` abriu com a senha e recusou sem ela. Um relato de teste com log falso, enviado por `nucleo/relatos.py`, apareceu na lista (31/10); o envio pela página e a notificação no celular não foram conferidos por mim. O `aurora_social-relatos` fica no ar até `site/relatar.html` chegar à main, e depois deve ser apagado.
+- **Endereço dos relatos (31/10/2026, pedido do responsável):** novo Worker `aurora_social` (ohackercego.github.io/aurora-social), com o mesmo KV. O aviso passou do ntfy para o bot do Telegram `aurora_social_relatos_bot`: o ntfy grátis respondeu HTTP 429 de cota diária ao Worker, embora aceitasse o mesmo canal a partir do computador. **Verificado pelo responsável (31/10/2026):** o aviso de um relato de teste chegou ao bot. O link do aviso é assinado com a senha do `/admin` e abre só aquele relato e os logs dele, nunca a lista; quem tiver a mensagem do bot lê esse relato enquanto ele existir, e trocar `ADMIN_TOKEN` invalida os links. O responsável abriu o link direto da mensagem do bot e viu o relato (31/10/2026). **Janela de Feedback, verificado ao vivo (31/10/2026):** o responsável enviou pela janela real, rodando o código, um relato com log, que apareceu no `/admin`; o aviso chegou ao bot, o link abriu e os logs vieram com tamanho coerente. Não comentou como ficou com o leitor de tela nem usou "Enviar sem os logs". Foi criado em vez de renomeado porque a senha do `/admin` não estava guardada aqui e o Cloudflare não devolve segredos: `ADMIN_TOKEN` e `SAL` são novos. O `/admin` abriu com a senha e recusou sem ela. Um relato de teste com log falso, enviado por `nucleo/relatos.py`, apareceu na lista (31/10); o envio pela página e a notificação no celular não foram conferidos por mim. O `aurora_social-relatos` fica no ar até `site/relatar.html` chegar à main, e depois deve ser apagado.
 
 ## Verificado ao vivo pelo responsável: versão 2026.10.31.1
 
@@ -1445,7 +1445,7 @@ Ele estranhou eu ter deixado itens para depois sem motivo técnico; não havia. 
   tratadas dentro da janela, sem passar por menu.
 - Vale para qualquer fala direta disparada por atalho de menu: com leitor que
   corta a fala ao mudar o foco, falar logo no tratador pode ser cortado; adiar
-  um instante resolve. Testado pelo Fábio no JAWS 2027: ficou bom.
+  um instante resolve. Testado pelo Juan no JAWS 2027: ficou bom.
 - O script do JAWS não faz parte do Aurora Social (fica em
   `%appdata%\Freedom Scientific\JAWS\2027\Settings\ptb\Default.jss`, só nesta
   máquina); aqui fica só o efeito sobre o app.
@@ -1485,7 +1485,7 @@ Ele estranhou eu ter deixado itens para depois sem motivo técnico; não havia. 
   "ouvida" só aparece na linha depois disso. Falta confirmar no JAWS.
 - Correção: os dados dos botões seguem a mensagem, mas os botões na tela e o
   Layout só mudam quando o conjunto visível muda (chave sem o id). Teste em
-  `test_janela.py`. Confirmado pelo Fábio no JAWS: resolveu.
+  `test_janela.py`. Confirmado pelo Juan no JAWS: resolveu.
 
 - Ajuste (19/11, depois de ele ver a janela): 20 s era tarde, a pessoa já
   estaria nas conversas; a pergunta vem logo ao abrir (só com contas). "Não
@@ -1644,7 +1644,7 @@ Ele estranhou eu ter deixado itens para depois sem motivo técnico; não havia. 
 - Chamada recebida que não acabava (relato com logs, 23/11): o aviso de fim não chegou e a oferta prendeu a linha por quase 2 h, com 10 chamadas recusadas como "outra aberta". Decidido tratar o sintoma em três camadas (vigia de 90 s na janela, descarte no provedor do WhatsApp e do Telegram); a causa do aviso perdido não foi provada. Sem teste ao vivo.
 - Calar avisos em chamada: só os sons do Aurora Social (os de outros mensageiros ficam fora do alcance dele). Desligada por padrão, porque quem usa leitor de tela pode querer ouvir o aviso.
 - Limite de áudio da IA por provedor: 14 MB só no Gemini; bots e Meta AI 20 MB; OpenAI, Groq e Mistral 24 MB (os valores da OpenAI e da Groq vêm do que se sabe dos provedores; não conferidos ao vivo).
-- Som de limite de lista no pacote Padrão: o arquivo estéreo da casa no lugar do bip mono (pedido dele, ao comparar com o SchefferMail).
+- Som de limite de lista no pacote Padrão: o arquivo estéreo da casa no lugar do bip mono (pedido dele, ao comparar com o Rebello SantosMail).
 - Conversa por telefone no WhatsApp: título com número de 15 dígitos (provável LID tratado como telefone) corrigido em `confirmar_telefone`; ele já tinha visto o mesmo na sexta ou no sábado (20 ou 21/11) e não enviou a mensagem. Sem reprodução.
 - Telegram por telefone: `tg://resolve?phone=` abre só quem está nos contatos; não se importa contato para achar a pessoa.
 

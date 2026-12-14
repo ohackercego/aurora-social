@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Reacao cifrada (encReactionMessage) do WhatsApp.
 
 Em comunidades (grupo de avisos) e em outros lugares, a reacao a uma mensagem

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela de Ajuda, Feedback: relatar um problema, sugerir algo ou tirar uma
 duvida sem abrir o navegador, com um botao que ja leva os logs."""
 import threading

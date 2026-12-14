@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Logica da janela de configuracoes, sem wx (assim e testavel em qualquer
 sistema): categorias, busca e valores ainda nao aplicados."""
 from dataclasses import dataclass

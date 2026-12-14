@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Pasta de dados, configuracoes e registro (log).
 
 Tudo o que da acesso as contas (sessoes) e o banco local ficam em

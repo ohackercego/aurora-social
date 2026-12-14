@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Lista de mensagens do modo visual: desenhada pelo programa, para quem le
 na tela. Cada mensagem quebra em quantas linhas precisar, as minhas ficam
 a direita com outra cor, o dia aparece quando muda e o estado (lida,

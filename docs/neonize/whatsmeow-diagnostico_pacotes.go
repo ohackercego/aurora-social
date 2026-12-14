@@ -10,7 +10,7 @@ import (
 	waBinary "go.mau.fi/whatsmeow/binary"
 )
 
-// Diagnostico do TeleZapp, so com a variavel TELEZAPP_PACOTES apontando para um
+// Diagnostico do Aurora Social, so com a variavel TELEZAPP_PACOTES apontando para um
 // arquivo: uma linha por pacote recebido, com os tipos e os enderecos mascarados.
 // Nunca o conteudo. Serve para ver o que chega durante um teste curto.
 var (
@@ -62,7 +62,7 @@ func registrarPacote(node *waBinary.Node) {
 	_, _ = pacotesSaida.WriteString(linha)
 }
 
-// registrarSaida grava uma linha do que o TeleZapp enviou (so com TELEZAPP_PACOTES).
+// registrarSaida grava uma linha do que o Aurora Social enviou (so com TELEZAPP_PACOTES).
 func registrarSaida(texto string) {
 	pacotesUmaVez.Do(func() {
 		if caminho := os.Getenv("TELEZAPP_PACOTES"); caminho != "" {

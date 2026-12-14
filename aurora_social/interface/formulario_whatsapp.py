@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela do formulario de uma empresa do WhatsApp (Flow, experimental).
 
 A pagina da Meta roda no WebView2 e fala com o Aurora Social pela ponte de

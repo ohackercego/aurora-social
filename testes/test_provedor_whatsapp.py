@@ -174,7 +174,7 @@ class ClienteFalso:
         self.parar.set()
 
     def get_me(self):
-        return N.Device(JID=jid("5551999998888"), PushName="Fábio")
+        return N.Device(JID=jid("5551999998888"), PushName="Juan")
 
     def get_pn_from_lid(self, j):
         return jid("5551977776666") if j.User == "lid1" else N.JID()
@@ -350,7 +350,7 @@ def test_qr_e_codigo_de_pareamento(amb):
 def test_conectar_receber_responder_e_ler(amb):
     amb.f["Connected"](amb.c, N.Connected())
     pronta = esperar(amb.fila, ev.ContaPronta)
-    assert (pronta.nome, pronta.telefone) == ("Fábio", "+5551999998888")
+    assert (pronta.nome, pronta.telefone) == ("Juan", "+5551999998888")
 
     amb.f["Message"](amb.c, evento("M1", E.Message(conversation="Oi")))
     nova = esperar(amb.fila, ev.MensagemNova)
@@ -3696,7 +3696,7 @@ def test_mensagem_de_grupo_que_menciona_esta_conta_fica_marcada(amb):
     # pelo LID da conta (o WhatsApp novo menciona por ele)
     amb.c.get_me = lambda: N.Device(JID=jid("5551999998888"),
                                     LID=jid("lidminha", "lid"),
-                                    PushName="Fábio")
+                                    PushName="Juan")
     amb.f["Message"](amb.c, evento("MC3", _com_mencoes(
         "oi @lidminha", "lidminha@lid"),
         grupo=True, chat="1203", remetente="5551988887777"))

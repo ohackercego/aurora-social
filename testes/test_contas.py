@@ -38,10 +38,10 @@ def test_conta_nova_gravada_so_apos_login(tmp_path, monkeypatch):
     assert contas.adicionar("telegram", "+5551999998888")
     p = criados[0]
     assert p.iniciado and cfg.contas() == []
-    b.publicar(ev.ContaPronta(p.conta.id, "Fábio", "+5551999998888"))
+    b.publicar(ev.ContaPronta(p.conta.id, "Juan", "+5551999998888"))
     salvas = cfg.contas()
-    assert salvas[0]["nome"] == "Fábio" and salvas[0]["servico"] == "telegram"
-    assert contas.nome(p.conta.id) == "Fábio"
+    assert salvas[0]["nome"] == "Juan" and salvas[0]["servico"] == "telegram"
+    assert contas.nome(p.conta.id) == "Juan"
 
 
 def test_login_cancelado_de_conta_nova(tmp_path, monkeypatch):
@@ -170,18 +170,18 @@ def test_renomear_conta_sobrevive_a_nova_conexao(tmp_path, monkeypatch):
     cfg, b, contas, criados = montar(tmp_path, monkeypatch)
     contas.adicionar("telegram", "+5551999998888")
     cid = criados[0].conta.id
-    b.publicar(ev.ContaPronta(cid, "Fábio", "+5551999998888"))
+    b.publicar(ev.ContaPronta(cid, "Juan", "+5551999998888"))
     assert contas.renomear(cid, "  Meu   trabalho ") is True
     assert contas.nome(cid) == "Meu trabalho"
     assert cfg.contas()[0]["apelido"] == "Meu trabalho"
     assert cfg.contas()[0]["nome"] == "Meu trabalho"
     # conecta de novo: o servico informa o nome dele, o apelido continua
-    b.publicar(ev.ContaPronta(cid, "Fábio Silva", "+5551999998888"))
+    b.publicar(ev.ContaPronta(cid, "Juan Silva", "+5551999998888"))
     assert contas.nome(cid) == "Meu trabalho"
-    assert cfg.contas()[0]["nome_servico"] == "Fábio Silva"
+    assert cfg.contas()[0]["nome_servico"] == "Juan Silva"
     # nome vazio volta ao nome do servico
     assert contas.renomear(cid, "") is True
-    assert contas.nome(cid) == "Fábio Silva"
+    assert contas.nome(cid) == "Juan Silva"
     assert "apelido" not in cfg.contas()[0]
     assert contas.renomear("nao-existe", "x") is False
 
@@ -190,7 +190,7 @@ def test_desativada_continua_desativada_apos_pronta(tmp_path, monkeypatch):
     cfg, b, contas, criados = montar(tmp_path, monkeypatch)
     contas.adicionar("telegram")
     cid = criados[0].conta.id
-    b.publicar(ev.ContaPronta(cid, "Fábio", ""))
+    b.publicar(ev.ContaPronta(cid, "Juan", ""))
     assert contas.desativar(cid)
-    b.publicar(ev.ContaPronta(cid, "Fábio", ""))
+    b.publicar(ev.ContaPronta(cid, "Juan", ""))
     assert cfg.contas()[0]["ativa"] is False

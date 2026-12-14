@@ -21,10 +21,10 @@ produto oficial do WhatsApp nem do Telegram, e a licença (GPL 3) não dá
 garantia.
 
 Os canais oficiais são a [página do projeto](https://ohackercego.github.io/aurora-social/) (ou o endereço
-equivalente <https://aurora_social.fabioscheffer.workers.dev>),
+equivalente <https://ohackercego.github.io/aurora-social>),
 as [Releases](https://github.com/ohackercego/aurora-social/releases) deste
 repositório e as atualizações feitas pelo próprio programa. Cópias obtidas
-fora deles não são de responsabilidade de Fábio Scheffer Moraes. A GPL permite
+fora deles não são de responsabilidade de Juan Mathews Rebello Santos. A GPL permite
 modificar e redistribuir, mas quem faz isso responde pela própria versão, que
 deve dizer que foi modificada.
 
@@ -185,4 +185,4 @@ versão 3 ou posterior** (GPL-3.0-or-later). O texto completo está em
 [`LICENSE`](LICENSE). As bibliotecas de terceiros e as licenças delas estão em
 [`docs/licencas-de-terceiros.md`](docs/licencas-de-terceiros.md).
 
-Copyright (C) 2026 Fábio Scheffer Moraes.
+Copyright (C) 2026 Juan Mathews Rebello Santos.

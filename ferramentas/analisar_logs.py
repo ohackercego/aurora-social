@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Estatísticas do comportamento do programa a partir dos logs que chegam pelo
 Feedback. Roda só neste computador, offline, e não guarda nada por relato: o
 resultado são totais (sem nomes, telefones nem ids de conversa ou de chamada).

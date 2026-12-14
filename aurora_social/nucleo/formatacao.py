@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Formatação escrita no texto das mensagens (asteriscos, sublinhados...).
 
 Sem wx. O WhatsApp marca o negrito com `*texto*`, o itálico com `_texto_`, o

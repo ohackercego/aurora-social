@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """API de arquivos do Gemini: para o que passa do limite do pedido comum
 (20 MB com tudo embutido), o arquivo sobe antes, em partes e direto do disco
 (sem ler tudo para a memoria), e o pedido so cita o endereco dele. Depois de

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Fala direta pelo NVDA ou pelo JAWS e sons curtos.
 
 NVDA: a DLL nvdaControllerClient que vem no pacote accessible-output2,

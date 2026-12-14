@@ -14,7 +14,7 @@ Control+F1 liga o treinamento do teclado: cada combinação de teclas que você 
 
 O Aurora Social é um software experimental, em desenvolvimento: pode ter erros, inclusive em mensagens e conversas. Use por sua conta e risco.
 
-Versão {{versao}}. Software livre, licença GNU GPL versão 3 ou posterior. Desenvolvido por Fábio Scheffer Moraes. Site e downloads: {{site}}
+Versão {{versao}}. Software livre, licença GNU GPL versão 3 ou posterior. Desenvolvido por Juan Mathews Rebello Santos. Site e downloads: {{site}}
 
 # Instalar, cópia portátil e atualizar
 Ao abrir o arquivo baixado, a primeira tela tem os botões Instalar, Criar cópia portátil, Guia de uso e Fechar. No programa, os mesmos comandos ficam em Menu, Ferramentas: Instalar, Criar cópia portátil e Desinstalar.
@@ -236,7 +236,7 @@ Em cada bloco há um campo de modelo: nele você escreve a frase com uma flag po
 
 Marcar ou desmarcar um item numa lista tira ou acrescenta a flag dele no modelo daquele bloco. Escrever ou apagar uma flag no modelo marca ou desmarca o item da lista. O botão "Inserir flag" abre um menu com as flags: use as setas para escolher e Enter para acrescentar a flag ao fim daquele campo, sem apagar o que você escreveu.
 
-O botão "Testar notificação" de cada bloco toca o som da notificação e fala o modelo daquele bloco com dados falsos, sem enviar mensagem nem mexer nas conversas: a conversa individual se chama "Fábio Schefer", o grupo "Aurora Social" e o canal "Canal de atualizações do Aurora Social". Nos exemplos, individuais e grupos usam WhatsApp (com Ana e Bia), e canais usam Telegram (com Aurora Social); a conta é "Minha conta", a hora é 10:00 e o conteúdo é "Mensagem de teste". Se o modelo estiver vazio, o som toca e o botão avisa que aquele bloco não fala.
+O botão "Testar notificação" de cada bloco toca o som da notificação e fala o modelo daquele bloco com dados falsos, sem enviar mensagem nem mexer nas conversas: a conversa individual se chama "Juan Rebello", o grupo "Aurora Social" e o canal "Canal de atualizações do Aurora Social". Nos exemplos, individuais e grupos usam WhatsApp (com Ana e Bia), e canais usam Telegram (com Aurora Social); a conta é "Minha conta", a hora é 10:00 e o conteúdo é "Mensagem de teste". Se o modelo estiver vazio, o som toca e o botão avisa que aquele bloco não fala.
 
 Quando uma informação não existe — uma mídia sem legenda, ou o nome da conversa na conversa aberta — essa parte simplesmente não é falada, como era antes do modelo editável. Se você apagar tudo do modelo de um bloco, as conversas daquele tipo param de falar; as notificações continuam, e os outros tipos não são afetados. Os três blocos começam com o modelo de fábrica, que fala "Nova mensagem em Ana. Ana, 10:00, oi" e, na conversa aberta, "Nova mensagem. Ana, 10:00, oi".
 
@@ -961,7 +961,7 @@ Para onde vão as suas mensagens: o Aurora Social não tem servidor próprio e n
 
 Consulta de versão nova: o Aurora Social consulta o GitHub e, uma vez por dia, baixa de lá um arquivo público. O GitHub soma os downloads de cada arquivo, e esse total dá uma ideia de quantas cópias estão em uso. Nada identifica você nem o seu computador. Quem desliga "Avisar quando houver versão nova do Aurora Social" só faz esse download ao usar Ajuda, Verificar atualizações.
 
-Cópias oficiais: os canais oficiais do Aurora Social são a página do projeto e as atualizações feitas pelo próprio programa. Cópias obtidas fora deles não são de responsabilidade de Fábio Scheffer Moraes. A cada abertura, o Aurora Social baixa do GitHub a lista dos arquivos publicados com esta versão e compara com os que estão no computador; o instalador faz o mesmo consigo. O resultado aparece em Ajuda, Sobre. Se a cópia for diferente, ou se a versão não tiver sido publicada, o programa avisa e não busca atualizações: baixe a versão oficial pela página do projeto. Essa conferência ajuda, mas não é uma garantia, porque quem altera o programa também pode alterar o aviso, e ela olha só os arquivos do programa, não o que vier em volta deles.
+Cópias oficiais: os canais oficiais do Aurora Social são a página do projeto e as atualizações feitas pelo próprio programa. Cópias obtidas fora deles não são de responsabilidade de Juan Mathews Rebello Santos. A cada abertura, o Aurora Social baixa do GitHub a lista dos arquivos publicados com esta versão e compara com os que estão no computador; o instalador faz o mesmo consigo. O resultado aparece em Ajuda, Sobre. Se a cópia for diferente, ou se a versão não tiver sido publicada, o programa avisa e não busca atualizações: baixe a versão oficial pela página do projeto. Essa conferência ajuda, mas não é uma garantia, porque quem altera o programa também pode alterar o aviso, e ela olha só os arquivos do programa, não o que vier em volta deles.
 
 O Aurora Social oficial funciona no Windows 10 ou 11 e não é distribuído em contêiner. Uma cópia que rode em Windows mais antigo ou que venha nesse formato não foi feita nem verificada pelo autor.
 

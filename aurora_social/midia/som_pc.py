@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """O som do computador numa chamada: captura do que toca numa saída de som
 (loopback do WASAPI) em quadros de 60 ms, PCM de 16 bits, 16 kHz, mono (o
 mesmo formato do microfone da chamada), e a mistura desse som com o do

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Escolher quem convidar para a chamada em andamento (recurso experimental).
 
 Uma lista de caixas de marcar, com o rotulo antes dela (a ordem real das

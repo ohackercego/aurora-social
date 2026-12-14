@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 from aurora_social.nucleo import mencoes as mc
 
 ANA = {"id": "5551@s.whatsapp.net", "nome": "Ana"}

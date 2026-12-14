@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Os navegadores instalados no Windows, para escolher por onde abrir um link.
 
 A lista vem do registro (a mesma de Aplicativos padrao do Windows):

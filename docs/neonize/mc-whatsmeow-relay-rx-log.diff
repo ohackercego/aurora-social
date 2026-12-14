@@ -1,7 +1,7 @@
 --- engine_media.go (antes)
 +++ engine_media.go (depois)
 @@ antes do "Keepalive: re-send the Allocate AND a WhatsApp ping" @@
-+	// TeleZapp: a cada 5 s nos primeiros 40 s, quantos pacotes o relay mandou (qualquer
++	// Aurora Social: a cada 5 s nos primeiros 40 s, quantos pacotes o relay mandou (qualquer
 +	// tipo), para separar "relay mudo" de "relay vivo mas sem a midia do outro lado".
 +	go func() {
 +		t := time.NewTicker(5 * time.Second)

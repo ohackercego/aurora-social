@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Mencoes (@) ao escrever numa mensagem de grupo.
 
 Na caixa de digitar a mencao fica como "@Nome", legivel para quem escreve.

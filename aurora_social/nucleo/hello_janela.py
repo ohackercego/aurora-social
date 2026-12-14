@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Windows Hello pedido com uma janela dona (IUserConsentVerifierInterop).
 
 Um programa de area de trabalho que pede o Hello pela API comum

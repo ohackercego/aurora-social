@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Encaminhar mensagens: o que enviar de cada uma e para onde. Sem wx.
 
 O Aurora Social reenvia o conteudo (texto, ou o arquivo ja baixado com a legenda)

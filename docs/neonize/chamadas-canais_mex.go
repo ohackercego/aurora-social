@@ -11,10 +11,10 @@ import (
 	"time"
 )
 
-// Consulta MEX (GraphQL do WhatsApp) generica, para o TeleZapp buscar canais no
+// Consulta MEX (GraphQL do WhatsApp) generica, para o Aurora Social buscar canais no
 // diretorio do WhatsApp: o whatsmeow so tem seguir, ler por convite e listar os
 // seguidos. As consultas e os ids vem do WhatsApp Web (lidos por CDP), como na
-// ponte neonize do WinZapp (patch 0005, SendMexIQ). O TeleZapp chama pelo ctypes.
+// ponte neonize do WinZapp (patch 0005, SendMexIQ). O Aurora Social chama pelo ctypes.
 //
 // Resposta (JSON, texto C a liberar com FreeString):
 //   {"ok": true, "dados": <data do GraphQL>}  ou  {"ok": false, "erro": "..."}.

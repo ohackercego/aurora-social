@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Separa os arquivos da pasta do programa (saida do PyInstaller) por modulo.
 
 `classificar(pasta)` diz, para cada modulo de `aurora_social.nucleo.modulos`,

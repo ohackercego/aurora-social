@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """O que um link do Telegram ou do WhatsApp pede para o Aurora Social fazer.
 
 Sem wx nem rede. `interpretar` devolve um dicionario, ou None para o que nao

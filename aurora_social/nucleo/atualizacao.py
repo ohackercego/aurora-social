@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Consulta as Releases do GitHub para saber se ha versao nova. Nao baixa nem
 instala o programa. Sem dependencia de wxPython."""
 import html

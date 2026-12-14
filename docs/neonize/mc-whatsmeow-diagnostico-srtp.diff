@@ -23,7 +23,7 @@
  					Bool("iniciado", ini).Int64("falhas", n).Msg("unprotect: authentication failed")
  			}
 +			if n == 1 || n == 2 {
-+				// TeleZapp (diagnostico): o que ha de diferente no pacote que falhou? Campos do
++				// Aurora Social (diagnostico): o que ha de diferente no pacote que falhou? Campos do
 +				// cabecalho, e se ele autenticaria com outro tamanho de etiqueta ou outro ROC.
 +				// Nada aqui muda o resultado: o pacote continua rejeitado.
 +				p.logUnprotectDiag(packet, header, estimado, n)
@@ -53,7 +53,7 @@
 +// logUnprotectDiag registra, so para os dois primeiros pacotes de audio que nao autenticaram, o
 +// que o diferencia de um pacote normal: tamanho, tipo, marcador, palavra de extensao, e se ele
 +// autenticaria com outro tamanho de etiqueta ou outro ROC (o que apontaria para o formato do
-+// pacote, e nao para uma troca de chave). Chamado com recvMu travado. TeleZapp.
++// pacote, e nao para uma troca de chave). Chamado com recvMu travado. Aurora Social.
 +func (p *MediaPipeline) logUnprotectDiag(packet []byte, header rtp.RtpHeader, roc uint32, n int64) {
 +	ext := byte(0)
 +	cc := byte(0)
@@ -99,7 +99,7 @@
  	if len(kids) == 0 {
  		return false
  	}
-+	// TeleZapp (diagnostico): toda mensagem de controle de uma chamada, com a hora do log, o nome e
++	// Aurora Social (diagnostico): toda mensagem de controle de uma chamada, com a hora do log, o nome e
 +	// os atributos do primeiro filho (sem o conteudo cifrado), para ver se uma troca de chave, de
 +	// aparelho ou de modo (video) chega perto de uma falha de autenticacao do audio.
 +	e.logControleDaChamada(callNode, kids[0])
@@ -113,7 +113,7 @@
 +
 +// logControleDaChamada registra o nome e os atributos (nunca o conteudo) de uma mensagem de
 +// controle da chamada. Os atributos de chave de criptografia nao existem aqui: a chave viaja
-+// cifrada nos filhos, que nao sao lidos. TeleZapp.
++// cifrada nos filhos, que nao sao lidos. Aurora Social.
 +func (e *engine) logControleDaChamada(callNode *waBinary.Node, filho waBinary.Node) {
 +	attrs := make([]string, 0, len(filho.Attrs))
 +	for k, v := range filho.Attrs {
@@ -132,7 +132,7 @@
  			if unprotectFail++; unprotectFail == 1 {
  				log.Warn().Uint32("ssrc", vh.Ssrc).Int("bytes", n).Msg("audio RTP did not match an authenticated active participant")
 +			} else if unprotectFail%100 == 0 {
-+				// TeleZapp (diagnostico): se continua falhando, a chave mudou; se parou, foi so um pacote.
++				// Aurora Social (diagnostico): se continua falhando, a chave mudou; se parou, foi so um pacote.
 +				log.Warn().Uint32("ssrc", vh.Ssrc).Uint16("seq", vh.SequenceNumber).Uint64("falhas", unprotectFail).
 +					Msg("audio RTP still not authenticating")
  			}

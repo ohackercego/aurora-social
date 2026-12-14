@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela "Colaborar financeiramente": mostra a chave Pix do projeto, com um
 botao para copiar. So texto e botoes nativos, sem link externo, para o leitor
 de tela ler tudo em ordem."""

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Janela do chat de voz de grupo e da live de canal (EXPERIMENTAL).
 
 Uma janela so, que muda de estado: entrando (Sair), dentro (Abrir o

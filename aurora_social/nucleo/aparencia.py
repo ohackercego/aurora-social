@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Aparencia da janela: o modo de exibicao e o tamanho da letra.
 
 O modo "para leitor de tela" e a janela de sempre, feita para ser ouvida. O

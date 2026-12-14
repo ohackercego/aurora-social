@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Pacotes de sons: o Padrao (o Diversos, de fabrica), os Bips do sistema, o Aurora Social (os arquivos que
 vem com o programa) e os pacotes personalizados da pessoa, cada um numa pasta
 com um arquivo por evento (`nova.ogg`, `erro.mp3`...). Sem wx, para testar.

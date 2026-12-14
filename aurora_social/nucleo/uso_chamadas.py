@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Fábio Scheffer Moraes
+# Copyright (C) 2026 Juan Mathews Rebello Santos
 """Registro de cada chamada para as informações de uso (opcionais). Sem wx.
 
 Monta, por chamada, um registro só de categorias e números, para achar padrões
