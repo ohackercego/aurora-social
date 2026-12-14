@@ -46,4 +46,4 @@ jobs:
         shell: pwsh
         run: |
           $ver = (python -c "from aurora_social import VERSAO; print(VERSAO)").Trim()
-          gh release create $ver "lancamento/Aurora Social.exe" "lancamento/Aurora Social.zip" "lancamento/Aurora Social.zip.sha256" "lancamento/consulta.txt" "lancamento/arquivos.json" --title "Aurora Social $ver" --notes-file "lancamento/notas.md"
+          gh release create $ver "lancamento/Aurora Social.exe" "lancamento/Aurora Social.zip" "lancamento/Aurora Social.zip.sha256" "lancamento/consulta.txt" "lancamento/arquivos.json" "lancamento/Aurora.Social.conferencia.txt" --title "Aurora Social $ver" --notes-file "lancamento/notas.md"
