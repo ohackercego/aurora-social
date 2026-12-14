@@ -7,6 +7,11 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.14.4
+
+- **Módulo Discord (experimental)**: provedor pela conta do usuário (`discord.py-self[voice]`), servidores/canais/DMs/voz, árvore de servidores na interface, assistente de login (captura o token da sessão pelo site), aviso de TOS na ativação. Registro em `nucleo/modulos.py`.
+- **Auditoria de dependências**: `pycryptodomex`, `pillow`, `cryptography`, `python-magic-bin` e `accessible-output2` adicionados ao `requirements.txt` (a build do GitHub Actions ficava sem eles e o app nascia mudo).
+
 ## 2026.12.14.3
 
 - **Grupo de suporte removido**: o item "Entrar no grupo de suporte no WhatsApp" saiu do menu Ajuda (o grupo não é do projeto).
