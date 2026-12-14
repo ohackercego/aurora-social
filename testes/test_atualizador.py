@@ -38,7 +38,7 @@ class Resp(io.BytesIO):
 
 
 def _lanc(versao="2026.11.1.0"):
-    nome = "Aurora Social-%s.zip" % versao
+    nome = "Aurora.Social-%s.zip" % versao
     return at.Lancamento(
         versao, "", "p", False, nome,
         "https://github.com/ohackercego/aurora-social/releases/download/x/" + nome,
@@ -56,7 +56,7 @@ def _abrir_de(zip_bytes, hash_texto=None):
 
 def test_release_com_zip_e_hash_vira_lancamento_atualizavel():
     versao = "2026.11.1.0"
-    nome = "Aurora Social-%s.zip" % versao
+    nome = "Aurora.Social-%s.zip" % versao
     dados = [{"tag_name": versao, "assets": [
         {"name": nome, "browser_download_url": "https://github.com/z",
          "size": 7},
@@ -66,9 +66,9 @@ def test_release_com_zip_e_hash_vira_lancamento_atualizavel():
         nome, "https://github.com/z", "https://github.com/h", 7)
     # nome fixo, o que o publicar.py passou a usar
     dados[0]["assets"] = [
-        {"name": "Aurora Social.zip", "browser_download_url": "https://github.com/z2"},
-        {"name": "Aurora Social.zip.sha256", "browser_download_url": "https://github.com/h2"}]
-    assert at.mais_nova(dados).nome_zip == "Aurora Social.zip"
+        {"name": "Aurora.Social.zip", "browser_download_url": "https://github.com/z2"},
+        {"name": "Aurora.Social.zip.sha256", "browser_download_url": "https://github.com/h2"}]
+    assert at.mais_nova(dados).nome_zip == "Aurora.Social.zip"
     dados[0]["assets"] = [
         {"name": nome, "browser_download_url": "https://github.com/z",
          "size": 7},
@@ -157,7 +157,7 @@ def test_baixar_pode_ser_cancelado_e_apaga_o_parcial(tmp_path):
         au.baixar(_lanc(), str(tmp_path), abrir=_abrir_de(dados),
                   cancelado=cancelado)
     assert "cancelada" in str(e.value)
-    assert not os.path.exists(tmp_path / "Aurora Social.zip")
+    assert not os.path.exists(tmp_path / "Aurora.Social.zip")
 
 
 def test_extrair_informa_o_avanco(tmp_path):
@@ -303,7 +303,7 @@ def test_publicar_monta_arquivos_json_so_com_o_que_mudou(tmp_path):
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..",
                                     "ferramentas"))
     import publicar
-    zip_ = tmp_path / "Aurora Social.zip"
+    zip_ = tmp_path / "Aurora.Social.zip"
     with zipfile.ZipFile(zip_, "w") as z:
         z.writestr("Aurora Social/Aurora Social.exe", b"novo")
         z.writestr("Aurora Social/_internal/a.dll", b"igual")

@@ -7,6 +7,14 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.14.0
+
+- **Aurora Social**: rebrand completo (interface, instalador, site, pacote `aurora_social/`), com migrador de dados `%APPDATA%\TeleZapp` → `%APPDATA%\Aurora Social` na abertura (pasta, `telezapp.db` → `aurora_social.db` e ids internos; avisa se a pasta antiga estiver em uso). Testes: `test_migracao_legado.py`.
+- **Módulo Signal**: provedor opcional (`provedores/signal.py`) com binários próprios (`provedores/bin/presage-bridge.exe`, `libcrypto-4-x64.dll`, `VCRUNTIME140.dll`), incluídos no instalador via spec. Testes: `test_provedor_signal.py` e o ciclo `presage-bridge`.
+- **Atualização própria**: `REPO = ohackercego/aurora-social` (API de releases), assets com nome pontuado (`Aurora.Social.zip`, exigência do GitHub), cópia oficial com hash contra a Release, `ENDERECO_OFICIAL` apontando para o repositório. Testes: `test_atualizacao.py`, `test_atualizador.py`, `test_copia_oficial.py`.
+- **Privacidade**: relatos e medições de uso apontam para o repositório do projeto (saíram do worker do autor original). Pix da janela "Colaborar financeiramente" trocado.
+- **Ferramentas**: `ferramentas/sync_aurora.py` + workflow de sync por release do upstream (realinha nomes `telezapp/` → `aurora_social/` no merge); `ed45.py` removido; testes do empacotamento ajustados aos novos nomes.
+
 ## 2026.12.12.0
 
 - **Be My Eyes**: item "Descrever com o Be My Eyes" no menu de contexto de foto e figurinha, só quando o app da Microsoft Store está instalado (`nucleo/be_my_eyes.py`: acha a classe `AppX*` no registro e abre uma cópia temporária da imagem com ShellExecuteEx, caminho absoluto). A resposta é lida por UI Automation (script PowerShell, saída JSON só ASCII, aceita só resposta nova e espera 3 s sem mudança) e gravada em `_ia_resultado` com provedor "Be My Eyes". Opções `be_my_eyes_capturar` (ligada) e `be_my_eyes_fechar` (desligada), em Configurações. Como o Be My Eyes já fala o texto pelo leitor de tela, o Aurora Social só diz "Descrição na mensagem." (`_ia_resultado`). Testes: `test_be_my_eyes.py` e `test_janela.py`.

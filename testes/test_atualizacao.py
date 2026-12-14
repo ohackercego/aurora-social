@@ -160,7 +160,7 @@ def test_notas_trazem_os_hashes_que_a_pagina_confere(tmp_path):
                      "%s *instalador/Aurora Social.exe\n" % ("a" * 64, "b" * 64,
                                                         "c" * 64))
     assert pub.hashes_da_conferencia(str(lista)) == ("c" * 64, "a" * 64)
-    notas = pub.montar_notas("2026.1.1.0", "d" * 64, "Aurora Social.zip",
+    notas = pub.montar_notas("2026.1.1.0", "d" * 64, "Aurora.Social.zip",
                              *pub.hashes_da_conferencia(str(lista)))
     assert "SHA-256 do zip: `%s`" % ("d" * 64) in notas
     assert "SHA-256 do instalador: `%s`" % ("c" * 64) in notas
@@ -171,7 +171,7 @@ def test_notas_trazem_os_hashes_que_a_pagina_confere(tmp_path):
 def test_notas_do_publicar_voltam_inteiras_pelo_novidades_do_corpo():
     pub = _publicar()
     versao = pub.versao_atual()
-    notas = pub.montar_notas(versao, "abc123", "Aurora Social.zip")
+    notas = pub.montar_notas(versao, "abc123", "Aurora.Social.zip")
     texto = at.novidades_do_corpo(notas, versao)
     assert "Software experimental" not in texto and "abc123" not in texto
     assert "Como usar" not in texto and texto.startswith("- ")
@@ -282,7 +282,7 @@ def test_consultar_diz_o_motivo_quando_tudo_falha():
 def test_consultar_usa_o_site_quando_a_api_recusa():
     def limite(url):
         raise urllib.error.HTTPError(url, 403, "rate limit", {}, None)
-    achado = at.Lancamento("2026.10.24.0", "", "pag", False, "Aurora Social.zip",
+    achado = at.Lancamento("2026.10.24.0", "", "pag", False, "Aurora.Social.zip",
                            "https://github.com/x/Aurora Social.zip",
                            "https://github.com/x/Aurora Social.zip.sha256")
     assert at.consultar(limite, lambda: achado) is achado

@@ -86,7 +86,7 @@ def _arquivos(r, versao):
         if isinstance(a, dict):
             achados[str(a.get("name"))] = a
     # nome fixo; as primeiras Releases traziam a versao no nome
-    for nome in ("Aurora Social.zip", "Aurora Social-%s.zip" % versao):
+    for nome in ("Aurora.Social.zip", "Aurora.Social-%s.zip" % versao):
         zip_, hash_ = achados.get(nome), achados.get(nome + ".sha256")
         if zip_ and hash_:
             break
