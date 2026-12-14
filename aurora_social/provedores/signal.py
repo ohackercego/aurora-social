@@ -460,10 +460,12 @@ class ProvedorSignal(Provedor):
                             nome=self._nome_da_conversa(cid), servico="signal",
                             tipo="grupo" if len(cid) == 64 else "privada",
                             data=float(ts))
+            if not msg.minha:
+                conv.nao_lidas += 1
             self.banco.salvar_conversas([conv])
             self.banco.salvar_mensagens([msg])
             self.barramento.publicar(ev.MensagemNova(
-                msg, conversa=conv, silenciosa=not confirmacao_local,
+                msg, conversa=conv, silenciosa=confirmacao_local,
                 enviada_daqui=confirmacao_local))
         elif tipo == "sent":
             # confirmacao do bridge: a mensagem enviada pelo Aurora Social saiu.
@@ -894,6 +896,12 @@ class ProvedorSignal(Provedor):
             self.barramento.publicar(ev.EnvioFalhou(self.conta.id, conversa_id, texto, "bridge offline"))
 
     def marcar_como_lida(self, conversa_id, timestamps=None):
+        try:
+            self.banco.atualizar_conversa(self.conta.id, conversa_id,
+                                          nao_lidas=0)
+            self._publicar_conversas()
+        except Exception:
+            log.exception("erro ao zerar nao lidas do Signal local")
         if timestamps:
             self._enviar_cmd({
                 "cmd": "send_receipt",
