@@ -775,10 +775,35 @@ def _texto_interativo(x):
         "\n".join(detalhes))
 
 
+def _botoes_da_meta_ai(x):
+    """[(rotulo, endereco)] dos cartoes de conectar um servico (GitHub etc.)
+    de uma resposta da Meta AI: o link de autorizacao vira botao."""
+    botoes = []
+    if not x.unifiedResponse.data:
+        return botoes
+    resposta = json.loads(bytes(x.unifiedResponse.data).decode("utf-8"))
+    for secao in resposta.get("sections") or []:
+        modelo = secao.get("view_model") or {}
+        primitivos = modelo.get("primitives") or []
+        if modelo.get("primitive"):
+            primitivos = [modelo["primitive"]]
+        for p in primitivos:
+            if p.get("__typename") != "GenAIMuseConnectorActionCardPrimitive":
+                continue
+            url = (p.get("action_url") or "").strip()
+            if url.lower().startswith(("http://", "https://")):
+                nome = (p.get("title") or "").strip()
+                botoes.append(("Conectar " + nome if nome else "Conectar",
+                               url))
+    return botoes
+
+
 def botoes_do_whatsapp(interna):
     """[(rotulo, endereco)] dos botoes de link de mensagens de empresa."""
     botoes = []
     try:
+        if interna.HasField("richResponseMessage"):
+            botoes += _botoes_da_meta_ai(interna.richResponseMessage)
         if interna.HasField("templateMessage"):
             t = interna.templateMessage
             h = t.hydratedTemplate if t.HasField("hydratedTemplate") else \
@@ -1061,6 +1086,31 @@ def _sem_marcadores(texto):
     return re.sub(r"\{\{([^\s}]+)}}([\s\S]*?)\{\{/[^\s}]+}}", r"\2", texto or "")
 
 
+_CHAVES_DE_TEXTO = ("title", "subtitle", "text", "body", "description",
+                    "label", "name", "message", "header", "cta_text")
+
+
+def _textos_soltos(x, fundo=0):
+    """Textos legiveis de uma parte desconhecida da resposta da Meta AI: os
+    valores em texto de chaves como title, body e label, em qualquer nivel."""
+    if fundo > 5:
+        return ""
+    achados = []
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if isinstance(v, str) and k in _CHAVES_DE_TEXTO and v.strip():
+                achados.append(_sem_marcadores(v).strip())
+            elif isinstance(v, (dict, list)):
+                achados.append(_textos_soltos(v, fundo + 1))
+    elif isinstance(x, list):
+        achados = [_textos_soltos(v, fundo + 1) for v in x]
+    unicos = []
+    for a in achados:
+        if a and a not in unicos:
+            unicos.append(a)
+    return chr(10).join(unicos)
+
+
 def _texto_de_primitivo(p):
     """O que uma parte da resposta da Meta AI tem para ler. Partes sem texto
     (ainda pensando, separador, publicacoes) ficam de fora."""
@@ -1081,6 +1131,25 @@ def _texto_de_primitivo(p):
         return p.get("title") or ""
     if tipo in ("GenAIImagePrimitive", "GenAIImaginePrimitive"):
         return "imagem gerada pela Meta AI"
+    if tipo == "GenAIMuseConnectorActionCardPrimitive" and \
+            str(p.get("action") or "").upper() == "CONNECT":
+        # oferta de conectar um servico (GitHub etc.): nome e descricao; o link
+        # que autoriza a conexao vira botao (botoes_do_whatsapp)
+        nome = (p.get("title") or "").strip()
+        linhas = ["A Meta AI oferece conectar " + (nome or "um serviço") + "."]
+        sub = _sem_marcadores(p.get("subtitle")).strip()
+        if sub and sub != nome:
+            linhas.append(sub)
+        return chr(10).join(linhas)
+    # cartoes e conectores (ainda nao conhecidos): le os textos que trazem
+    # e registra so a forma, para ajustarmos depois
+    if any(k in tipo for k in ("Connector", "ActionCard", "Card")):
+        try:
+            log.info("parte da Meta AI desconhecida %s: %s", tipo,
+                     json.dumps(forma_sem_textos(p), ensure_ascii=False)[:1500])
+        except Exception:
+            pass
+        return _textos_soltos(p)
     return ""
 
 
@@ -6024,6 +6093,17 @@ class ProvedorWhatsApp(Provedor):
                 log.info("evento sem conteúdo para mostrar: id=%s conversa=%s "
                          "grupo=%s campos=%s", info.ID, cid, grupo,
                          ", ".join(ignorados) or "(nenhum)")
+                if e_conversa_de_robo_meta(cid):
+                    # a Meta AI/Muse: so o formato (sem textos), para saber
+                    # como a resposta chega quando nao vira mensagem
+                    try:
+                        from google.protobuf.json_format import MessageToDict
+                        log.info("forma do evento da Meta AI: %s",
+                                 json.dumps(forma_sem_textos(
+                                     MessageToDict(evento.Message)),
+                                     ensure_ascii=False)[:1500])
+                    except Exception:
+                        log.exception("forma do evento da Meta AI")
                 return
             with self._trava:
                 if info.ID in self._vistas:      # outro evento ja tratou
@@ -7538,6 +7618,48 @@ class ProvedorWhatsApp(Provedor):
             ctx.forwardingScore = max(1, ctx.forwardingScore)
         return mensagem
 
+    @staticmethod
+    def _marcar_para_robo(mensagem):
+        """O app oficial anexa, em toda mensagem para a Meta AI/Muse
+        (conversa @bot), o fuso e as respostas ricas que ele entende
+        (messageContextInfo.botMetadata); o Muse nao respondia ao texto sem
+        isso (relato da Tamara, visto ao vivo em 14/12/2026)."""
+        try:
+            from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import (
+                MessageContextInfo)
+            try:
+                from tzlocal import get_localzone_name
+                fuso = get_localzone_name() or "America/Sao_Paulo"
+            except Exception:
+                fuso = "America/Sao_Paulo"
+            if not mensagem.HasField("messageContextInfo"):
+                mensagem.messageContextInfo.CopyFrom(MessageContextInfo())
+            # o WhatsApp Web manda o segredo da mensagem (dele sai o
+            # reporting_token do stanza); o Muse ignorava o texto sem ele
+            import os
+            mensagem.messageContextInfo.messageSecret = os.urandom(32)
+            bot = mensagem.messageContextInfo.botMetadata
+            bot.timezone = fuso
+            # igual ao WhatsApp Web: so fuso e capacidades (sem metricas nem
+            # thread, que so o celular manda)
+            # lista exata (26 capacidades, na ordem) capturada do WhatsApp Web
+            # (valores novos nao existem no enum da biblioteca: entram pelos bytes)
+            _caps = bytes([8, 2, 21, 6, 26, 34, 24, 31, 7, 3, 37, 41, 39, 42,
+                           43, 49, 48, 65, 61, 72, 76, 78, 81, 77, 79, 83])
+            bot.capabilityMetadata.ParseFromString(
+                bytes([0x0a, len(_caps)]) + _caps)
+            # o Web tambem manda limitSharingV2 (todos os campos no padrao)
+            ls = mensagem.messageContextInfo.limitSharingV2
+            ls.sharingLimited = False
+            ls.trigger = 0
+            ls.initiatedByMe = False
+            ls.limitSharingSettingTimestamp = 0
+            log.info("texto para a Meta AI/Muse no formato do Web "
+                     "(fuso %s)", fuso)
+        except Exception:
+            log.exception("marcar a mensagem para a Meta AI/Muse")
+        return mensagem
+
     def _jid(self, conversa_id):
         from neonize.utils.jid import build_jid
         usuario, servidor = conversa_id.split("@", 1)
@@ -7841,6 +7963,8 @@ class ProvedorWhatsApp(Provedor):
                     conversa_id, texto, resposta_a, previa, mencoes)
                 if encaminhada:
                     mensagem = self._como_encaminhada(mensagem)
+                if conversa_id.endswith("@bot"):
+                    mensagem = self._marcar_para_robo(mensagem)
                 resp = self.cliente.send_message(
                     self._jid(conversa_id),
                     com_expiracao(mensagem,
@@ -8892,6 +9016,7 @@ class ProvedorWhatsApp(Provedor):
         if dados is not None:
             dados["atendida"] = float(e.basicCallMeta.timestamp or
                                       time.time())
+            self._linha_em_andamento(e.basicCallMeta.callID, dados, True)
 
     def _chamada_atendida_aqui(self, chamada):
         """Atendi a chamada pelo TeleZapp: o servidor nao manda o aviso de
@@ -8900,6 +9025,21 @@ class ProvedorWhatsApp(Provedor):
         if dados is not None and not dados["atendida"]:
             dados["atendida"] = time.time()
             dados["aqui"] = True
+            self._linha_em_andamento(chamada, dados)
+
+    def _linha_em_andamento(self, chamada, dados, fora=False):
+        """Tira o "tocando" da linha da conversa assim que a chamada e
+        atendida (ate o fim ela ficava "recebida, tocando")."""
+        try:
+            texto = ch.texto_na_conversa(
+                dados["video"], "em_andamento_fora" if fora else "em_andamento")
+
+            def aplicar(x):
+                x.texto = texto
+            self._alterar(dados["cid"], "chamada-" + chamada, aplicar,
+                          "chamada")
+        except Exception:
+            log.exception("erro ao atualizar a linha da chamada atendida")
 
     def _ao_chamada_encerrada(self, cliente, e):
         try:
