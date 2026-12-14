@@ -78,12 +78,15 @@ def main():
     print("push remote:", push_remote)
 
     upref = None
-    if sh(["git", "fetch", "upstream", "main", "--tags"]).returncode == 0:
+    if sh(["git", "fetch", "upstream", "main"]).returncode == 0:
         upref = "upstream/main"
-    elif sh(["git", "fetch", "origin", "main", "--tags"]).returncode == 0:
+    elif sh(["git", "fetch", "origin", "main"]).returncode == 0:
         upref = "origin/main"
     else:
         raise SystemExit("falha no fetch do upstream")
+    # as tags do upstream entram com o prefixo telezapp/ (o autor lancou
+    # versoes com os mesmos numeros das do fork - colisao de tags)
+    sh(["git", "fetch", "upstream", "+refs/tags/20*:refs/tags/telezapp/20*"])
 
     # gatilho por RELEASE/TAG: sincroniza quando o upstream publica versao nova.
     # (autor sempre publica tag + CHANGELOG juntos; tags sao datas "2026.12.12.0")
@@ -93,7 +96,8 @@ def main():
         except ValueError:
             return [0]
 
-    tags = [t for t in sh(["git", "tag", "-l"]).stdout.split() if t[:2] == "20"]
+    tags = [t.split("/", 1)[1] for t in sh(["git", "tag", "-l"]).stdout.split()
+            if t.startswith("telezapp/")]
     if not tags:
         raise SystemExit("nenhuma tag de versao encontrada")
     ultima = max(tags, key=chave)
