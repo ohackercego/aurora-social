@@ -7,6 +7,11 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.14.3
+
+- **Grupo de suporte removido**: o item "Entrar no grupo de suporte no WhatsApp" saiu do menu Ajuda (o grupo não é do projeto).
+- **Feedback por e-mail**: relatos e sugestões preenchem o programa de e-mail do usuário direto para contato@juanmathewsrebellosantos.com (o envio nao depende mais do servidor do autor original).
+
 ## 2026.12.14.2
 
 - **Verificar atualizações consertado**: `ARQUIVO_DA_LISTA` e a URL da conferência usavam "Aurora Social.conferencia.txt" com espaco; o http.client recusa URL com espaco (InvalidURL) e as threads verificar-atualizacoes/conferir-copia morriam sem mostrar nada. Fix: nome pontuado ("Aurora.Social.conferencia.txt"), igual aos assets no GitHub. **Quem esta na 14.0/14.1 instala esta versao manualmente uma ultima vez.**

@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import urllib.error
+import webbrowser
 import urllib.request
 import uuid
 
@@ -136,9 +137,12 @@ def corpo_do_envio(campos, logs, fronteira):
     return b"".join(partes)
 
 
-def enviar(tipo, nome, contato, descricao, quando, com_logs, abrir=abrir_url,
+def enviar(tipo, nome, contato, descricao, quando, com_logs, abrir=webbrowser.open,
            pasta_logs=None):
-    """Manda o relato. ErroRelato com o motivo, se nao der."""
+    """Abre o programa de e-mail do usuario com o relato pronto para enviar
+    para contato@juanmathewsrebellosantos.com. ErroRelato com o motivo, se
+    faltar informacao. Os logs (quando obrigatorios) ficam no Exportar logs:
+    o usuario os anexa na resposta."""
     if logs_obrigatorios(tipo) and not com_logs:
         raise ErroRelato("Para relatar um problema os logs são obrigatórios. "
                          "Use Enviar com os logs.")
@@ -149,27 +153,16 @@ def enviar(tipo, nome, contato, descricao, quando, com_logs, abrir=abrir_url,
                          "aconteceu e envie de novo.")
     if not descricao.strip() and not logs:
         raise ErroRelato("Não achei logs para enviar. Escreva a descrição.")
-    campos = {"tipo": tipo, "nome": nome, "contato": contato,
-              "descricao": descricao.strip() or SEM_DESCRICAO,
-              "quando": quando, "versao": VERSAO}
+    assunto = ("Aurora Social - " + tipo + " - " + (nome.strip() or "relato"))
+    corpo = (descricao.strip() or SEM_DESCRICAO)
+    corpo += ("\n\nVersão: " + VERSAO + "\nNome: " + (nome.strip() or "-") +
+              "\nContato: " + (contato.strip() or "-") + "\nQuando: " + quando)
     if logs:
-        campos["consentimento"] = "sim"
-    fronteira = "aurora_social" + uuid.uuid4().hex
-    pedido = urllib.request.Request(
-        ENDERECO, data=corpo_do_envio(campos, logs, fronteira), headers={
-            "Content-Type": "multipart/form-data; boundary=" + fronteira,
-            "User-Agent": "Aurora Social/" + VERSAO})
-    try:
-        with abrir(pedido, 60) as r:
-            r.read()
-    except urllib.error.HTTPError as e:
-        log.warning("relato recusado: HTTP %d", e.code)
-        try:
-            motivo = json.loads(e.read().decode("utf-8")).get("erro")
-        except (OSError, ValueError, AttributeError):
-            motivo = ""
-        raise ErroRelato(motivo or "O envio foi recusado (erro %d)." % e.code)
-    except OSError as e:
-        log.warning("relato não enviado: %s", type(e).__name__)
-        raise ErroRelato("Não consegui enviar agora. Confira a internet e "
-                         "tente de novo.")
+        corpo += "\n\n(Consentimento para os logs: sim. Os logs foram copiados " \
+                 "para a pasta de exportação em Ajuda, Exportar logs - anexe " \
+                 "os arquivos mais recentes nesta mensagem.)"
+    pedido = ("mailto:contato@juanmathewsrebellosantos.com"
+              "?subject=" + urllib.parse.quote(assunto)
+              + "&body=" + urllib.parse.quote(corpo))
+    abrir(pedido)
+    log.info("relato pronto no programa de e-mail do usuario")

@@ -63,46 +63,36 @@ def test_sem_arquivos_de_log_nada_e_anexado(tmp_path):
                   pasta_logs=str(tmp_path))
 
 
-def test_envio_com_logs_autoriza_e_preenche_a_descricao(tmp_path):
+def test_envio_com_logs_autoriza_e_prepara_o_mailto(tmp_path):
     (tmp_path / "aurora_social.log").write_bytes("registro é\n".encode("utf-8"))
     pedidos = []
     rl.enviar("sugestao", "Ana é", "a@b", "", "hoje", True,
-              abrir=lambda p, tempo: pedidos.append(p) or Resposta(),
+              abrir=lambda p: pedidos.append(p),
               pasta_logs=str(tmp_path))
     pedido = pedidos[0]
-    corpo = pedido.data.decode("utf-8")
-    assert pedido.full_url == rl.ENDERECO
-    assert pedido.get_header("User-agent") == "Aurora Social/" + VERSAO
-    assert pedido.get_header("Origin") is None
-    assert 'name="consentimento"\r\n\r\nsim' in corpo
-    assert 'name="log"; filename="aurora_social.log"' in corpo
-    assert "registro é" in corpo and "Ana é" in corpo
+    assert pedido.startswith("mailto:contato@juanmathewsrebellosantos.com")
+    corpo = urllib.parse.unquote(pedido.split("&body=", 1)[1])
+    assert "Consentimento para os logs: sim" in corpo
     assert rl.SEM_DESCRICAO in corpo and VERSAO in corpo
-    fronteira = pedido.get_header("Content-type").split("boundary=")[1]
-    assert corpo.endswith("--%s--\r\n" % fronteira)
+    assert "Exportar logs" in corpo
 
 
 def test_envio_sem_logs_nao_le_a_pasta_nem_pede_autorizacao(tmp_path):
     (tmp_path / "aurora_social.log").write_bytes(b"registro")
     pedidos = []
     rl.enviar("duvida", "", "a@b", "minha dúvida", "", False,
-              abrir=lambda p, tempo: pedidos.append(p) or Resposta(),
+              abrir=lambda p: pedidos.append(p),
               pasta_logs=str(tmp_path))
-    corpo = pedidos[0].data.decode("utf-8")
-    assert "registro" not in corpo and "consentimento" not in corpo
+    corpo = urllib.parse.unquote(pedidos[0].split("&body=", 1)[1])
+    assert "minha dúvida" in corpo
+    assert "Consentimento para os logs" not in corpo
 
 
-def test_erro_do_recebedor_e_da_rede_viram_frase():
-    def recusa(pedido, tempo):
-        raise urllib.error.HTTPError(
-            "u", 429, "x", {}, io.BytesIO('{"erro": "Muitos envios."}'.encode()))
-
-    def sem_rede(pedido, tempo):
-        raise urllib.error.URLError("sem rede")
-    with pytest.raises(rl.ErroRelato, match="Muitos envios"):
-        rl.enviar("duvida", "", "a@b", "x", "", False, abrir=recusa)
-    with pytest.raises(rl.ErroRelato, match="internet"):
-        rl.enviar("duvida", "", "a@b", "x", "", False, abrir=sem_rede)
+def test_o_envio_abre_o_cliente_de_e_mail_do_usuario():
+    pedidos = []
+    rl.enviar("duvida", "", "a@b", "minha duvida", "", False,
+              abrir=lambda p: pedidos.append(p))
+    assert len(pedidos) == 1 and pedidos[0].startswith("mailto:")
 
 
 def test_relato_de_problema_exige_os_logs(tmp_path):

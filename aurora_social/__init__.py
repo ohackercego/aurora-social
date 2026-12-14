@@ -8,12 +8,10 @@ import re
 NOME = "Aurora Social"
 # ano.mes.dia.digito: o ultimo numero sobe quando sai mais de uma versao no
 # mesmo dia (2026.10.13.0, 2026.10.13.1...)
-VERSAO = "2026.12.14.2"
+VERSAO = "2026.12.14.3"
 SITE = "https://github.com/ohackercego/aurora-social"
 # a pagina do projeto (pasta site/, no GitHub Pages)
 PAGINA_DO_PROJETO = "https://ohackercego.github.io/aurora-social/"
-# convite do grupo de suporte no WhatsApp (menu Ajuda)
-GRUPO_DE_SUPORTE = "https://chat.whatsapp.com/Cl4ncLRvP9ZDXKTvQyP0Bb"
 
 
 def versao_valida(texto):

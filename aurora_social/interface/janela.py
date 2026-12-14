@@ -21,7 +21,7 @@ import webbrowser
 
 import wx
 
-from aurora_social import (GRUPO_DE_SUPORTE, NOME, PAGINA_DO_PROJETO, VERSAO,
+from aurora_social import (NOME, PAGINA_DO_PROJETO, VERSAO,
                       config)
 from aurora_social.acessibilidade.fala import (Fala, intervalo_do_tom_de_chamada,
                                           INTERVALO_TOQUE_MS,
@@ -1233,8 +1233,6 @@ class Janela(wx.Frame):
         item(m_aj, "colaborar", "Colaborar &financeiramente...")
         item(m_aj, "feedback", "&Feedback: relatar um problema ou sugerir "
                                "algo...")
-        item(m_aj, "grupo_suporte", "Entrar no gr&upo de suporte no "
-                                    "WhatsApp...")
         item(m_aj, "atualizacoes", "&Verificar atualizações...")
         item(m_aj, "uso_dados", "Ver o que o compartilhamento de &uso envia...")
         item(m_aj, "exportar_logs", "E&xportar logs...")
@@ -1487,7 +1485,6 @@ class Janela(wx.Frame):
             "colaborar": lambda e: self._colaborar(),
             "feedback": lambda e: self._feedback(),
             "uso_dados": lambda e: self._ver_uso(),
-            "grupo_suporte": lambda e: self._entrar_no_grupo_de_suporte(),
             "atualizacoes": lambda e: self._verificar_atualizacoes(),
             "instalar": lambda e: self._instalar(),
             "criar_portatil": lambda e: self._criar_portatil(),
@@ -10728,28 +10725,6 @@ class Janela(wx.Frame):
             return contas[dlg.GetSelection()][0]
         finally:
             dlg.Destroy()
-
-    def _entrar_no_grupo_de_suporte(self):
-        """Menu Ajuda: entra no grupo de suporte do WhatsApp com uma conta
-        conectada (confirmando antes); sem conta, abre o convite no
-        navegador."""
-        from aurora_social.nucleo import grupo as ng
-        contas = []
-        for dados in self.cfg.contas():
-            p = self.contas.provedor(dados["id"]) if self.contas else None
-            if (p is not None and getattr(p, "ENTRA_POR_LINK", False)
-                    and p.servico == "whatsapp"
-                    and self.estados.get(dados["id"]) == ev.CONECTADA):
-                contas.append((dados["id"], dados.get("nome") or dados.get(
-                    "telefone") or dados["id"]))
-        if not contas:
-            self._abrir_na_internet(GRUPO_DE_SUPORTE)
-            return
-        conta_id = self._escolher_conta_para_grupo(contas)
-        if conta_id is None:
-            return
-        self._entrar_no_grupo(None, ng.acao_do_link(GRUPO_DE_SUPORTE),
-                              self.contas.provedor(conta_id))
 
     def _entrar_por_link(self):
         """Menu Novo, Entrar em um grupo por link: pergunta o link de convite
