@@ -124,10 +124,12 @@ abrir_por_dentro = None
 PELO_TELEZAPP = "telezapp"       # abrir_link: nao foi para o navegador
 
 
-def abrir_link(url):
+def abrir_link(url, externo=False):
     """Abre pelo TeleZapp, se for um link que ele sabe abrir; senao, no
     navegador interno (WebView2) ou, sem ele, no navegador padrao do
-    Windows. So enderecos http e https."""
+    Windows. So enderecos http e https. `externo`: nunca no navegador
+    interno (autorizacoes que pedem login, como conectar servicos da Meta AI);
+    usa o escolhido ou o padrao."""
     if abrir_por_dentro is not None and abrir_por_dentro(url):
         return PELO_TELEZAPP
     if not url.lower().startswith(("http://", "https://")):
@@ -136,6 +138,8 @@ def abrir_link(url):
     from telezapp.nucleo import navegadores
     cfg = config.cfg_ativa()
     modo = cfg.get("abrir_links_em") if cfg is not None else "interno"
+    if externo and modo not in ("padrao", "escolhido"):
+        modo = "padrao"
     destino = ("interno", None)
     if modo == "padrao":
         destino = ("padrao", None)
@@ -283,7 +287,9 @@ def mostrar_texto(pai, titulo, texto, rotulo, links=(), botoes=(),
         adicionar("Botões de link (%d). Enter ou Espaço abre no navegador"
                   % len(botoes),
                   [com_endereco(r_, u) for r_, u in botoes],
-                  lambda i: abrir_link(botoes[i][1])
+                  lambda i: abrir_link(
+                      botoes[i][1],
+                      externo=botoes[i][0].startswith("Conectar"))
                   if 0 <= i < len(botoes) else None)
     foco_inicial = [caixa]
     if comandos:

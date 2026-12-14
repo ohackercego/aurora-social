@@ -3147,6 +3147,8 @@ def test_chamada_atendida_pelo_telezapp_nao_vira_perdida(amb):
     esperar(amb.fila, ev.ChamadaWhatsApp)
     # atendida aqui: o servidor nao manda "atendida", so o gerenciador sabe
     amb.p._chamada_atendida_aqui("A1")
+    assert esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto == (
+        "Chamada de voz atendida, em andamento")
     amb.f["CallTerminate"](amb.c, _chamada("fim", "A1", ts=agora + 125))
     texto = esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto
     assert texto.startswith("Chamada de voz atendida, durou ")
@@ -3163,6 +3165,8 @@ def test_desligar_aqui_fecha_a_linha_da_chamada(amb):
     amb.f["CallOffer"](amb.c, _chamada("oferta", "D1", ts=agora))
     esperar(amb.fila, ev.ChamadaWhatsApp)
     amb.p._chamada_atendida_aqui("D1")
+    assert "em andamento" in esperar(
+        amb.fila, ev.MensagemAtualizada).mensagem.texto
     amb.p._chamada_encerrada_aqui("D1", "")
     texto = esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto
     assert texto.startswith("Chamada de voz atendida")
@@ -3187,6 +3191,8 @@ def test_chamada_atendida_em_outro_aparelho_e_recusada(amb):
     amb.f["CallOffer"](amb.c, _chamada("oferta", "C2", ts=int(time.time())))
     esperar(amb.fila, ev.ChamadaWhatsApp)
     amb.f["CallAccept"](amb.c, _chamada("atendida", "C2", ts=TS + 5))
+    assert esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto == (
+        "Chamada de voz atendida em outro aparelho, em andamento")
     amb.f["CallTerminate"](amb.c, _chamada("fim", "C2", ts=TS + 70))
     assert esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto == \
         "Chamada de voz atendida em outro aparelho, durou 1 minuto e 5 segundos"
@@ -6617,3 +6623,36 @@ def test_contato_com_a_caixa_da_agenda_pede_ao_celular_que_grave(amb):
                                 na_agenda=True)
     acao = amb.c.patches[-1].Mutations[0].Value.contactAction
     assert acao.saveOnPrimaryAddressbook is True
+
+
+def test_parte_desconhecida_da_meta_ai_mostra_os_textos():
+    """Cartao de acao de conector do Muse: le title/body em vez de ficar sem
+    suporte."""
+    import json as _json
+    from telezapp.provedores import whatsapp as w
+    dados = _json.dumps({"sections": [{"view_model": {"primitive": {
+        "__typename": "GenAIMuseConnectorActionCardPrimitive",
+        "card": {"title": "Conectar o Gmail", "id": "x",
+                 "actions": [{"label": "Permitir"}]}}}}]}).encode()
+    assert w._texto_da_resposta_unificada(dados) == \
+        "Conectar o Gmail\nPermitir"
+
+
+def test_cartao_de_conectar_da_meta_ai_vira_texto_e_botao():
+    """Cartao CONNECT do Muse: texto com o servico e botao com o link."""
+    import json as _json
+    from telezapp.provedores import whatsapp as w
+    prim = {"__typename": "GenAIMuseConnectorActionCardPrimitive",
+            "action": "CONNECT", "title": "GitHub", "subtitle": "Repositórios",
+            "action_url": "https://exemplo.test/conectar?x=1"}
+    assert w._texto_de_primitivo(prim) == (chr(10).join(["A Meta AI oferece conectar GitHub.", "Repositórios"]))
+    dados = _json.dumps({"sections": [{"view_model": {"primitive": prim}}]})
+    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
+    msg = Message()
+    msg.richResponseMessage.unifiedResponse.data = dados.encode()
+    assert w.botoes_do_whatsapp(msg) == [("Conectar GitHub", "https://exemplo.test/conectar?x=1")]
+    # link que nao e http: sem botao
+    prim["action_url"] = "meta://x"
+    msg.richResponseMessage.unifiedResponse.data = _json.dumps(
+        {"sections": [{"view_model": {"primitive": prim}}]}).encode()
+    assert w.botoes_do_whatsapp(msg) == []
