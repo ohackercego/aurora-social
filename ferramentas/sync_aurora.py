@@ -43,6 +43,31 @@ def rebrand():
     return total
 
 
+def realinhar_nomes():
+    """O upstream usa os nomes antigos (telezapp/, TeleZapp.spec,
+    iniciar-telezapp.bat). Depois do merge, traz esses arquivos para os nomes
+    novos; o rebrand() que roda em seguida ajusta o conteudo."""
+    import shutil
+    if os.path.isdir("telezapp"):
+        for raiz, _, arquivos in os.walk("telezapp"):
+            for a in arquivos:
+                origem = os.path.join(raiz, a)
+                rel = os.path.relpath(origem, "telezapp")
+                destino = os.path.join("aurora_social", rel)
+                os.makedirs(os.path.dirname(destino), exist_ok=True)
+                shutil.copy2(origem, destino)
+        shutil.rmtree("telezapp", ignore_errors=True)
+    pares = [("iniciar-telezapp.bat", "iniciar-aurora-social.bat"),
+             ("ferramentas/empacotar/TeleZapp.spec",
+              "ferramentas/empacotar/Aurora Social.spec")]
+    for antigo, novo in pares:
+        if os.path.exists(antigo):
+            os.makedirs(os.path.dirname(novo) or ".", exist_ok=True)
+            shutil.copy2(antigo, novo)
+            os.remove(antigo)
+
+
+
 def main():
     remotes = sh(["git", "remote"]).stdout.split()
     origin_url = sh(["git", "remote", "get-url", "origin"]).stdout
@@ -92,6 +117,7 @@ def main():
         sh(["git", "add", "-A"])
         r = sh(["git", "commit", "-m", "sync upstream + rebrand Aurora Social (conflitos auto)"])
 
+    realinhar_nomes()
     n = rebrand()
     if n:
         sh(["git", "add", "-A"])
