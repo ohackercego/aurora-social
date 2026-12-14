@@ -7,6 +7,11 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.14.1
+
+- **Telegram sem configuracao**: credenciais do projeto (api id 39106408) gravadas em `C:\Aurora Social\configuracao-telegram.txt` e embutidas no instalador pelo `ferramentas/empacotar.py` (o mecanismo `_credenciais.py` que ja existia, fora do git).
+- **Chamadas de WhatsApp**: a DLL `neonize-windows-amd64.dll` do goneonize 0.10.0 de teste nao tinha o motor de chamadas; substituida pela DLL 21,6 MB do TeleZapp instalado (a que faz chamadas), versionada em `ferramentas/neonize/` para o build no GitHub Actions usar a mesma.
+
 ## 2026.12.14.0
 
 - **Aurora Social**: rebrand completo (interface, instalador, site, pacote `aurora_social/`), com migrador de dados `%APPDATA%\TeleZapp` → `%APPDATA%\Aurora Social` na abertura (pasta, `telezapp.db` → `aurora_social.db` e ids internos; avisa se a pasta antiga estiver em uso). Testes: `test_migracao_legado.py`.
