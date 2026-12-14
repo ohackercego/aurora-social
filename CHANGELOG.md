@@ -7,6 +7,10 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.14.2
+
+- **Verificar atualizações consertado**: `ARQUIVO_DA_LISTA` e a URL da conferência usavam "Aurora Social.conferencia.txt" com espaco; o http.client recusa URL com espaco (InvalidURL) e as threads verificar-atualizacoes/conferir-copia morriam sem mostrar nada. Fix: nome pontuado ("Aurora.Social.conferencia.txt"), igual aos assets no GitHub. **Quem esta na 14.0/14.1 instala esta versao manualmente uma ultima vez.**
+
 ## 2026.12.14.1
 
 - **Telegram sem configuracao**: credenciais do projeto (api id 39106408) gravadas em `C:\Aurora Social\configuracao-telegram.txt` e embutidas no instalador pelo `ferramentas/empacotar.py` (o mecanismo `_credenciais.py` que ja existia, fora do git).

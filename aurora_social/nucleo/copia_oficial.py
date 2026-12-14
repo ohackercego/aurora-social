@@ -22,7 +22,7 @@ from aurora_social.nucleo.atualizacao import abrir_url
 
 log = logging.getLogger("aurora_social.copia_oficial")
 
-ARQUIVO_DA_LISTA = "Aurora Social.conferencia.txt"
+ARQUIVO_DA_LISTA = "Aurora.Social.conferencia.txt"
 NOME_DO_INSTALADOR = "instalador/Aurora Social.exe"
 # arquivo a mais com uma destas extensoes roda junto com o programa
 EXTENSOES_DE_CODIGO = (".exe", ".dll", ".pyd", ".py", ".pyc", ".pyz", ".bat",
