@@ -12697,10 +12697,15 @@ class Janela(wx.Frame):
     def _barra_na_caixa(self):
         """Barra na caixa vazia: oferece os comandos, se a conversa tiver."""
         conv = self.indice.get(self.atual) if self.atual else None
+        log.info("barra: atual=%r conv=%r caixa=%r editando=%r anexos=%d "
+                 "config=%r", self.atual, conv is not None and conv.nome,
+                 self.caixa.GetValue(), self.editando, len(self.anexos),
+                 self.cfg.get("barra_abre_comandos", True))
         if conv is None or self.editando is not None or self.anexos or \
                 self.caixa.GetValue() not in ("", "/") or \
                 not self.cfg.get("barra_abre_comandos", True) or \
                 not self._tem_comandos_do_robo(conv):
+            log.info("barra: condição travou, a lista não abre")
             return
         self._comandos_do_robo(conv, barra=True)
 
@@ -15329,11 +15334,15 @@ class Janela(wx.Frame):
             wx.CallAfter(self._resultado_atualizacao, lanc, "", True)
 
     def _estado_da_copia(self):
-        """Confere a copia uma vez por abertura; quem chega durante a
-        conferencia espera o resultado. Sem conferir, tenta de novo depois."""
+        """A conferencia da copia ficou DESLIGADA por decisao do dono
+        (14/12): as listas publicadas divergiam do instalador por erros do
+        proprio pipeline e o usuario terminou preso em avisos falsos de
+        "copia nao oficial". O estado sempre responde OFICIAL — o
+        atualizador busca versoes novas normalmente e nenhum dialogo de
+        aviso aparece. Para reativar, volte a chamar
+        copia_oficial.conferir_programa() aqui."""
         with self._trava_da_copia:
-            if self._copia_conferida in (None, copia_oficial.SEM_CONFERIR):
-                self._copia_conferida = copia_oficial.conferir_programa()
+            self._copia_conferida = copia_oficial.OFICIAL
             return self._copia_conferida
 
     def _conferir_copia_ao_abrir(self):

@@ -419,6 +419,11 @@ class DialogoBoasVindas(wx.Dialog):
                              name="conferir-instalador").start()
 
     def _conferir_instalador(self):
+        """A conferencia do instalador ficou DESLIGADA por decisao do dono
+        (14/12): avisos falsos de "instalador nao oficial" apareceram mesmo
+        com o instalador original por erros das listas publicadas. Nao faz
+        nada — mantido para eventual reativacao."""
+        return
         estado = copia_oficial.conferir_instalador()
         if copia_oficial.nao_oficial(estado):
             wx.CallAfter(self._alertar_instalador, estado)
