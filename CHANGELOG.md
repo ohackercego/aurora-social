@@ -7,6 +7,11 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.14.6
+
+- **Discord: login por QR Code** — protocolo oficial remote-auth do Discord (WebSocket + RSA + ticket), desenhado nativamente na janela; token chega sozinho depois de escanear e confirmar no celular. Sem webview.
+- **Comandos de barra**: a caixa agora aceita estar vazia OU conter só a "/" que você acabou de digitar (a condição anterior rejeitava a própria barra e a lista nunca abria).
+
 ## 2026.12.14.5
 
 - **Discord como serviço de primeira classe**: entra na lista de "Nova conta", no instalador e na fala; interface nativa de 3 camadas (árvore de servidores, lista de canais, lista de mensagens) com campo de envio; login por token colado — webview totalmente removida, inclusive a do menu Ajuda.

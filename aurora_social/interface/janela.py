@@ -12698,7 +12698,7 @@ class Janela(wx.Frame):
         """Barra na caixa vazia: oferece os comandos, se a conversa tiver."""
         conv = self.indice.get(self.atual) if self.atual else None
         if conv is None or self.editando is not None or self.anexos or \
-                self.caixa.GetValue() or \
+                self.caixa.GetValue() not in ("", "/") or \
                 not self.cfg.get("barra_abre_comandos", True) or \
                 not self._tem_comandos_do_robo(conv):
             return
