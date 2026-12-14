@@ -62,8 +62,9 @@ def main():
     up = sh(["git", "rev-parse", upref]).stdout.strip()
     head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
     print("upstream:", up[:12], "| head:", head[:12])
-    if up == head:
-        print("sem atualizacao do original.")
+    ancestral = sh(["git", "merge-base", "--is-ancestor", up, "HEAD"])
+    if ancestral.returncode == 0:
+        print("sem atualizacao do original (fork ja contem o upstream).")
         return
 
     r = sh(["git", "merge", upref, "--no-edit"])
