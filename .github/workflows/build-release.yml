@@ -53,7 +53,11 @@ jobs:
           with tempfile.TemporaryDirectory() as tmp:
               with zipfile.ZipFile(zip_) as z:
                   z.extractall(tmp)
-              texto = copia_oficial.gerar_lista(tmp, exe)
+              # O zip carrega a pasta "Aurora Social/" na raiz, mas a lista de
+              # conferencia tem que usar caminhos RELATIVOS a essa pasta (a
+              # conferencia do app roda contra o conteudo dela, sem o prefixo).
+              programa = os.path.join(tmp, "Aurora Social")
+              texto = copia_oficial.gerar_lista(programa, exe)
           (saida / copia_oficial.ARQUIVO_DA_LISTA).write_text(texto, encoding="utf-8")
           hash_exe = hashlib.sha256(exe.read_bytes()).hexdigest()
           linha = [l for l in texto.splitlines()
