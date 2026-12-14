@@ -202,7 +202,7 @@ def montar_arquivos(zip_, versao, saida, anteriores):
 
 def conferir_com_a_lista_oficial(lista_json, conferencia):
     """O arquivos.json e a lista do validador de copia oficial
-    (Aurora Social.conferencia.txt) vem do mesmo programa e tem de dizer o mesmo:
+    (Aurora.Social.conferencia.txt) vem do mesmo programa e tem de dizer o mesmo:
     senao uma pasta montada pela atualizacao so do que mudou seria acusada de
     "copia nao oficial". Devolve as diferencas (vazio = tudo certo)."""
     with open(lista_json, encoding="utf-8") as f:
@@ -254,7 +254,7 @@ def main():
     if not os.path.isfile(instalador):
         sys.exit("Não achei %s. Rode ferramentas/empacotar.py antes." %
                  instalador)
-    conferencia = os.path.join(args.saida, "Aurora Social.conferencia.txt")
+    conferencia = os.path.join(args.saida, "Aurora.Social.conferencia.txt")
     if not os.path.isfile(conferencia):
         sys.exit("Não achei %s. Rode ferramentas/empacotar.py antes." %
                  conferencia)
