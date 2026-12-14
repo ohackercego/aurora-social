@@ -55,8 +55,10 @@ jobs:
               texto = copia_oficial.gerar_lista(tmp, exe)
           (saida / copia_oficial.ARQUIVO_DA_LISTA).write_text(texto, encoding="utf-8")
           hash_exe = hashlib.sha256(exe.read_bytes()).hexdigest()
-          primeira = texto.splitlines()[0]
-          assert primeira.startswith(hash_exe), "a lista diverge do instalador final: %s vs %s" % (primeira, hash_exe)
+          linha = [l for l in texto.splitlines()
+                   if l.endswith("*" + copia_oficial.NOME_DO_INSTALADOR)]
+          assert len(linha) == 1, "a lista deve ter exatamente uma linha do instalador"
+          assert linha[0].startswith(hash_exe), "a lista diverge do instalador final: %s vs %s" % (linha[0], hash_exe)
           print("lista de conferencia re-gerada; instalador: %s" % hash_exe)
       - name: Publicar release
         env:
