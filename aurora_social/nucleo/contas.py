@@ -168,11 +168,19 @@ class Contas:
             return True
         return self._ligar(conta)
 
-    def adicionar(self, servico, telefone_sugerido="", historico="recentes"):
+    def adicionar(self, servico, telefone_sugerido="", historico="recentes",
+                  token=""):
         """Comeca o login de uma conta nova. False se nao foi possivel.
-        historico: quanto historico pedir ao celular (so WhatsApp)."""
+        historico: quanto historico pedir ao celular (so WhatsApp).
+        token: o acesso da conta Discord (a interface ja pegou do usuario)."""
         conta = Conta("%s-%s" % (servico, uuid.uuid4().hex[:8]), servico,
                       telefone_sugerido)
+        if token:
+            # A fabrica le o token da conta gravada na configuracao; a conta
+            # tem que estar la ANTES de ligar (o Discord nasce autenticado).
+            self.cfg.salvar_conta({"id": conta.id, "servico": servico,
+                                   "telefone": telefone_sugerido,
+                                   "token": token})
         self._novas.add(conta.id)
         self._historico[conta.id] = historico
         if not self._ligar(conta):

@@ -56,9 +56,11 @@ def nao_oficial(estado):
 
 
 def sem_atualizacoes(estado):
-    """Esta copia nao busca atualizacoes: quem alterou ou roda pelo codigo
-    cuida das proprias versoes."""
-    return nao_oficial(estado) or estado == CODIGO_FONTE
+    """Esta copia nao busca atualizacoes: quem roda pelo codigo cuida das
+    proprias versoes. A copia MODIFICADA/NAO_PUBLICADA continua PODENDO
+    atualizar: o instalador oficial repoe os arquivos e a copia volta a
+    conferir como oficial (ficar presa sem atualizacao nao ajuda ninguem)."""
+    return estado == CODIGO_FONTE
 
 
 def texto_do_alerta(estado):

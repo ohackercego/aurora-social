@@ -1230,7 +1230,6 @@ class Janela(wx.Frame):
         item(m_aj, "treinamento", "T&reinamento do teclado\tCtrl+F1")
         item(m_aj, "novidades", "&Novidades desta versão")
         item(m_aj, "pagina_projeto", "&Página do projeto na internet")
-        item(m_aj, "discord_servidores", "Discord: &servidores e canais...")
         item(m_aj, "colaborar", "Colaborar &financeiramente...")
         item(m_aj, "feedback", "&Feedback: relatar um problema ou sugerir "
                                "algo...")
@@ -1483,7 +1482,6 @@ class Janela(wx.Frame):
             "novidades": lambda e: self._abrir_pagina("novidades.html"),
             "pagina_projeto": lambda e: self._abrir_na_internet(
                 PAGINA_DO_PROJETO),
-            "discord_servidores": lambda e: self._abrir_painel_discord(),
             "colaborar": lambda e: self._colaborar(),
             "feedback": lambda e: self._feedback(),
             "uso_dados": lambda e: self._ver_uso(),
@@ -2617,7 +2615,7 @@ class Janela(wx.Frame):
 
     def _escolher_servico_e_adicionar(self, texto):
         """Janela para escolher o servico; depois, a tela de dados dele."""
-        servicos = [s for s in ("telegram", "whatsapp", "signal")
+        servicos = [s for s in ("telegram", "whatsapp", "signal", "discord")
                     if modulos.instalado(s)]
         if not servicos:
             wx.MessageBox("Nenhum serviço está instalado. Para adicionar "
@@ -2640,6 +2638,15 @@ class Janela(wx.Frame):
 
     @seguro
     def adicionar_conta(self, servico):
+        token = ""
+        if servico == "discord":
+            from aurora_social.interface.discord_login import                 DialogoLoginDiscord
+            dlg = DialogoLoginDiscord(self)
+            resultado = dlg.ShowModal()
+            token = dlg.token
+            dlg.Destroy()
+            if resultado != wx.ID_OK or not token:
+                return
         sugestao = self._telefone_sugerido()
         historico = "recentes"
         if servico == "whatsapp":
@@ -2647,7 +2654,8 @@ class Janela(wx.Frame):
             if historico is None:
                 return
         antes = set(self.contas.provedores)
-        if not self.contas.adicionar(servico, sugestao, historico):
+        if not self.contas.adicionar(servico, sugestao, historico,
+                                     token=token):
             wx.MessageBox("Não foi possível adicionar a conta: faltam "
                           "as credenciais do aplicativo para o Telegram, "
                           "ou a pasta de dados da conta não pôde ser "
@@ -12455,71 +12463,6 @@ class Janela(wx.Frame):
         self._abrir_conversa(conv)
         self.fala.falar("Conversa com %s." % conv.nome, interromper=True)
 
-    def _abrir_painel_discord(self):
-        """A arvore de servidores e canais do Discord (a conta ativa)."""
-        conta_discord = None
-        for dados in self.cfg.contas():
-            if dados.get("servico") == "discord":
-                conta_discord = dados
-                break
-        if conta_discord is None:
-            from aurora_social.interface.discord_login import                 DialogoLoginDiscord
-            dlg = DialogoLoginDiscord(self)
-            resultado = dlg.ShowModal()
-            token = dlg.token
-            dlg.Destroy()
-            if resultado != wx.ID_OK or not token:
-                return
-            conta_discord = self._criar_conta_discord(token)
-        if conta_discord is None:
-            return
-        p = self.contas.provedor(conta_discord["id"])
-        if p is None or not hasattr(p, "_guilds"):
-            self.fala.falar("A conta do Discord não está conectada.")
-            wx.MessageBox("A conta do Discord não está conectada.", NOME,
-                          wx.OK | wx.ICON_WARNING)
-            return
-        from aurora_social.interface.discord_painel import PainelDiscord
-        PainelDiscord(self, p).Show()
-
-    def _criar_conta_discord(self, token):
-        """Cria a conta do Discord com o token da sessão e liga o provedor.
-        Devolve os dados da conta, ou None."""
-        import uuid as _uuid
-        from aurora_social.provedores.discord import DISCORD_SELF_OK
-        if not DISCORD_SELF_OK:
-            wx.MessageBox("A biblioteca do Discord não está instalada "
-                          "nesta cópia.", NOME, wx.OK | wx.ICON_ERROR)
-            return None
-        conta_id = "discord-%s" % _uuid.uuid4().hex[:8]
-        dados = {"id": conta_id, "servico": "discord",
-                 "nome": "Discord", "token": token, "ativa": True}
-        contas_existentes = self.cfg.dados.get("contas") or []
-        contas_existentes.append(dados)
-        self.cfg.dados["contas"] = contas_existentes
-        self.cfg.salvar()
-        try:
-            from aurora_social.nucleo.contas import Conta
-            conta = Conta(conta_id, "discord", "")
-            p = self.contas.fabrica(conta)
-            if p is not None:
-                self.contas.contas[conta.id] = conta
-                self.contas.provedores[conta.id] = p
-                p.iniciar()
-        except Exception:
-            log.exception("erro ao ligar a conta do Discord")
-        self.fala.falar("Conta do Discord adicionada. Carregando os "
-                        "servidores.")
-        return self.cfg.dados.get("contas")[-1]
-        p = self.contas.provedor(conta_discord["id"])
-        if p is None or not hasattr(p, "_guilds"):
-            self.fala.falar("A conta do Discord não está conectada.")
-            wx.MessageBox("A conta do Discord não está conectada.", NOME,
-                          wx.OK | wx.ICON_WARNING)
-            return
-        from aurora_social.interface.discord_painel import PainelDiscord
-        PainelDiscord(self, p).Show()
-
     @seguro
     def _ver_chamadas(self):
         """O historico de chamadas guardado (perdidas, recusadas, atendidas),
@@ -12756,7 +12699,7 @@ class Janela(wx.Frame):
         conv = self.indice.get(self.atual) if self.atual else None
         if conv is None or self.editando is not None or self.anexos or \
                 self.caixa.GetValue() or \
-                not self.cfg.get("barra_abre_comandos") or \
+                not self.cfg.get("barra_abre_comandos", True) or \
                 not self._tem_comandos_do_robo(conv):
             return
         self._comandos_do_robo(conv, barra=True)

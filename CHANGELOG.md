@@ -7,6 +7,12 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.14.5
+
+- **Discord como serviço de primeira classe**: entra na lista de "Nova conta", no instalador e na fala; interface nativa de 3 camadas (árvore de servidores, lista de canais, lista de mensagens) com campo de envio; login por token colado — webview totalmente removida, inclusive a do menu Ajuda.
+- **Comando de barra**: `barra_abre_comandos` volta a ter default verdadeiro (a chave ausente na configuração silenciava a lista).
+- **Cópia não oficial**: a busca de atualização não é mais bloqueada pelo estado `nao_publicada` — atualizar repõe os arquivos oficiais e destrava a cópia.
+
 ## 2026.12.14.4
 
 - **Módulo Discord (experimental)**: provedor pela conta do usuário (`discord.py-self[voice]`), servidores/canais/DMs/voz, árvore de servidores na interface, assistente de login (captura o token da sessão pelo site), aviso de TOS na ativação. Registro em `nucleo/modulos.py`.

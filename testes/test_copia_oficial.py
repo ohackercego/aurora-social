@@ -118,8 +118,9 @@ def test_instalador_confere_o_proprio_arquivo(programa, tmp_path):
 def test_quem_busca_atualizacoes():
     assert not co.sem_atualizacoes(co.OFICIAL)
     assert not co.sem_atualizacoes(co.SEM_CONFERIR)
-    for estado in (co.MODIFICADA, co.NAO_PUBLICADA, co.CODIGO_FONTE):
-        assert co.sem_atualizacoes(estado)
+    assert not co.sem_atualizacoes(co.MODIFICADA)     # atualizar repoe os
+    assert not co.sem_atualizacoes(co.NAO_PUBLICADA)  # arquivos oficiais
+    assert co.sem_atualizacoes(co.CODIGO_FONTE)
     assert co.nao_oficial(co.MODIFICADA) and co.nao_oficial(co.NAO_PUBLICADA)
     assert not co.nao_oficial(co.CODIGO_FONTE)
     assert co.conferir_programa() == co.CODIGO_FONTE       # nos testes

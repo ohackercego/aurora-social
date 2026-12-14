@@ -94,7 +94,8 @@ class ContasFalsas:
         self.provedores = {"t1": self.p}
         self.canceladas = []
 
-    def adicionar(self, servico, telefone="", historico="recentes"):
+    def adicionar(self, servico, telefone="", historico="recentes",
+                  token=""):
         self.provedores["w-nova"] = self.p
         self.adicionadas = (servico, telefone, historico)
         return True

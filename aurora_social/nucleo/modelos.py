@@ -12,7 +12,8 @@ from dataclasses import dataclass
 
 from aurora_social.nucleo import lista_mensagens
 
-SERVICOS = {"telegram": "Telegram", "whatsapp": "WhatsApp", "signal": "Signal"}
+SERVICOS = {"telegram": "Telegram", "whatsapp": "WhatsApp",
+            "signal": "Signal", "discord": "Discord"}
 
 # Tipos de mensagem
 TEXTO, FOTO, VIDEO, VOZ, AUDIO, DOCUMENTO, FIGURINHA, OUTRO = (
