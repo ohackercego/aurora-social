@@ -89,8 +89,8 @@ footer { border-top: 1px solid var(--linha); margin-top: 3rem; padding: 1.5rem 0
   <section aria-labelledby="baixar">
     <h2 id="baixar">Baixar</h2>
     <div class="baixar">
-      <a class="botao" id="botao-baixar" href="https://github.com/reffehcsoibaf/Aurora Social/releases">Baixar o instalador</a>
-      <a class="botao secundario" href="https://github.com/reffehcsoibaf/Aurora Social/releases">Todas as versões</a>
+      <a class="botao" id="botao-baixar" href="https://github.com/ohackercego/aurora-social/releases">Baixar o instalador</a>
+      <a class="botao secundario" href="https://github.com/ohackercego/aurora-social/releases">Todas as versões</a>
     </div>
     <p class="nota" id="versao" role="status">Para Windows 10 ou 11. Gratuito, sem anúncios.</p>
     <p class="nota">Esta página, as versões publicadas no GitHub do projeto e as atualizações feitas pelo próprio programa são os canais oficiais. Cópias obtidas fora deles não são de responsabilidade de Fábio Scheffer Moraes. Em Ajuda, Sobre, o programa diz se a cópia confere com a versão publicada.</p>
@@ -113,7 +113,7 @@ footer { border-top: 1px solid var(--linha); margin-top: 3rem; padding: 1.5rem 0
     <h2 id="verificar">Verificar um arquivo</h2>
     <p>Recebeu o Aurora Social de outra pessoa ou de outro site? Escolha o arquivo aqui para saber se é o que foi publicado. Serve para o instalador <code>Aurora Social.exe</code>, para o <code>Aurora Social.zip</code> e para o <code>Aurora Social.exe</code> da pasta do programa instalado. O arquivo não é enviado a lugar nenhum: a conferência acontece no seu navegador.</p>
     <p>O Aurora Social oficial funciona no Windows 10 ou 11 e não é distribuído em contêiner. Uma cópia que rode em Windows mais antigo ou que venha nesse formato não foi feita nem verificada pelo autor. Use esta seção antes de executar.</p>
-    <p>Confira se está mesmo em <code>reffehcsoibaf.github.io/Aurora Social</code> ou em <code>telezapp.fabioscheffer.workers.dev</code>, porque um site falso poderia dizer que qualquer arquivo é oficial.</p>
+    <p>Confira se está mesmo em <code>github.com/ohackercego/aurora-social</code>, porque um site falso poderia dizer que qualquer arquivo é oficial.</p>
     <form class="verificar" id="form-verificar">
       <label for="arquivo-verificar">Arquivo a verificar</label>
       <input type="file" id="arquivo-verificar" accept=".exe,.zip" required>
@@ -148,9 +148,9 @@ footer { border-top: 1px solid var(--linha); margin-top: 3rem; padding: 1.5rem 0
   <section aria-labelledby="mais">
     <h2 id="mais">Mais informações</h2>
     <ul>
-      <li><a href="https://github.com/reffehcsoibaf/Aurora Social#readme">Leia o README</a>, com o que já foi comprovado e como rodar pelo código-fonte.</li>
-      <li>Para relatar um problema, sugerir algo ou tirar uma dúvida, use <em>Ajuda, Feedback</em> dentro do programa, sem precisar de conta em lugar nenhum. Quem prefere pode usar o <a href="https://github.com/reffehcsoibaf/Aurora Social/issues">GitHub</a>.</li>
-      <li><a href="https://github.com/reffehcsoibaf/Aurora Social">Código-fonte no GitHub</a>.</li>
+      <li><a href="https://github.com/ohackercego/aurora-social#readme">Leia o README</a>, com o que já foi comprovado e como rodar pelo código-fonte.</li>
+      <li>Para relatar um problema, sugerir algo ou tirar uma dúvida, use <em>Ajuda, Feedback</em> dentro do programa, sem precisar de conta em lugar nenhum. Quem prefere pode usar o <a href="https://github.com/ohackercego/aurora-social/issues">GitHub</a>.</li>
+      <li><a href="https://github.com/ohackercego/aurora-social">Código-fonte no GitHub</a>.</li>
     </ul>
   </section>
 </main>
@@ -179,7 +179,7 @@ footer { border-top: 1px solid var(--linha); margin-top: 3rem; padding: 1.5rem 0
 (function () {
   var botao = document.getElementById("botao-baixar");
   var aviso = document.getElementById("versao");
-  fetch("https://api.github.com/repos/reffehcsoibaf/Aurora Social/releases?per_page=15",
+  fetch("https://api.github.com/repos/ohackercego/aurora-social/releases?per_page=15",
         { headers: { Accept: "application/vnd.github+json" } })
     .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
     .then(function (lista) {
@@ -218,7 +218,7 @@ footer { border-top: 1px solid var(--linha); margin-top: 3rem; padding: 1.5rem 0
                 "programa instalado": "o programa instalado" };
 
   function publicados() {
-    return fetch("https://api.github.com/repos/reffehcsoibaf/Aurora Social/releases?per_page=100",
+    return fetch("https://api.github.com/repos/ohackercego/aurora-social/releases?per_page=100",
                  { headers: { Accept: "application/vnd.github+json" } })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
       .then(function (lista) {

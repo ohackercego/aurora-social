@@ -91,7 +91,7 @@ def test_baixar_lista_distingue_404_de_outros_erros():
         return Resposta(("a" * 64 + " *Aurora Social.exe\n").encode())
     assert co.baixar_lista("2026.1.1.0", abrir) == {"Aurora Social.exe": "a" * 64}
     assert urls[0].startswith(
-        "https://github.com/reffehcsoibaf/Aurora Social/releases/download/"
+        "https://github.com/ohackercego/aurora-social/releases/download/"
         "2026.1.1.0/")
 
 

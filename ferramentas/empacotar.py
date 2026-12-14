@@ -46,7 +46,7 @@ def arquivo_de_versao(pasta, descricao, original):
       StringStruct('OriginalFilename', %(o)r),
       StringStruct('ProductName', %(n)r),
       StringStruct('ProductVersion', %(v)r),
-      StringStruct('Comments', 'https://github.com/reffehcsoibaf/Aurora Social')])]),
+      StringStruct('Comments', 'https://github.com/ohackercego/aurora-social')])]),
     VarFileInfo([VarStruct('Translation', [0x0416, 1200])])
   ]
 )

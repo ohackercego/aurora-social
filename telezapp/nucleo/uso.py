@@ -31,7 +31,7 @@ from telezapp import VERSAO, config
 
 log = logging.getLogger("telezapp.uso")
 
-ENDERECO = "https://telezapp.fabioscheffer.workers.dev/uso"
+ENDERECO = "https://github.com/ohackercego/aurora-social"
 INTERVALO_S = 20 * 3600          # um resumo por dia, com folga
 MAX_TRATADORES = 30              # os mais lentos/errados; o resto some
 INICIO = time.time()             # quando o módulo foi importado (abertura)

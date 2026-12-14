@@ -20,9 +20,9 @@ inclusive em mensagens e conversas. Use por sua conta e risco. Não é um
 produto oficial do WhatsApp nem do Telegram, e a licença (GPL 3) não dá
 garantia.
 
-Os canais oficiais são a [página do projeto](https://reffehcsoibaf.github.io/Aurora Social/) (ou o endereço
+Os canais oficiais são a [página do projeto](https://ohackercego.github.io/aurora-social/) (ou o endereço
 equivalente <https://telezapp.fabioscheffer.workers.dev>),
-as [Releases](https://github.com/reffehcsoibaf/Aurora Social/releases) deste
+as [Releases](https://github.com/ohackercego/aurora-social/releases) deste
 repositório e as atualizações feitas pelo próprio programa. Cópias obtidas
 fora deles não são de responsabilidade de Fábio Scheffer Moraes. A GPL permite
 modificar e redistribuir, mas quem faz isso responde pela própria versão, que
@@ -30,7 +30,7 @@ deve dizer que foi modificada.
 
 ## Baixar
 
-As versões ficam em [Releases](https://github.com/reffehcsoibaf/Aurora Social/releases).
+As versões ficam em [Releases](https://github.com/ohackercego/aurora-social/releases).
 Baixe o `Aurora Social.exe` e abra: a tela de boas-vindas tem os botões
 Instalar, Criar cópia portátil, Guia de uso e Fechar. Os dados ficam em
 `%APPDATA%\Aurora Social` (na portátil, na pasta `dados` ao lado do programa).

@@ -16,7 +16,7 @@ from telezapp.nucleo.atualizacao import abrir_url
 
 log = logging.getLogger("telezapp.relatos")
 
-ENDERECO = "https://telezapp.fabioscheffer.workers.dev/relato"
+ENDERECO = "https://github.com/ohackercego/aurora-social"
 # o recebedor recusa mais de 5 MB; a sobra cobre o que o envio acrescenta
 LIMITE_LOGS = 4800 * 1024
 # (nome, quanto do fim do arquivo cabe); a queda nativa vem antes por ser curta

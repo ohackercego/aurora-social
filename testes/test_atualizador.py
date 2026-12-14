@@ -41,8 +41,8 @@ def _lanc(versao="2026.11.1.0"):
     nome = "Aurora Social-%s.zip" % versao
     return at.Lancamento(
         versao, "", "p", False, nome,
-        "https://github.com/reffehcsoibaf/Aurora Social/releases/download/x/" + nome,
-        "https://github.com/reffehcsoibaf/Aurora Social/releases/download/x/"
+        "https://github.com/ohackercego/aurora-social/releases/download/x/" + nome,
+        "https://github.com/ohackercego/aurora-social/releases/download/x/"
         + nome + ".sha256", 10)
 
 

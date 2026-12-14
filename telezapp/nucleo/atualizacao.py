@@ -16,7 +16,7 @@ from telezapp import SITE, VERSAO, versao_valida
 
 log = logging.getLogger("telezapp.atualizacao")
 
-REPO = "reffehcsoibaf/Aurora Social"
+REPO = "ohackercego/aurora-social"
 URL_LANCAMENTOS = "https://api.github.com/repos/%s/releases?per_page=15" % REPO
 URL_PAGINA = SITE + "/releases"
 URL_ULTIMA = SITE + "/releases/latest"
