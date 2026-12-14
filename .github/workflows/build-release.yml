@@ -40,6 +40,24 @@ jobs:
         run: python ferramentas/empacotar.py
       - name: Montar lancamento (notas, consulta.txt, arquivos.json)
         run: python ferramentas/publicar.py
+      - name: Re-gerar a lista de conferencia dos arquivos FINAIS (exe e zip)
+        shell: python
+        run: |
+          import hashlib, zipfile, tempfile
+          from pathlib import Path
+          from aurora_social.nucleo import copia_oficial
+          saida = Path("lancamento")
+          exe = saida / "Aurora Social.exe"
+          zip_ = saida / "Aurora Social.zip"
+          with tempfile.TemporaryDirectory() as tmp:
+              with zipfile.ZipFile(zip_) as z:
+                  z.extractall(tmp)
+              texto = copia_oficial.gerar_lista(tmp, exe)
+          (saida / copia_oficial.ARQUIVO_DA_LISTA).write_text(texto, encoding="utf-8")
+          hash_exe = hashlib.sha256(exe.read_bytes()).hexdigest()
+          primeira = texto.splitlines()[0]
+          assert primeira.startswith(hash_exe), "a lista diverge do instalador final: %s vs %s" % (primeira, hash_exe)
+          print("lista de conferencia re-gerada; instalador: %s" % hash_exe)
       - name: Publicar release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
