@@ -43,9 +43,10 @@ class ProvedorDiscord(Provedor):
     servico = "discord"
     ENTRA_POR_LINK = False
 
-    def __init__(self, conta, barramento, banco, pedir=None, pasta_sessoes=""):
+    def __init__(self, conta, barramento, banco, pedir=None, pasta_sessoes="",
+                 token=""):
         super().__init__(conta, barramento, banco, pedir)
-        self.token = (conta.get("token") or "").strip()
+        self.token = (token or "").strip()
         self._client = None
         self._thread = None
         self._loop = None

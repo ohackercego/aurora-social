@@ -71,6 +71,16 @@ class Contas:
             return ProvedorSignal(
                 conta, self.barramento, self.banco,
                 pasta_sessoes=config.pasta_sessoes(conta.id))
+        if conta.servico == "discord":
+            from aurora_social.provedores.discord import ProvedorDiscord
+            token = ""
+            for d in self.cfg.contas():
+                if d.get("id") == conta.id:
+                    token = d.get("token") or ""
+                    break
+            return ProvedorDiscord(
+                conta, self.barramento, self.banco, token=token,
+                pasta_sessoes=config.pasta_sessoes(conta.id))
         log.warning("serviço ainda sem suporte: %s", conta.servico)
         return None
 

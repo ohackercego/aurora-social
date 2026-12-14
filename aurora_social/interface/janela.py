@@ -12463,12 +12463,54 @@ class Janela(wx.Frame):
                 conta_discord = dados
                 break
         if conta_discord is None:
-            self.fala.falar("Nenhuma conta do Discord. Use Novo, Nova "
-                            "conta e escolha Discord.")
-            wx.MessageBox("Nenhuma conta do Discord conectada. Crie em "
-                          "Novo, Nova conta.", NOME,
-                          wx.OK | wx.ICON_INFORMATION)
+            from aurora_social.interface.discord_login import                 DialogoLoginDiscord
+            dlg = DialogoLoginDiscord(self)
+            resultado = dlg.ShowModal()
+            token = dlg.token
+            dlg.Destroy()
+            if resultado != wx.ID_OK or not token:
+                return
+            conta_discord = self._criar_conta_discord(token)
+        if conta_discord is None:
             return
+        p = self.contas.provedor(conta_discord["id"])
+        if p is None or not hasattr(p, "_guilds"):
+            self.fala.falar("A conta do Discord não está conectada.")
+            wx.MessageBox("A conta do Discord não está conectada.", NOME,
+                          wx.OK | wx.ICON_WARNING)
+            return
+        from aurora_social.interface.discord_painel import PainelDiscord
+        PainelDiscord(self, p).Show()
+
+    def _criar_conta_discord(self, token):
+        """Cria a conta do Discord com o token da sessão e liga o provedor.
+        Devolve os dados da conta, ou None."""
+        import uuid as _uuid
+        from aurora_social.provedores.discord import DISCORD_SELF_OK
+        if not DISCORD_SELF_OK:
+            wx.MessageBox("A biblioteca do Discord não está instalada "
+                          "nesta cópia.", NOME, wx.OK | wx.ICON_ERROR)
+            return None
+        conta_id = "discord-%s" % _uuid.uuid4().hex[:8]
+        dados = {"id": conta_id, "servico": "discord",
+                 "nome": "Discord", "token": token, "ativa": True}
+        contas_existentes = self.cfg.dados.get("contas") or []
+        contas_existentes.append(dados)
+        self.cfg.dados["contas"] = contas_existentes
+        self.cfg.salvar()
+        try:
+            from aurora_social.nucleo.contas import Conta
+            conta = Conta(conta_id, "discord", "")
+            p = self.contas.fabrica(conta)
+            if p is not None:
+                self.contas.contas[conta.id] = conta
+                self.contas.provedores[conta.id] = p
+                p.iniciar()
+        except Exception:
+            log.exception("erro ao ligar a conta do Discord")
+        self.fala.falar("Conta do Discord adicionada. Carregando os "
+                        "servidores.")
+        return self.cfg.dados.get("contas")[-1]
         p = self.contas.provedor(conta_discord["id"])
         if p is None or not hasattr(p, "_guilds"):
             self.fala.falar("A conta do Discord não está conectada.")
