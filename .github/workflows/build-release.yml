@@ -43,7 +43,8 @@ jobs:
       - name: Re-gerar a lista de conferencia dos arquivos FINAIS (exe e zip)
         shell: python
         run: |
-          import hashlib, zipfile, tempfile
+          import hashlib, zipfile, tempfile, os, sys
+          sys.path.insert(0, os.getcwd())   # shell:python roda de um temp
           from pathlib import Path
           from aurora_social.nucleo import copia_oficial
           saida = Path("lancamento")
