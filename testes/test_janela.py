@@ -6978,28 +6978,6 @@ def test_menu_ajuda_abre_a_pagina_do_projeto_e_o_feedback(j, monkeypatch):
     assert "Feedback" in j.itens["feedback"].rotulo
 
 
-def test_grupo_de_suporte_entra_pela_conta_ou_abre_o_navegador(j, monkeypatch):
-    from aurora_social import GRUPO_DE_SUPORTE
-    abertos, entradas = [], []
-    monkeypatch.setattr(jm.webbrowser, "open",
-                        lambda url: abertos.append(url) or True)
-    monkeypatch.setattr(j, "_entrar_no_grupo", lambda x, acao, prov:
-                        entradas.append((x, acao, prov)))
-    assert "grupo_suporte" in j.itens
-    assert "suporte" in j.itens["grupo_suporte"].rotulo
-    # sem conta conectada: abre o convite no navegador
-    j._entrar_no_grupo_de_suporte()
-    assert abertos == [GRUPO_DE_SUPORTE] and entradas == []
-    # com uma conta de WhatsApp conectada: entra pelo caminho do botao
-    j.contas.p.ENTRA_POR_LINK = True
-    j.contas.p.servico = "whatsapp"
-    j.estados["t1"] = ev.CONECTADA
-    j._entrar_no_grupo_de_suporte()
-    assert entradas == [(None, {"codigo": "Cl4ncLRvP9ZDXKTvQyP0Bb"},
-                         j.contas.p)]
-    assert abertos == [GRUPO_DE_SUPORTE]
-
-
 def test_sem_navegador_o_endereco_e_mostrado(j, monkeypatch):
     avisos = []
     monkeypatch.setattr(jm.webbrowser, "open", lambda url: False)

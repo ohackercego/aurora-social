@@ -1230,6 +1230,7 @@ class Janela(wx.Frame):
         item(m_aj, "treinamento", "T&reinamento do teclado\tCtrl+F1")
         item(m_aj, "novidades", "&Novidades desta versão")
         item(m_aj, "pagina_projeto", "&Página do projeto na internet")
+        item(m_aj, "discord_servidores", "Discord: &servidores e canais...")
         item(m_aj, "colaborar", "Colaborar &financeiramente...")
         item(m_aj, "feedback", "&Feedback: relatar um problema ou sugerir "
                                "algo...")
@@ -1482,6 +1483,7 @@ class Janela(wx.Frame):
             "novidades": lambda e: self._abrir_pagina("novidades.html"),
             "pagina_projeto": lambda e: self._abrir_na_internet(
                 PAGINA_DO_PROJETO),
+            "discord_servidores": lambda e: self._abrir_painel_discord(),
             "colaborar": lambda e: self._colaborar(),
             "feedback": lambda e: self._feedback(),
             "uso_dados": lambda e: self._ver_uso(),
@@ -12452,6 +12454,29 @@ class Janela(wx.Frame):
             self._fechar_conversa()
         self._abrir_conversa(conv)
         self.fala.falar("Conversa com %s." % conv.nome, interromper=True)
+
+    def _abrir_painel_discord(self):
+        """A arvore de servidores e canais do Discord (a conta ativa)."""
+        conta_discord = None
+        for dados in self.cfg.contas():
+            if dados.get("servico") == "discord":
+                conta_discord = dados
+                break
+        if conta_discord is None:
+            self.fala.falar("Nenhuma conta do Discord. Use Novo, Nova "
+                            "conta e escolha Discord.")
+            wx.MessageBox("Nenhuma conta do Discord conectada. Crie em "
+                          "Novo, Nova conta.", NOME,
+                          wx.OK | wx.ICON_INFORMATION)
+            return
+        p = self.contas.provedor(conta_discord["id"])
+        if p is None or not hasattr(p, "_guilds"):
+            self.fala.falar("A conta do Discord não está conectada.")
+            wx.MessageBox("A conta do Discord não está conectada.", NOME,
+                          wx.OK | wx.ICON_WARNING)
+            return
+        from aurora_social.interface.discord_painel import PainelDiscord
+        PainelDiscord(self, p).Show()
 
     @seguro
     def _ver_chamadas(self):
