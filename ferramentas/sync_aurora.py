@@ -53,19 +53,31 @@ def main():
     print("push remote:", push_remote)
 
     upref = None
-    if sh(["git", "fetch", "upstream", "main"]).returncode == 0:
+    if sh(["git", "fetch", "upstream", "main", "--tags"]).returncode == 0:
         upref = "upstream/main"
-    elif sh(["git", "fetch", "origin", "main"]).returncode == 0:
+    elif sh(["git", "fetch", "origin", "main", "--tags"]).returncode == 0:
         upref = "origin/main"
     else:
         raise SystemExit("falha no fetch do upstream")
-    up = sh(["git", "rev-parse", upref]).stdout.strip()
-    head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
-    print("upstream:", up[:12], "| head:", head[:12])
-    ancestral = sh(["git", "merge-base", "--is-ancestor", up, "HEAD"])
+
+    # gatilho por RELEASE/TAG: sincroniza quando o upstream publica versao nova.
+    # (autor sempre publica tag + CHANGELOG juntos; tags sao datas "2026.12.12.0")
+    def chave(t):
+        try:
+            return [int(x) for x in t.split(".")]
+        except ValueError:
+            return [0]
+
+    tags = [t for t in sh(["git", "tag", "-l"]).stdout.split() if t[:2] == "20"]
+    if not tags:
+        raise SystemExit("nenhuma tag de versao encontrada")
+    ultima = max(tags, key=chave)
+    ancestral = sh(["git", "merge-base", "--is-ancestor", ultima, "HEAD"])
+    print("ultima release do original:", ultima)
     if ancestral.returncode == 0:
-        print("sem atualizacao do original (fork ja contem o upstream).")
+        print("sem atualizacao: fork ja contem a ultima release.")
         return
+    upref = ultima  # merge ate o commit marcado pela tag (versao estavel)
 
     r = sh(["git", "merge", upref, "--no-edit"])
     if r.returncode != 0:
