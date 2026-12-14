@@ -98,12 +98,12 @@ print(",".join(modulos.instalados()))
 
 @pytest.mark.parametrize("bloqueados,sobram", [
     ("neonize,aurora_social.provedores.whatsapp,"
-     "aurora_social.provedores.chamadas_whatsapp,livekit", "telegram,signal,chamadas_telegram,imagem_video"),
+     "aurora_social.provedores.chamadas_whatsapp,livekit", "telegram,signal,chamadas_telegram,discord,imagem_video"),
     ("telethon,pytgcalls,aurora_social.provedores.telegram,"
      "aurora_social.provedores.chamadas_telegram,"
-     "aurora_social.provedores.chat_de_voz_telegram", "whatsapp,chamadas_whatsapp,signal,imagem_video"),
+     "aurora_social.provedores.chat_de_voz_telegram", "whatsapp,chamadas_whatsapp,signal,discord,imagem_video"),
     ("pytgcalls,livekit,aurora_social.provedores.chamadas_telegram,"
-     "aurora_social.provedores.chamadas_whatsapp", "whatsapp,telegram,signal,imagem_video"),
+     "aurora_social.provedores.chamadas_whatsapp", "whatsapp,telegram,signal,discord,imagem_video"),
 ])
 def test_janela_abre_sem_os_modulos(bloqueados, sobram):
     """O programa nao pode depender, na abertura, do que o usuario deixou de
