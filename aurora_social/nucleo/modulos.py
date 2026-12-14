@@ -50,6 +50,13 @@ MODULOS = (
            ("telegram",),
            ("aurora_social.provedores.chamadas_telegram",
             "aurora_social.provedores.chat_de_voz_telegram", "pytgcalls")),
+    Modulo("discord", "Discord (experimental)",
+           "Conversar pelo Discord pela sua própria conta: servidores, "
+           "canais de texto e voz, DMs e entrada em canais de voz.",
+           (), ("aurora_social.provedores.discord", "discord"),
+           "AVISO: o Discord proíbe automação de contas de usuário "
+           "(self-bots). Este módulo usa a sua conta com o seu token e "
+           "o risco de suspensão é de quem ativa."),
     Modulo("imagem_video", "Imagem e vídeo (OpenCV)",
            "Ler código QR (arquivo e câmera), preparar fotos de perfil e de "
            "grupo, mostrar o vídeo das chamadas e descrever vídeos com IA.",

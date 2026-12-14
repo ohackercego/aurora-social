@@ -19,8 +19,13 @@ winrt-Windows.Foundation>=3.2
 winrt-Windows.Security.Credentials.UI>=3.2
 comtypes>=1.4
 
-accessible-output2>=0.14
-pycryptodomex>=3.24
-pillow>=13
-cryptography>=51
+accessible-output2>=0.14
+
+pycryptodomex>=3.24
+
+pillow>=13
+
+cryptography>=51
+
 python-magic-bin>=0.4.14
+discord.py-self[voice]>=2.1.0
