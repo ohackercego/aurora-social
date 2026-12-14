@@ -579,17 +579,36 @@ def migrar_dados_legado():
     r"""A versao Aurora Social guarda os dados em %APPDATA%\Aurora Social; a
     instalacao antiga (nome anterior) usava %APPDATA%\TeleZapp. Se houver
     dados antigos e a pasta nova ainda nao existir, move a pasta inteira,
-    renomeia o banco principal e atualiza os ids internos gravados. Chamada
-    no inicio da abertura, antes de o registro criar a pasta nova."""
+    renomeia o banco principal e atualiza os ids internos gravados. Se a pasta
+    nova existe mas ainda nao tem uso de verdade (nenhum banco nem
+    configuracao), traz o conteudo item a item. Chamada no inicio da
+    abertura, antes de o registro criar a pasta nova. Devolve (fez, motivo)
+    para a abertura avisar quando a pasta antiga estiver presa em uso."""
+    import shutil
     base = os.environ.get("APPDATA") or os.path.expanduser("~")
     antigo = os.path.join(base, "TeleZapp")
     novo = os.path.join(base, NOME)
-    if not os.path.isdir(antigo) or os.path.exists(novo):
-        return False
+    if not os.path.isdir(antigo):
+        return False, ""
+    sem_uso = not any(os.path.exists(os.path.join(
+        novo, n)) for n in ("aurora_social.db", "telezapp.db", "config.json"))
+    if os.path.isdir(novo) and not sem_uso:
+        return False, ""          # ja tem dados de verdade: nao mexe
     try:
-        os.rename(antigo, novo)
-    except OSError:
-        return False
+        if not os.path.isdir(novo):
+            os.rename(antigo, novo)
+        else:
+            for item in os.listdir(antigo):
+                origem = os.path.join(antigo, item)
+                destino = os.path.join(novo, item)
+                if os.path.exists(destino):
+                    continue
+                shutil.move(origem, destino)
+            shutil.rmtree(antigo, ignore_errors=True)
+    except OSError as e:
+        return False, ("a pasta do %s anterior esta em uso ou travada "
+                       "(%s); feche o programa anterior e abra o %s de "
+                       "novo para trazer seus dados" % ("TeleZapp", e, NOME))
     db_antigo = os.path.join(novo, "telezapp.db")
     db_novo = os.path.join(novo, "aurora_social.db")
     if os.path.isfile(db_antigo) and not os.path.exists(db_novo):
@@ -612,4 +631,4 @@ def migrar_dados_legado():
                         f.write(t2)
             except (OSError, UnicodeDecodeError):
                 pass
-    return True
+    return True, ""

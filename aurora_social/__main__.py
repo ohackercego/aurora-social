@@ -248,10 +248,10 @@ def main():
     if "--desinstalar" in sys.argv[1:]:
         from aurora_social.interface.instalacao import desinstalar_pelo_aplicativo
         return desinstalar_pelo_aplicativo()
+    motivo_migracao = ""
     try:
         from aurora_social.nucleo.instalacao import migrar_dados_legado
-        if migrar_dados_legado():
-            pass          # a migracao sera vista no log de ambiente abaixo
+        _, motivo_migracao = migrar_dados_legado()
     except Exception:
         pass              # sem dados antigos ou sem permissao: segue do zero
     from aurora_social import NOME, VERSAO, config
@@ -323,6 +323,9 @@ def main():
     etapa(log, "componentes carregados")
     app = wx.App(False)
     etapa(log, "aplicativo wx criado")
+    if motivo_migracao:
+        wx.MessageBox("Parte dos seus dados antigos não pôde ser trazida: "
+                      "%s" % motivo_migracao, NOME, wx.OK | wx.ICON_WARNING)
     try:
         from aurora_social.interface import limite_de_lista
         limite_de_lista.instalar()     # som de limite em todas as listas
