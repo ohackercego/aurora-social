@@ -185,7 +185,7 @@ def test_texto_da_janela_de_atualizacao():
     t = texto_da_atualizacao(lanc, "2026.10.19.0", True, "D:/dados")
     assert t.startswith("Versão 2026.10.20.0 do Aurora Social disponível")
     assert "versão 2026.10.19.0" in t and "pré-lançamento" in t
-    assert "3 MB" in t and t.index("- C") < t.index("- B")
+    assert "MB" not in t and t.index("- C") < t.index("- B")
     assert "Deseja baixar e instalar" in t
     sem = texto_da_atualizacao(lanc, "2026.10.19.0", False, "D:/dados")
     assert "Deseja baixar" not in sem and "página de download" in sem

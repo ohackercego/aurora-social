@@ -33,7 +33,7 @@ func mascararEndereco(valor any) string {
 
 func atributosDoPacote(node *waBinary.Node) string {
 	var partes []string
-	for _, nome := range []string{"type", "mediatype", "category", "edit", "offline", "v"} {
+	for _, nome := range []string{"id", "type", "mediatype", "category", "edit", "offline", "v", "error", "code", "class", "text"} {
 		if valor, tem := node.Attrs[nome]; tem {
 			partes = append(partes, fmt.Sprintf("%s=%v", nome, valor))
 		}
@@ -60,4 +60,19 @@ func registrarPacote(node *waBinary.Node) {
 	pacotesMu.Lock()
 	defer pacotesMu.Unlock()
 	_, _ = pacotesSaida.WriteString(linha)
+}
+
+// registrarSaida grava uma linha do que o TeleZapp enviou (so com TELEZAPP_PACOTES).
+func registrarSaida(texto string) {
+	pacotesUmaVez.Do(func() {
+		if caminho := os.Getenv("TELEZAPP_PACOTES"); caminho != "" {
+			pacotesSaida, _ = os.OpenFile(caminho, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+		}
+	})
+	if pacotesSaida == nil {
+		return
+	}
+	pacotesMu.Lock()
+	defer pacotesMu.Unlock()
+	_, _ = pacotesSaida.WriteString(time.Now().Format("15:04:05") + " ENVIADO " + texto + "\n")
 }

@@ -1,9 +1,11 @@
-"""Sincroniza o fork (ohackercego/TeleZapp) com o upstream (reffehcsoibaf/TeleZapp)
-mantendo o rebrand Aurora Social e o modulo Signal.
+# -*- coding: utf-8 -*-
+"""Sincroniza o fork Aurora Social com o upstream Aurora Social.
 
-Uso: python ferramentas/sync_aurora.py
-Passos: fetch upstream/origin -> merge origin/main (upstream) -> re-aplica rebrand
--> commit -> push fork.
+- Busca o upstream (reffehcsoibaf/Aurora Social) e compara com HEAD.
+- Se houver commit novo: merge; em conflito, pega a versao do upstream e
+  re-aplica o rebrand "Aurora Social" sobre ela (modulo Signal e preservado
+  com --ours).
+- Push para o remote de destino (no GitHub Actions: origin = o fork).
 """
 import re
 import subprocess
@@ -14,10 +16,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 PROTEGE = re.compile(r"(Roaming[\/]+TeleZapp|AppData.*TeleZapp|TeleZapp\.db|telezapp\.db)")
 
 
-def sh(cmd, **kw):
-    r = subprocess.run(cmd, cwd=RAIZ, capture_output=True, text=True, **kw)
-    print(r.stdout[-600:] if r.stdout else "", r.stderr[-300:] if r.returncode else "")
-    return r.returncode == 0
+def sh(cmd):
+    return subprocess.run(cmd, cwd=RAIZ, capture_output=True, text=True)
 
 
 def rebrand():
@@ -26,27 +26,68 @@ def rebrand():
         if not f.is_file() or f.suffix not in (".py", ".bat", ".md", ".txt", ".html", ".json"):
             continue
         parts = f.parts
-        if ".git" in parts or "presage" in parts or "dados" in parts or "dados-instalado" in parts:
+        if any(x in parts for x in (".git", "presage", "dados", "dados-instalado",
+                                    "build-pyinstaller", ".pytest_cache")):
             continue
         try:
             t = f.read_text(encoding="utf-8")
         except Exception:
             continue
-        if "TeleZapp" not in t:
+        if "Aurora Social" not in t:
             continue
-        novo = re.sub(r"TeleZapp", lambda m: "Aurora Social" if not PROTEGE.search(
-            t[max(0, m.start()-60):m.end()+40]) else "TeleZapp", t)
+        novo = re.sub(r"Aurora Social", lambda m: "Aurora Social" if not PROTEGE.search(
+            t[max(0, m.start()-60):m.end()+40]) else "Aurora Social", t)
         if novo != t:
-            f.write_text(novo, encoding="utf-8", newline="\n")
+            f.write_text(novo, encoding="utf-8")
             total += 1
-    print("rebrand re-aplicado em", total, "arquivos")
+    return total
 
 
-if not sh(["git", "fetch", "origin", "main"]):
-    sys.exit(1)
-sh(["git", "merge", "origin/main", "--no-edit"])
-rebrand()
-sh(["git", "add", "-A"])
-sh(["git", "commit", "-m", "sync upstream + rebrand Aurora Social", "--allow-empty"])
-sh(["git", "push", "fork", "HEAD:main"])
-print("sync concluido: fork atualizado com upstream + rebrand + modulo signal")
+def main():
+    remotes = sh(["git", "remote"]).stdout.split()
+    origin_url = sh(["git", "remote", "get-url", "origin"]).stdout
+    if "reffehcsoibaf" in origin_url and "fork" in remotes:
+        push_remote = "fork"
+    else:
+        push_remote = "origin"
+    print("push remote:", push_remote)
+
+    upref = None
+    if sh(["git", "fetch", "upstream", "main"]).returncode == 0:
+        upref = "upstream/main"
+    elif sh(["git", "fetch", "origin", "main"]).returncode == 0:
+        upref = "origin/main"
+    else:
+        raise SystemExit("falha no fetch do upstream")
+    up = sh(["git", "rev-parse", upref]).stdout.strip()
+    head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
+    print("upstream:", up[:12], "| head:", head[:12])
+    if up == head:
+        print("sem atualizacao do original.")
+        return
+
+    r = sh(["git", "merge", upref, "--no-edit"])
+    if r.returncode != 0:
+        conflitos = sh(["git", "diff", "--name-only", "--diff-filter=U"]).stdout.split()
+        print("conflitos:", len(conflitos), "-> theirs + rebrand (signal.py = ours)")
+        for c in conflitos:
+            if "provedores" in c and "signal" in c:
+                sh(["git", "checkout", "--ours", c])
+            else:
+                sh(["git", "checkout", "--theirs", c])
+        rebrand()
+        sh(["git", "add", "-A"])
+        r = sh(["git", "commit", "-m", "sync upstream + rebrand Aurora Social (conflitos auto)"])
+
+    n = rebrand()
+    if n:
+        sh(["git", "add", "-A"])
+        sh(["git", "commit", "-m", "rebrand Aurora Social sobre atualizacao upstream"])
+    print("rebrand extra em", n, "arquivos")
+
+    r = sh(["git", "push", push_remote, "HEAD:main"])
+    print("push:", "ok" if r.returncode == 0 else r.stderr[-300:])
+
+
+if __name__ == "__main__":
+    main()

@@ -32,8 +32,8 @@ class ErroRelato(Exception):
 
 VIAS = (("telegram", "Telegram"), ("whatsapp", "WhatsApp"),
         ("email", "E-mail"))
-DICAS = {"telegram": "Contato: seu usuário do Telegram (como @fulano) ou o "
-                     "número do telefone com DDD",
+DICAS = {"telegram": "Contato: seu usuário do Telegram, como @fulano "
+                     "(não use o número)",
          "whatsapp": "Contato: seu número de WhatsApp com DDD",
          "email": "Contato: seu endereço de e-mail"}
 
@@ -57,8 +57,13 @@ def contato_de(via, valor):
         if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", t):
             return "", "Escreva o e-mail completo, como nome@exemplo.com."
         return "%s: %s" % (nome, t), ""
-    if via == "whatsapp" or (via == "telegram" and not re.search(
-            r"[A-Za-z_]", t) and t):
+    if via == "telegram" and t and not re.search(r"[A-Za-z_]", t):
+        # so respondo no Telegram a quem tem @usuario: numero so de quem
+        # esta nos meus contatos
+        return "", ("No Telegram escreva o seu @usuario, como @fulano. "
+                    "Número de telefone não funciona aqui; se preferir "
+                    "usar o número, escolha WhatsApp.")
+    if via == "whatsapp":
         fone = modelos.normalizar_telefone(t)
         if fone is None:
             return "", "Escreva o número com DDD, como 21 99999-8888."
@@ -66,7 +71,7 @@ def contato_de(via, valor):
     usuario = t[1:] if t.startswith("@") else t
     if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", usuario):
         return "", ("Escreva o usuário do Telegram, como @fulano (de 5 a 32 "
-                    "letras, números ou _), ou o número com DDD.")
+                    "letras, números ou _).")
     return "%s: @%s" % (nome, usuario), ""
 
 

@@ -15,9 +15,6 @@ def texto_da_atualizacao(lanc, atual, pode_instalar, pasta_dados):
         lanc.versao, NOME, atual)]
     if lanc.pre:
         linhas.append("Esta versão é um pré-lançamento (experimental).")
-    if lanc.tamanho:
-        linhas.append("Tamanho do download: %.0f MB." %
-                      (lanc.tamanho / 1048576))
     linhas += ["", "Novidades desde a sua versão:"]
     historico = lanc.historico or [(lanc.versao, lanc.notas or
                                     "(sem texto de novidades)")]

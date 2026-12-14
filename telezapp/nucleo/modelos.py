@@ -5,6 +5,7 @@ o leitor de tela fala para cada item. Sem dependencia de wxPython."""
 import json
 import os
 import re
+import threading
 import time
 import unicodedata
 from dataclasses import dataclass
@@ -198,11 +199,24 @@ def expira_em(data, segundos):
 
 
 # ---------------------------------------------------- links, botoes, mencoes
+# Resultado de extras_de da mensagem que formatar() esta montando: cada linha
+# chamava extras_de umas 15 vezes (JSON + 24 campos), e em conversa grande isso
+# era o maior custo de abri-la. So vale dentro de uma chamada de formatar.
+_extras_em_uso = threading.local()
+
+
 def extras_de(msg):
     """{'links': [[endereco, texto]], 'botoes': [[rotulo, endereco]],
     'mencoes': [{'nome', 'usuario', 'id', 'telefone'}],
     'acoes': [{'tipo', 'rotulo', 'id', 'indice', 'descricao'}]} da mensagem; as
     chaves que nao existem vem como lista vazia."""
+    em_uso = getattr(_extras_em_uso, "valor", None)
+    if em_uso is not None and em_uso[0] is msg and em_uso[1] == msg.extras:
+        return em_uso[2]
+    return _ler_extras(msg)
+
+
+def _ler_extras(msg):
     try:
         dados = json.loads(msg.extras) if msg.extras else {}
     except ValueError:
@@ -933,6 +947,19 @@ def trecho_da_ia(msg):
 
 def formatar(m, estilo, anterior=None, agora=None, respondida=None,
              quem=None, itens=None, autor_so_quando_muda=None):
+    """Uma linha da lista de mensagens (ver _formatar). Os extras da mensagem
+    sao lidos uma vez so para a linha toda."""
+    antes = getattr(_extras_em_uso, "valor", None)
+    _extras_em_uso.valor = (m, m.extras, _ler_extras(m))
+    try:
+        return _formatar(m, estilo, anterior, agora, respondida, quem, itens,
+                         autor_so_quando_muda)
+    finally:
+        _extras_em_uso.valor = antes
+
+
+def _formatar(m, estilo, anterior=None, agora=None, respondida=None,
+              quem=None, itens=None, autor_so_quando_muda=None):
     """Uma linha da lista de mensagens.
 
     respondida: a mensagem respondida (Mensagem), se conhecida; ou só o nome

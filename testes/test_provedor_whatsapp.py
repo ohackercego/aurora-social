@@ -492,6 +492,23 @@ def test_entrada_e_saida_de_membros_viram_aviso_no_grupo(amb):
         "+5551922220000 saiu do grupo."]
 
 
+def test_saida_de_membro_so_avisa_quem_e_admin(amb):
+    amb.f["Message"](amb.c, evento(
+        "G9", E.Message(conversation="oi"), chat="12345", grupo=True,
+        remetente="5551988887777"))
+    esperar(amb.fila, ev.MensagemNova)
+    g, bia = jid("12345", "g.us"), jid("5551922220000")
+    amb.p._sou_admin_do_grupo = lambda jid: False
+    amb.f["GroupInfoEvent"](amb.c, N.GroupInfoEvent(
+        JID=g, Sender=bia, Timestamp=1700000200, Leave=[bia]))
+    assert [x for x in amb.banco.mensagens("w1", "12345@g.us")
+            if x.tipo == m.AVISO_MEMBROS] == []
+    amb.p._sou_admin_do_grupo = lambda jid: True
+    amb.f["GroupInfoEvent"](amb.c, N.GroupInfoEvent(
+        JID=g, Sender=bia, Timestamp=1700000300, Leave=[bia]))
+    esperar(amb.fila, ev.MensagemNova)
+
+
 def test_nomes_de_grupos_sao_conferidos_depois_de_ficar_fora(amb):
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
@@ -3134,6 +3151,33 @@ def test_chamada_atendida_pelo_telezapp_nao_vira_perdida(amb):
     texto = esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto
     assert texto.startswith("Chamada de voz atendida, durou ")
     assert "perdida" not in texto and "outro aparelho" not in texto
+
+
+def test_desligar_aqui_fecha_a_linha_da_chamada(amb):
+    """Quem desliga (ou recusa) pelo Aurora Social nao recebe o aviso de fim do
+    servidor: o modulo de voz avisa e a linha deixa de ser "tocando"."""
+    amb.f["Connected"](amb.c, N.Connected())
+    esperar(amb.fila, ev.ContaPronta)
+    amb.p._ao_fim_sincronia(None, None)
+    agora = int(time.time())
+    amb.f["CallOffer"](amb.c, _chamada("oferta", "D1", ts=agora))
+    esperar(amb.fila, ev.ChamadaWhatsApp)
+    amb.p._chamada_atendida_aqui("D1")
+    amb.p._chamada_encerrada_aqui("D1", "")
+    texto = esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto
+    assert texto.startswith("Chamada de voz atendida")
+    assert "tocando" not in texto
+    guardada = amb.banco.mensagem(
+        "w1", "5551988887777@s.whatsapp.net", "chamada-D1")
+    assert "tocando" not in guardada.texto
+    # o aviso do servidor que chegar depois nao muda nada de novo
+    amb.f["CallTerminate"](amb.c, _chamada("fim", "D1", ts=agora + 60))
+    amb.fila.put(None)
+    # recusada por mim antes de atender
+    amb.f["CallOffer"](amb.c, _chamada("oferta", "D2", ts=int(time.time())))
+    esperar(amb.fila, ev.ChamadaWhatsApp)
+    amb.p._chamada_encerrada_aqui("D2", "recusada")
+    assert esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto ==         "Chamada de voz recusada"
 
 
 def test_chamada_atendida_em_outro_aparelho_e_recusada(amb):

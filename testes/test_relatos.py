@@ -36,8 +36,9 @@ def test_contato_leva_a_via_e_confere_o_formato():
     assert rl.contato_de("telegram", "fulano_1") == ("Telegram: @fulano_1", "")
     assert rl.contato_de("telegram", "@fulano_1")[0] == "Telegram: @fulano_1"
     assert rl.contato_de("telegram", "ab")[1]
-    assert rl.contato_de("telegram", "21 99999-8888") == (
-        "Telegram: +5521999998888", "")
+    # Telegram nao aceita numero: so respondo a quem tem @usuario
+    assert rl.contato_de("telegram", "21 99999-8888")[0] == ""
+    assert "WhatsApp" in rl.contato_de("telegram", "+55 21 99999-8888")[1]
     assert [rl.via_de(x) for x in ("a@b.com", "21977425383", "@fulano")] == [
         "email", "whatsapp", "telegram"]
 

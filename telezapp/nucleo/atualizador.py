@@ -188,10 +188,11 @@ def url_do_arquivo(tag, sha):
 
 
 def baixar_diferencas(lanc, pasta, programa, progresso=None, preparando=None,
-                      abrir=_abrir, cancelado=None):
+                      abrir=_abrir, cancelado=None, verificando=None):
     """Monta a pasta nova baixando so os arquivos que mudaram: os iguais aos
     da pasta em uso (`programa`) sao copiados, e os modulos que a pessoa nao
-    instalou nem entram. `progresso(feito, total)` conta bytes baixados;
+    instalou nem entram. `verificando(feito, total)` conta os arquivos
+    conferidos com os da pasta em uso; `progresso(feito, total)`, bytes baixados;
     `preparando(feito, total)`, arquivos copiados. Devolve a pasta Aurora Social
     montada. Levanta UsarZip se nao der (o chamador baixa o zip inteiro) e
     ErroAtualizacao se a pessoa cancelou."""
@@ -272,8 +273,12 @@ def baixar_diferencas(lanc, pasta, programa, progresso=None, preparando=None,
         pular = set() if lista is None else pm.arquivos_a_pular(
             pm.ler_manifesto(nova), lista)
         copiar, baixar = [], []
+        conferidos = 0
         for rel, info in arquivos.items():
             checar()
+            conferidos += 1
+            if verificando:
+                verificando(conferidos, len(arquivos))
             if (rel == pm.MANIFESTO or rel in pular
                     or rel.split("/")[0] in MANTER
                     or _caminho_seguro(nova, rel) is None):

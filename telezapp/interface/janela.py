@@ -92,6 +92,7 @@ from telezapp.nucleo.ia import provedores as prov_ia
 from telezapp.nucleo.ia import limites as limites_ia
 from telezapp.nucleo.ia.provedores import ErroIA
 from telezapp.nucleo import backup
+from telezapp.nucleo import be_my_eyes
 from telezapp.nucleo import codigo_secreto
 from telezapp.nucleo import lista_conversas as lista_conv_nucleo
 from telezapp.nucleo import online as online_nucleo
@@ -792,6 +793,7 @@ class Janela(wx.Frame):
             lambda d: wx.CallAfter(self.cfg.set, "ia_limites_aprendidos", d))
         self._ocultas = []        # [(nome, janela)] escondidas pela pessoa
         self._ia_pendentes = {}   # chave da mensagem -> esperando o download
+        self._bme_pendentes = {}  # idem, para o Be My Eyes
         self._copia_pendente = {}  # chave -> mensagem a copiar ao baixar
         self._ia_ocupadas = set()  # mensagens que a IA esta processando
         self._lote_resumo = None   # midias sendo processadas para um resumo
@@ -2364,14 +2366,14 @@ class Janela(wx.Frame):
                 antes, bool(self._online_varrendo.get(e.conta_id)),
                 chave == self.atual):
             conv = self.indice.get(chave) or self._online_extras.get(chave)
-            if conv is not None and conv.nome:
+            if conv is not None and conv.nome and                     not self._avisos_calados():
                 self.fala.falar(online_nucleo.texto_aviso(conv.nome))
         elif e.estado == "offline" and self.cfg.get("online_avisar_saida") \
                 and online_nucleo.deve_avisar_saida(
                     online_nucleo.aviso_valido(self.cfg.get("online_avisar")),
                     antes, chave == self.atual):
             conv = self.indice.get(chave) or self._online_extras.get(chave)
-            if conv is not None and conv.nome:
+            if conv is not None and conv.nome and                     not self._avisos_calados():
                 self.fala.falar(online_nucleo.texto_aviso_saida(conv.nome))
         if antes != e.estado:
             self._online_set = frozenset(self.online.online())
@@ -6604,7 +6606,10 @@ class Janela(wx.Frame):
         if self.dlg_chamada is not None and self.dlg_chamada.chamada is c:
             self.dlg_chamada.mostrar()
             if not c.ativa:
-                self._reexibir(self.dlg_chamada)   # acabou: volta para fechar
+                if self.cfg.get("fechar_chamada_ao_encerrar"):
+                    self.dlg_chamada.fechar()
+                else:
+                    self._reexibir(self.dlg_chamada)   # acabou: volta para fechar
             return
         if self._toque_sem_janela(c):
             return
@@ -6648,7 +6653,8 @@ class Janela(wx.Frame):
             tela=self.cfg.get("chamada_tela") or "",
             saidas_pc=p.saidas_do_computador() if com_som_pc else (),
             saida_pc=self.cfg.get("chamada_saida_pc") or "",
-            tela_com_som=bool(self.cfg.get("chamada_tela_com_som")))
+            tela_com_som=bool(self.cfg.get("chamada_tela_com_som")),
+            cfg=self.cfg)
         self.dlg_chamada.ao_interagir = self._chamada_interagiu
         self.dlg_chamada.Show()
         if hasattr(self.dlg_chamada, "Raise"):
@@ -7801,11 +7807,12 @@ class Janela(wx.Frame):
                         interromper=True)
 
     @seguro
-    def _escolher_dispositivos(self):
-        """Janela de dispositivos de som: vale para tocar, gravar e ligar."""
+    def _escolher_dispositivos(self, dona=None):
+        """Janela de dispositivos de som: vale para tocar, gravar e ligar.
+        `dona` e a janela aberta por cima da qual ela nasce (Configuracoes)."""
         mic, saida = self._dispositivos_da_chamada()
         escolha = ui_dispositivos.escolher(
-            self, mic, saida, self.cfg.get("notificacao_saida") or "")
+            dona or self, mic, saida, self.cfg.get("notificacao_saida") or "")
         if escolha is None:
             return
         mic, saida, aviso = escolha
@@ -9826,9 +9833,71 @@ class Janela(wx.Frame):
             return []
         rotulo = self.ROTULOS_IA[genero]
         if m.extras_de(x)["ia"].get("texto"):
-            return [("Ver a " + m.rotulo_da_ia(x), lambda: self._ia_ver(x)),
-                    (rotulo + " de novo", lambda: self._ia_processar(x))]
-        return [(rotulo, lambda: self._ia_processar(x))]
+            itens = [("Ver a " + m.rotulo_da_ia(x), lambda: self._ia_ver(x)),
+                     (rotulo + " de novo", lambda: self._ia_processar(x))]
+        else:
+            itens = [(rotulo, lambda: self._ia_processar(x))]
+        if genero in ("imagem", "figurinha") and be_my_eyes.instalado():
+            itens.append(("Descrever com o Be My Eyes",
+                          lambda: self._bme_descrever(x)))
+        return itens
+
+    def _bme_descrever(self, x):
+        """Abre a imagem no Be My Eyes, que a descreve e fala na janela dele.
+        Baixa a midia antes, se preciso."""
+        if x.tipo not in armazem.BAIXAVEIS or self.midias is None:
+            return
+        caminho = self.midias.caminho(x)
+        if not caminho:
+            if self.banco.foi_limpa(x.conta_id, x.conversa_id, x.id):
+                bipe("erro")
+                self.fala.falar(TEXTO_LIMPA, interromper=True)
+                return
+            self._bme_pendentes[x.chave] = x
+            self.midias.baixar(x)
+            self.fala.falar("Baixando a mídia primeiro.", interromper=True)
+            return
+        leitura = None
+        try:
+            if self.cfg.get("be_my_eyes_capturar"):
+                leitura = be_my_eyes.iniciar_leitura(
+                    fechar=bool(self.cfg.get("be_my_eyes_fechar")))
+            pasta = os.path.join(config.pasta_temporaria(), "be-my-eyes")
+            copia = be_my_eyes.preparar(caminho, pasta)
+            if not be_my_eyes.abrir(copia):
+                raise OSError("o Windows recusou abrir")
+            be_my_eyes.apagar_depois(copia)
+        except Exception:
+            log.exception("Be My Eyes")
+            if leitura is not None:
+                leitura.kill()
+            bipe("erro")
+            self.fala.falar("Não consegui abrir a imagem no Be My Eyes.",
+                            interromper=True)
+            return
+        if leitura is None:
+            self.fala.falar("Imagem enviada ao Be My Eyes. A descrição "
+                            "aparece na janela dele.", interromper=True)
+            return
+        self.fala.falar("Imagem enviada ao Be My Eyes. Vou trazer a "
+                        "descrição para a mensagem.", interromper=True)
+        genero = self._genero_ia(x) or "imagem"
+
+        def esperar():
+            texto = be_my_eyes.ler_resposta(leitura)
+            wx.CallAfter(self._bme_resposta, x, genero, texto)
+        threading.Thread(target=esperar, daemon=True,
+                         name="bme-leitura").start()
+
+    def _bme_resposta(self, x, genero, texto):
+        if not texto:
+            bipe("erro")
+            self.fala.falar("Não consegui trazer a descrição do Be My Eyes. "
+                            "Ela continua na janela dele.", interromper=True)
+            return
+        resultado = SimpleNamespace(texto=texto, provedor="Be My Eyes",
+                                    modelo="", falhas=())
+        self._ia_resultado(x, genero, resultado, "")
 
     def _ia_processar(self, x, auto=False):
         """Transcreve, descreve ou converte a midia da mensagem com os
@@ -10089,6 +10158,11 @@ class Janela(wx.Frame):
                 self.fala.falar(aviso)      # sem cortar o que esta falando
             return
         bipe("tarefa_pronta")
+        if resultado.provedor == "Be My Eyes":
+            # o Be My Eyes ja falou o texto pelo leitor de tela: so avisa que
+            # a descricao esta na linha, para nao repetir
+            self.fala.falar("Descrição na mensagem.", interromper=False)
+            return
         if genero == "pdf" and not em_fila:
             self._ia_ver(x)
             return
@@ -14411,6 +14485,7 @@ class Janela(wx.Frame):
         if e.cancelada:
             self._copia_pendente.pop(chave, None)
             self._ia_pendentes.pop(chave, None)
+            self._bme_pendentes.pop(chave, None)
             self._fila_acabou(chave, True)
             self._midia_do_resumo_acabou(chave, True)
             if pedida:
@@ -14419,6 +14494,7 @@ class Janela(wx.Frame):
         if e.erro:
             self._copia_pendente.pop(chave, None)
             self._ia_pendentes.pop(chave, None)
+            self._bme_pendentes.pop(chave, None)
             self._fila_acabou(chave, True)
             self._midia_do_resumo_acabou(chave, True)
             if em_fila:
@@ -14436,6 +14512,10 @@ class Janela(wx.Frame):
         esperando = self._ia_pendentes.pop(chave, None)
         if esperando is not None:
             wx.CallAfter(self._ia_processar, esperando[0], esperando[1])
+            return
+        bme = self._bme_pendentes.pop(chave, None)
+        if bme is not None:
+            wx.CallAfter(self._bme_descrever, bme)
             return
         a_copiar = self._copia_pendente.pop(chave, None)
         if a_copiar is not None:
@@ -14494,7 +14574,8 @@ class Janela(wx.Frame):
                                    fala=self.fala,
                                    privacidade=_PrivacidadeParaConfig(self),
                                    ia=_IaParaConfig(self),
-                                   atalhos=self.atalhos)
+                                   atalhos=self.atalhos,
+                                   dispositivos=self._escolher_dispositivos)
         try:
             dlg.ShowModal()
         finally:
@@ -15454,32 +15535,58 @@ class Janela(wx.Frame):
         espera = atualizador.pasta_de_espera(programa)
         self._atualizando = True
         cancelou = [False]
-        etapa_baixar = "Baixando a versão %s" % lanc.versao
+        # cada etapa e dita pela voz ao comecar: o NVDA so bipa quando a barra
+        # anda, e conferir os arquivos locais demora sem nada mudar na tela
+        ETAPAS = {
+            "conferir": "Etapa 1 de 4: verificando o que mudou",
+            "baixar": "Etapa 2 de 4: baixando as diferenças",
+            "zip": "Etapa 2 de 4: baixando a versão %s inteira" % lanc.versao,
+            "preparar": "Etapa 3 de 4: preparando a nova versão",
+        }
+        modo = ["diferencas"]
+        ultimo = [-1]
         barra = JanelaDeProgresso(
-            self, "Atualizando o %s" % NOME, etapa_baixar,
+            self, "Atualizando o %s" % NOME, ETAPAS["conferir"],
             ao_cancelar=lambda: cancelou.__setitem__(0, True),
             falar=lambda t: self.fala.falar(t, interromper=True))
         self._barra_atualizacao = barra
         barra.mostrar()
 
+        def andar(pct, texto):
+            # so quando a porcentagem muda: sao milhares de arquivos
+            if pct != ultimo[0] or texto:
+                ultimo[0] = pct
+                wx.CallAfter(barra.atualizar, pct, texto)
+
+        def conferindo(feito, total):
+            andar(feito * 35 // max(total, 1), ETAPAS["conferir"])
+
         def baixando(feito, total):
-            if total:
-                pct = feito * 90 // total        # baixar vai ate 90%
-                wx.CallAfter(barra.atualizar, pct, etapa_baixar)
+            if not total:
+                return
+            if modo[0] == "zip":
+                andar(feito * 90 // total, ETAPAS["zip"])
+            else:
+                andar(35 + feito * 10 // total, ETAPAS["baixar"])
 
         def extraindo(feito, total):
-            wx.CallAfter(barra.atualizar, 90 + feito * 10 // max(total, 1),
-                         "Preparando a atualização")
+            if modo[0] == "zip":
+                andar(90 + feito * 10 // max(total, 1), ETAPAS["preparar"])
+            else:
+                andar(45 + feito * 55 // max(total, 1), ETAPAS["preparar"])
 
         def trabalho():
+            inicio = time.monotonic()
             try:
                 try:
                     nova = atualizador.baixar_diferencas(
                         lanc, os.path.join(espera, "novo"), programa,
                         lambda f, t: baixando(f, t), extraindo,
-                        cancelado=lambda: cancelou[0])
+                        cancelado=lambda: cancelou[0], verificando=conferindo)
                 except atualizador.UsarZip as motivo:
                     log.info("atualização pelo zip inteiro: %s", motivo)
+                    modo[0] = "zip"
+                    wx.CallAfter(barra.atualizar, 0, ETAPAS["zip"])
                     arquivo = atualizador.baixar(
                         lanc, espera, baixando,
                         cancelado=lambda: cancelou[0])
@@ -15487,13 +15594,15 @@ class Janela(wx.Frame):
                         arquivo, os.path.join(espera, "novo"), extraindo,
                         programa)
                 erro = ""
+                log.info("atualização: pasta nova pronta em %.1f s",
+                         time.monotonic() - inicio)
             except atualizador.ErroAtualizacao as e:
                 nova, erro = None, str(e)
             except Exception as e:
                 log.error("erro ao atualizar:\n%s", traceback.format_exc())
                 nova, erro = None, "Não consegui atualizar: %s" % e
             wx.CallAfter(self._atualizacao_pronta, nova, erro, programa)
-        self.fala.falar("Baixando a atualização.", interromper=True)
+        self.fala.falar(ETAPAS["conferir"], interromper=True)
         threading.Thread(target=trabalho, daemon=True,
                          name="atualizar").start()
 
@@ -15511,7 +15620,8 @@ class Janela(wx.Frame):
                 return
             self._erro_de_atualizacao(erro)
             return
-        bipe("tarefa_pronta")
+        self.fala.falar("Etapa 4 de 4: fechando o Aurora Social e atualizando. Ele "
+                        "abre sozinho em instantes.", interromper=True)
         self._depois_dos_modais(lambda: self._fechar_e_trocar(nova, programa))
 
     @seguro

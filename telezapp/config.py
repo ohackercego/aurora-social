@@ -1150,8 +1150,8 @@ OPCOES = (
           "Mídias", True,
           "Enquanto uma gravação de voz está em andamento (inclusive "
           "pausada), o Aurora Social não toca os sons nem fala os avisos de "
-          "mensagens novas, reações, votos de enquete e mensagens editadas "
-          "ou apagadas, para não entrarem na gravação. Os avisos que "
+          "mensagens novas, reações, votos de enquete, mensagens editadas "
+          "ou apagadas e \"ficou online\"/\"saiu do online\", para não entrarem na gravação. Os avisos que "
           "chegam nesse tempo não são repetidos depois; as mensagens "
           "continuam na lista. Chamadas e os sons da própria gravação "
           "seguem normais.",
@@ -1395,6 +1395,13 @@ OPCOES = (
           "abre depois que você atende. Sem um atalho de atender escolhido, a "
           "janela abre mesmo assim, senão não haveria como atender. Vale "
           "para as chamadas que chegarem depois de mudar.",
+          grupo="Chamadas de voz e vídeo", servico="whatsapp,telegram"),
+    Opcao("fechar_chamada_ao_encerrar",
+          "Fechar a janela da chamada quando ela terminar", "Mídias", False,
+          "Quando a chamada termina, a janela da chamada mostra que "
+          "encerrou e fica aberta até você fechar. Marcada, a janela fecha "
+          "sozinha assim que a chamada termina. Você ainda ouve o aviso de "
+          "chamada encerrada.",
           grupo="Chamadas de voz e vídeo", servico="whatsapp,telegram"),
     Opcao("chamada_eco", "Cancelar o eco nas chamadas de voz", "Mídias", True,
           "Quando você ouve a chamada pelo alto-falante, o microfone capta "
@@ -1656,6 +1663,19 @@ def _opcoes_de_ia():
               "Inteligência artificial", True, "Nas conversas em que você "
               "ligou a transcrição e descrição automáticas, descreve as "
               "fotos e figurinhas que chegam. A mídia é baixada sozinha."),
+        Opcao("be_my_eyes_capturar", "Trazer a descrição do Be My Eyes para a "
+              "mensagem", "Inteligência artificial", True, "Ao usar Descrever "
+              "com o Be My Eyes, o Aurora Social lê a resposta na janela do "
+              "aplicativo e a grava na linha da mensagem, como uma descrição. "
+              "Desmarcada, a imagem só é aberta no Be My Eyes e a resposta "
+              "fica lá. Depende da janela do aplicativo: se uma atualização "
+              "dele mudar o jeito de mostrar a resposta, ela pode deixar de "
+              "ser lida, e a descrição continua na janela dele."),
+        Opcao("be_my_eyes_fechar", "Fechar a janela do Be My Eyes depois de "
+              "trazer a descrição", "Inteligência artificial", False,
+              "Depois de ler a descrição, fecha a janela do Be My Eyes. "
+              "Desmarcada, ela fica aberta para você conversar com ele sobre "
+              "a imagem."),
         Opcao("ia_bot_traducao_nome", "Bot do Telegram para traduzir",
               "Inteligência artificial", "@traduciendobot", "O @nome do bot "
               "do Telegram que traduz. Marcado na lista de provedores de "

@@ -7,6 +7,31 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.12.0
+
+- **Be My Eyes**: item "Descrever com o Be My Eyes" no menu de contexto de foto e figurinha, só quando o app da Microsoft Store está instalado (`nucleo/be_my_eyes.py`: acha a classe `AppX*` no registro e abre uma cópia temporária da imagem com ShellExecuteEx, caminho absoluto). A resposta é lida por UI Automation (script PowerShell, saída JSON só ASCII, aceita só resposta nova e espera 3 s sem mudança) e gravada em `_ia_resultado` com provedor "Be My Eyes". Opções `be_my_eyes_capturar` (ligada) e `be_my_eyes_fechar` (desligada), em Configurações. Como o Be My Eyes já fala o texto pelo leitor de tela, o Aurora Social só diz "Descrição na mensagem." (`_ia_resultado`). Testes: `test_be_my_eyes.py` e `test_janela.py`.
+- **Dispositivos de som nas Configurações**: botão "Dispositivos de som (saída e microfone)..." na categoria Mídias (não aparece na busca); abre a janela de dispositivos com a de Configurações como dona (`_escolher_dispositivos(dona=...)`) e devolve o foco ao botão. Teste: `test_botao_de_dispositivos_abre_a_janela_por_cima_das_configuracoes`.
+- **Chamada recebida que fica "tocando" na conversa**: quem desliga ou recusa aqui não recebe o aviso de fim do servidor, então a linha ficava "recebida, tocando". `chamadas_whatsapp` avisa o fim (`encerrada_aqui`) e `_fechar_registro_da_chamada` troca a linha pelo resultado; só a primeira chamada por id tem efeito. Testes em `test_provedor_whatsapp.py`.
+- **Lista de opções (PR #125)**: `fechar_chamada_ao_encerrar` entra no grupo de Chamadas de voz e vídeo em `nucleo/configuracoes.py` (`test_grupos_de_opcoes.py`).
+
+## 2026.12.11.2
+
+- **Fechar a janela da chamada ao terminar** (PR #125, de Tadeu): opção `fechar_chamada_ao_encerrar` (Configurações, Mídias, Chamadas de voz e vídeo; desligada) e caixa na janela da chamada; `_atualizar_dialogo_chamada` fecha a janela quando a chamada acaba e `DialogoChamada.fechar` ignora segunda chamada. Teste: `test_fechar_a_janela_ao_encerrar_so_com_a_opcao`; a janela real foi conferida em área oculta (caixa depois de Ocultar e antes da lista).
+- **Avisos de online calados ao gravar** (relato de 11/12): "ficou online" e "saiu do online" (`_registrar_online`, `interface/janela.py`) não passavam por `_avisos_calados()`; agora ficam em silêncio com "Calar os avisos ao gravar voz" (e em chamada, se a opção estiver ligada). Sem teste ao vivo.
+
+## 2026.12.11.1
+
+- **Abrir conversa grande mais rápido** (relato de 09/12, item 7): `formatar` (`nucleo/modelos.py`) chamava `extras_de` (json.loads e ~24 campos) umas 15 vezes por mensagem; agora `formatar` lê os extras uma vez e `extras_de` reaproveita enquanto a mesma mensagem e os mesmos `extras` estão em uso (`threading.local`, só dentro de `formatar`). 3000 mensagens: 0,302 s para 0,140 s. Não foi medido o caminho completo de abrir a conversa.
+- **Bot de descrição do Telegram sem resposta**: o erro agora diz que o bot pode estar fora do ar, quantos segundos se esperou e sugere outro provedor; o log registra o tempo (`_conversar_com_o_bot`). Relato do bot Amélie parado desde 06/12.
+- **Saída de membro só para admin** (relato de 09/12, item 6): o aviso "X saiu do grupo" (quem sai por conta própria) só é guardado se esta conta é administradora do grupo (`_sou_admin_do_grupo`; na dúvida, avisa), como o WhatsApp faz desde 2022. "Você saiu" e remoções por um admin seguem avisando.
+- **Diagnóstico do nome de contato**: `_ao_mutacao_de_contato` registra "mutação de contato do celular: completa=..., apagado=..." para saber se o aviso chega (relato de contato renomeado no celular que não mudou no Aurora Social, 11/12).
+
+## 2026.12.11.0
+
+- **Presença do WhatsApp voltou a funcionar** (relato de todos, 10/12 ~21h): o servidor da Meta passou a ignorar em silêncio (sem ack nem erro) as assinaturas de presença feitas pelo número; só responde às feitas pelo endereço LID. A DLL (`whatsmeow` `presence.go`, `SubscribePresence`) agora assina pelo LID quando o conhecido (`TELEZAPP_PRESENCA_LID=0` volta ao número), e leva `id` no nó e sessão unificada síncrona (PR whatsmeow#1325). `_ficar_disponivel` ficou simples. Confirmado ao vivo: 33 de 40 respostas (antes 0 de 200). Diagnóstico de pacotes (`TELEZAPP_PACOTES`) agora registra também o que se envia. Cópias em `docs/neonize`.
+- **Atualização por etapas faladas**: "Etapa 1 de 4: verificando o que mudou", 2 baixando, 3 preparando, 4 fechando e atualizando, ditas pela voz; o tamanho do download deixou de ser mostrado (era o do pacote inteiro, enganoso com a atualização por diferenças).
+- **Feedback pelo Telegram só com @usuário**: número de telefone não é mais aceito (`relatos.contato_de`), porque só se responde no Telegram a quem está nos contatos.
+
 ## 2026.12.9.0
 
 - **Trecho da lista de conversas do Telegram desatualizado** (relato de 09/12, dois exemplos): o Telegram manda, com cada conversa, a última mensagem dela, mas com o Aurora Social fechado (ou sem aviso ao vivo) o contador e a data mudavam sem a mensagem ser guardada, e a lista mostrava a anterior. `telegram._guardar_ultimas` grava só as que faltam (regravar apagaria o que só existe aqui, como a transcrição; fóruns ficam de fora). `Janela._conferir_previas_velhas` relê os trechos quando a conversa chega com data mais nova que o trecho (no máximo a cada 30 s).

@@ -230,10 +230,12 @@ def test_baixa_so_o_que_mudou_e_copia_o_resto(tmp_path):
     tags = {"Aurora Social.exe": "2026.12.7.0", "_internal/b.dll": "2026.12.6.0",
             "_internal/c.dll": "2026.12.7.0"}
     programa, lanc, abrir, pedidos = _cenario(tmp_path, local, novo, tags)
-    feitos = []
+    feitos, conferidos = [], []
     nova = au.baixar_diferencas(
         lanc, str(tmp_path / "espera"), programa,
-        lambda f, t: feitos.append((f, t)), abrir=abrir)
+        lambda f, t: feitos.append((f, t)), abrir=abrir,
+        verificando=lambda f, t: conferidos.append((f, t)))
+    assert conferidos and conferidos[-1][0] == conferidos[-1][1]
     for rel, dados in novo.items():
         assert (open(os.path.join(nova, *rel.split("/")), "rb").read()
                 == dados)

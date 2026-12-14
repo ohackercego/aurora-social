@@ -8,7 +8,7 @@ import re
 NOME = "Aurora Social"
 # ano.mes.dia.digito: o ultimo numero sobe quando sai mais de uma versao no
 # mesmo dia (2026.10.13.0, 2026.10.13.1...)
-VERSAO = "2026.12.9.0"
+VERSAO = "2026.12.12.0"
 SITE = "https://github.com/reffehcsoibaf/Aurora Social"
 # a pagina do projeto (pasta site/, no GitHub Pages)
 PAGINA_DO_PROJETO = "https://reffehcsoibaf.github.io/Aurora Social/"

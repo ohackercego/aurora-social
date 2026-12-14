@@ -49,7 +49,7 @@ class DialogoChamada(wx.Dialog):
     def __init__(self, pai, chamada, acoes, falar, microfones=(), saidas=(),
                  microfone="", saida="", ao_fechar=None, cameras=(),
                  camera="", ao_ocultar=None, telas=(), tela="",
-                 saidas_pc=(), saida_pc="", tela_com_som=True):
+                 saidas_pc=(), saida_pc="", tela_com_som=True, cfg=None):
         """acoes: dict com atender(), recusar(), desligar(), silenciar(bool),
         tempo(), trocar(microfone, saida), camera() e trocar_camera(nome);
         tela(), trocar_tela(nome), tela_com_som(bool), som_pc() e
@@ -61,6 +61,7 @@ class DialogoChamada(wx.Dialog):
         self.falar = falar
         self._ao_fechar_cb = ao_fechar
         self._ao_ocultar = ao_ocultar
+        self.cfg = cfg
         self.situacao = wx.StaticText(self, label="", name="Situação")
         self.b_atender = wx.Button(self, wx.ID_ANY, "&Atender")
         self.b_atender_gravar = wx.Button(self, wx.ID_ANY,
@@ -81,6 +82,11 @@ class DialogoChamada(wx.Dialog):
         self.b_ocultar = wx.Button(self, wx.ID_ANY, "&Ocultar a janela")
         self.b_adicionar = wx.Button(self, wx.ID_ANY,
                                      "Adicionar &participantes")
+        self.auto_fechar = wx.CheckBox(
+            self, wx.ID_ANY,
+            "Fechar automaticamente quando a chamada terminar")
+        self.auto_fechar.SetValue(
+            bool(self.cfg and self.cfg.get("fechar_chamada_ao_encerrar")))
         self.rot_lista = wx.StaticText(self, label="Pessoas na chamada:")
         self.lista = wx.ListBox(self, name="Pessoas na chamada")
         self.botoes = {
@@ -150,6 +156,7 @@ class DialogoChamada(wx.Dialog):
         for b in list(self.botoes.values()) + [self.b_ocultar]:
             linha.Add(b, 0, wx.RIGHT, 6)
         lay.Add(linha, 0, wx.ALL, 12)
+        lay.Add(self.auto_fechar, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
         for rotulo, escolha in ((self.rot_mic, self.escolha_mic),
                                 (self.rot_saida, self.escolha_saida)):
             lay.Add(rotulo, 0, wx.LEFT | wx.RIGHT | wx.TOP, 12)
@@ -195,6 +202,7 @@ class DialogoChamada(wx.Dialog):
             else None)
         self.b_fechar.Bind(wx.EVT_BUTTON, lambda e: self.fechar())
         self.b_ocultar.Bind(wx.EVT_BUTTON, lambda e: self.ocultar())
+        self.auto_fechar.Bind(wx.EVT_CHECKBOX, self._auto_fechar_mudou)
         self.escolha_mic.Bind(wx.EVT_CHOICE, self._dispositivo)
         self.escolha_saida.Bind(wx.EVT_CHOICE, self._dispositivo)
         self.Bind(wx.EVT_CHAR_HOOK, self._tecla)
@@ -209,7 +217,7 @@ class DialogoChamada(wx.Dialog):
     def _controles_com_foco(self):
         """Tudo o que pode ter o foco dentro desta janela."""
         return (list(self.botoes.values())
-                + [self.b_ocultar, self.lista, self.escolha_mic,
+                + [self.b_ocultar, self.auto_fechar, self.lista, self.escolha_mic,
                    self.escolha_saida,
                    self.escolha_camera, self.escolha_tela, self.cx_tela_som,
                    self.escolha_saida_pc])
@@ -327,6 +335,13 @@ class DialogoChamada(wx.Dialog):
     def _dispositivo(self, _e=None):
         self.acoes["trocar"](*self.dispositivos_escolhidos())
 
+    def _auto_fechar_mudou(self, _e=None):
+        if self.cfg is not None:
+            self.cfg.set("fechar_chamada_ao_encerrar",
+                         bool(self.auto_fechar.GetValue()))
+        if self.auto_fechar.GetValue() and not self.chamada.ativa:
+            wx.CallAfter(self.fechar)
+
     def _interagiu(self):
         """Alguem mexeu na janela (tecla, Tab, clique): a janela principal
         reinicia a contagem dos 90 s do toque sem interacao."""
@@ -368,6 +383,9 @@ class DialogoChamada(wx.Dialog):
         self.fechar()
 
     def fechar(self):
+        if getattr(self, "_fechado", False):
+            return
+        self._fechado = True
         cb, self._ao_fechar_cb = self._ao_fechar_cb, None
         if cb is not None:
             cb()

@@ -4384,6 +4384,8 @@ class ProvedorWhatsApp(Provedor):
         nome dado aqui no Aurora Social (Contatos) continua valendo mais. Num
         download completo (varios de uma vez) a agenda e lida do armazem, nao
         daqui."""
+        log.info("mutação de contato do celular: completa=%s, apagado=%s",
+                 evento.FromFullSync, bool(evento.Remove))
         if evento.FromFullSync or len(indice) < 2:
             return
         acao = evento.Action.contactAction
@@ -5341,9 +5343,7 @@ class ProvedorWhatsApp(Provedor):
         self._observadas = {}       # so uma conversa aberta por vez
         self._presenca_cid = cid
         try:
-            if not self._disponivel:
-                self.cliente.send_presence(Presence.AVAILABLE)
-                self._disponivel = True
+            self._ficar_disponivel()
             if not cid.endswith("@g.us"):
                 jid = self._jid(cid)
                 for forma in self._formas_da_pessoa(jid):
@@ -5351,6 +5351,14 @@ class ProvedorWhatsApp(Provedor):
                 self.cliente.subscribe_presence(jid)
         except Exception as e:
             log.warning("não consegui observar a presença: %r", e)
+
+    def _ficar_disponivel(self):
+        """Marca a conta como disponivel (o servidor so manda a presenca dos
+        outros a quem esta disponivel)."""
+        from neonize.utils.enum import Presence
+        if not self._disponivel:
+            self.cliente.send_presence(Presence.AVAILABLE)
+            self._disponivel = True
 
     def _formas_da_pessoa(self, jid):
         """O endereco assinado e o outro da mesma pessoa (telefone <-> LID):
@@ -5460,11 +5468,10 @@ class ProvedorWhatsApp(Provedor):
         from neonize.utils.enum import Presence
         total, feitas = len(ids), 0
         self._presencas_recebidas = self._presencas_sem_par = 0
+        disponivel_antes = self._disponivel
         try:
             try:
-                if not self._disponivel:
-                    self.cliente.send_presence(Presence.AVAILABLE)
-                    self._disponivel = True
+                self._ficar_disponivel()
             except Exception as e:
                 log.warning("não consegui ficar disponível: %r", e)
             for cid in ids:
@@ -5487,9 +5494,11 @@ class ProvedorWhatsApp(Provedor):
             parar.wait(online.ESPERA_FINAL_S)
         finally:
             log.info("verificação de presença: %d pessoas assinadas, %d "
-                     "respostas recebidas (%d de endereço não reconhecido)",
+                     "respostas recebidas (%d de endereço não reconhecido); "
+                     "disponível antes=%s, conversa aberta=%s, janela em uso=%s",
                      feitas, self._presencas_recebidas,
-                     self._presencas_sem_par)
+                     self._presencas_sem_par, disponivel_antes,
+                     bool(self._presenca_cid), self._janela_usada)
             if self._cancelar_varredura is parar:
                 self._varrendo = False
             self.barramento.publicar(ev.ProgressoPresenca(
@@ -5676,6 +5685,15 @@ class ProvedorWhatsApp(Provedor):
         except Exception:
             log.exception("erro ao guardar o aviso de entrada ou saída")
 
+    def _sou_admin_do_grupo(self, jid):
+        """Esta conta e administradora do grupo? Na duvida, sim (melhor um
+        aviso a mais do que perder um)."""
+        try:
+            eu = self._eu(self.cliente.get_group_info(jid))
+            return eu is None or bool(eu.IsAdmin or eu.IsSuperAdmin)
+        except Exception:
+            return True
+
     def _guardar_aviso_de_membros(self, evento):
         """Quem entrou, saiu, foi adicionado ou removido: vira um aviso na
         lista de mensagens do grupo, como no Telegram (sem som nem fala)."""
@@ -5726,9 +5744,11 @@ class ProvedorWhatsApp(Provedor):
                         "link" in razao else ""
                     frases.append(("%s entrou no grupo%s." % (
                         lista(jids), por), entrou, jids))
-                else:
+                elif any(j.User in meus for j in jids) or                         self._sou_admin_do_grupo(evento.JID):
                     frases.append(("%s saiu do grupo." % lista(jids),
                                    entrou, jids))
+                # quem sai por conta propria so e avisado aos admins (o
+                # WhatsApp faz o mesmo desde 2022): nos outros, nada
             else:
                 frases.append(("%s %s %s %s." % (
                     nome(quem), "adicionou" if entrou else "removeu",
@@ -8452,6 +8472,7 @@ class ProvedorWhatsApp(Provedor):
             self._voz.destino_video = self._destino_video
             self._voz.oferta_velha = self._oferta_velha
             self._voz.atendida_aqui = self._chamada_atendida_aqui
+            self._voz.encerrada_aqui = self._chamada_encerrada_aqui
             self._ligar_chamadas_em_grupo()
             self._voz.iniciar()
             log.info("chamadas de voz do WhatsApp ligadas (video: %s)",
@@ -8886,33 +8907,52 @@ class ProvedorWhatsApp(Provedor):
             if meta.callID in self._chamadas_ocultas:
                 self._chamadas_ocultas.discard(meta.callID)
                 return
-            dados = self._chamadas.pop(meta.callID, None)
-            if dados is None:
-                return
-            motivo = (e.reason or "").lower()
-            fim = float(meta.timestamp or time.time())
-            if dados["atendida"]:
-                fase = "atendida"
-                segundos = max(0, int(fim - dados["atendida"]))
-            elif "reject" in motivo or "declin" in motivo:
-                fase, segundos = "recusada", 0
-            else:
-                fase, segundos = "perdida", 0
-            if fase == "atendida" and dados.get("aqui"):
-                fase = "atendida_aqui"
-            texto = ch.texto_na_conversa(dados["video"], fase, segundos)
-
-            def aplicar(x):
-                x.texto = texto
-            self._alterar(dados["cid"], "chamada-" + meta.callID, aplicar,
-                          "chamada")
-            if dados["velha"]:
-                return                 # so a linha na conversa, sem aviso
-            self.barramento.publicar(ev.ChamadaWhatsApp(
-                self.conta.id, dados["cid"], dados["nome"], dados["video"],
-                fase, meta.callID, segundos))
+            self._fechar_registro_da_chamada(
+                meta.callID, e.reason or "", float(meta.timestamp or
+                                                   time.time()))
         except Exception:
             log.exception("erro ao tratar o fim da chamada")
+
+    def _chamada_encerrada_aqui(self, chamada, motivo=""):
+        """O modulo de voz encerrou a chamada (desliguei ou recusei aqui): o
+        servidor nao manda o aviso de fim para quem desligou, entao a linha
+        da conversa ficava "recebida, tocando". Se o aviso do servidor ja
+        fechou a linha, nao faz nada."""
+        try:
+            if chamada in self._chamadas_ocultas:
+                self._chamadas_ocultas.discard(chamada)
+                return
+            self._fechar_registro_da_chamada(chamada, motivo, time.time())
+        except Exception:
+            log.exception("erro ao fechar a linha da chamada")
+
+    def _fechar_registro_da_chamada(self, chamada, motivo, fim):
+        """Troca a linha "tocando" da conversa pelo resultado da chamada e
+        avisa a interface. So a primeira chamada por id tem efeito."""
+        dados = self._chamadas.pop(chamada, None)
+        if dados is None:
+            return
+        motivo = (motivo or "").lower()
+        if dados["atendida"]:
+            fase = "atendida"
+            segundos = max(0, int(fim - dados["atendida"]))
+        elif any(t in motivo for t in ("reject", "declin", "recusad")):
+            fase, segundos = "recusada", 0
+        else:
+            fase, segundos = "perdida", 0
+        if fase == "atendida" and dados.get("aqui"):
+            fase = "atendida_aqui"
+        texto = ch.texto_na_conversa(dados["video"], fase, segundos)
+
+        def aplicar(x):
+            x.texto = texto
+        self._alterar(dados["cid"], "chamada-" + chamada, aplicar,
+                      "chamada")
+        if dados["velha"]:
+            return                     # so a linha na conversa, sem aviso
+        self.barramento.publicar(ev.ChamadaWhatsApp(
+            self.conta.id, dados["cid"], dados["nome"], dados["video"],
+            fase, chamada, segundos))
 
     def _anotar_reenvio(self, origem):
         """Pedido de reenvio do meu proprio numero: e um aparelho meu que nao

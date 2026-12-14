@@ -1000,7 +1000,12 @@ class ProvedorTelegram(Provedor):
                 return "\n\n".join(textos)
         if visto:
             return "\n\n".join(visto)
-        raise RuntimeError("o bot não respondeu a tempo")
+        log.warning("o bot não respondeu em %d s (nenhuma mensagem nova "
+                    "dele)", tempo)
+        raise RuntimeError(
+            "o bot não respondeu a tempo (esperei %d segundos). Ele pode "
+            "estar fora do ar; escolha outro provedor de descrição em "
+            "Configurações, Inteligência artificial" % tempo)
 
     # ------------------------------------------------------ privacidade
     def _executar(self, corotina, espera=20):

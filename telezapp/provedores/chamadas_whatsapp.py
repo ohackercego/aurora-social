@@ -590,6 +590,7 @@ class ChamadasWhatsApp:
         self.destino_video = None       # f(cid, largura, altura, rgb), da janela
         self.oferta_velha = None        # f(call_id): ja nao esta tocando
         self.atendida_aqui = None       # f(call_id): atendida/conectada aqui
+        self.encerrada_aqui = None      # f(call_id, motivo): fim da chamada
         self.video = midia_video        # trocavel nos testes
         self.som_pc = midia_som_pc      # trocavel nos testes
         self.ligacoes = {}              # id da conversa -> _Ligacao
@@ -745,7 +746,18 @@ class ChamadasWhatsApp:
         if estado == ch.ENCERRADA:
             self._terminar_gravacao(cid, lig)
             self._registrar_para_uso(lig)
+            self._avisar_fim(lig)
             self._promover_espera()
+
+    def _avisar_fim(self, lig):
+        """Entrega ao registro da conversa o fim de uma chamada RECEBIDA (so
+        ela deixa linha); nunca atrapalha a chamada."""
+        try:
+            c = lig.chamada
+            if self.encerrada_aqui is not None and c.entrante and                     lig.call_id:
+                self.encerrada_aqui(lig.call_id, c.motivo)
+        except Exception:
+            log.exception("aviso do fim da chamada")
 
     def _registrar_para_uso(self, lig):
         """Entrega ao resumo de uso (opcional) so categorias e numeros da
