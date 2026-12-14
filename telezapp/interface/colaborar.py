@@ -8,10 +8,10 @@ import wx
 from telezapp import NOME
 
 # A chave e publica por natureza (quem paga precisa dela).
-PIX_CHAVE = "51989404175"
+PIX_CHAVE = "21987272583"
 PIX_TIPO = "celular"
-PIX_NOME = "Fabio Scheffer Moraes"
-PIX_BANCO = "Caixa Econômica Federal"
+PIX_NOME = "Juan"
+PIX_BANCO = "Nubank"
 
 ROTULO_BOTAO = "&Colaborar financeiramente..."
 

@@ -21,8 +21,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def test_texto_traz_chave_nome_e_banco():
     t = co.texto_do_pix()
-    assert "51989404175" in t and "Fabio Scheffer Moraes" in t
-    assert "Caixa Econômica Federal" in t
+    assert "21987272583" in t and "Juan" in t
+    assert "Nubank" in t
 
 
 def test_site_tem_a_mesma_chave_e_o_botao_de_copiar():
@@ -64,4 +64,4 @@ def test_copiar_usa_a_chave_e_avisa(monkeypatch):
     finally:
         dlg.Destroy()
         del app
-    assert copiado == ["51989404175"] and "copiada" in ditas[0]
+    assert copiado == ["21987272583"] and "copiada" in ditas[0]
