@@ -38,10 +38,12 @@ jobs:
           AURORA_SOCIAL_API_ID: ${{ secrets.AURORA_SOCIAL_API_ID }}
           AURORA_SOCIAL_API_HASH: ${{ secrets.AURORA_SOCIAL_API_HASH }}
         run: python ferramentas/empacotar.py
+      - name: Montar lancamento (notas, consulta.txt, arquivos.json)
+        run: python ferramentas/publicar.py
       - name: Publicar release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
           $ver = (python -c "from aurora_social import VERSAO; print(VERSAO)").Trim()
-          gh release create $ver "lancamento/Aurora Social.exe" "lancamento/Aurora Social.zip" "lancamento/Aurora Social.zip.sha256" "lancamento/consulta.txt" --title "Aurora Social $ver" --notes-file lancamento/notas.md
+          gh release create $ver "lancamento/Aurora Social.exe" "lancamento/Aurora Social.zip" "lancamento/Aurora Social.zip.sha256" "lancamento/consulta.txt" "lancamento/arquivos.json" --title "Aurora Social $ver" --notes-file "lancamento/notas.md"
