@@ -24,6 +24,7 @@ jobs:
       - name: Preparar upstream
         run: |
           git remote add upstream https://github.com/reffehcsoibaf/TeleZapp.git
-          git fetch upstream main --tags
+          git fetch upstream main
+          git fetch upstream "+refs/tags/20*:refs/tags/telezapp/20*"
       - name: Sync + rebrand
         run: python ferramentas/sync_aurora.py
