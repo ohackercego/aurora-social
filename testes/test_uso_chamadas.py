@@ -5,8 +5,8 @@ import logging
 
 import pytest
 
-from telezapp import config
-from telezapp.nucleo import uso, uso_chamadas as uc
+from aurora_social import config
+from aurora_social.nucleo import uso, uso_chamadas as uc
 
 # linhas no formato real do registro (ids e numeros trocados)
 STANZA = ('chamadas: meowcaller {"level":"info","stanza":"e=70441 offline=0 '

@@ -23,8 +23,8 @@ def main():
     e.pyinstaller(
         os.path.join(RAIZ, "ferramentas", "empacotar", "Instalador.spec"),
         e.SAIDA, os.path.join(e.TRABALHO, "work-instalador"),
-        {"TELEZAPP_PACOTE": zip_,
-         "TELEZAPP_VERSAO": e.arquivo_de_versao(
+        {"AURORA_SOCIAL_PACOTE": zip_,
+         "AURORA_SOCIAL_VERSAO": e.arquivo_de_versao(
              e.TRABALHO, "Instalador do Aurora Social", "Aurora Social.exe")})
     exe = os.path.join(e.SAIDA, "Aurora Social.exe")
     print("Pronto: zip %.0f MB | instalador %.0f MB"

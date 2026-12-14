@@ -6,7 +6,7 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.interface import dialogos  # noqa: E402
+from aurora_social.interface import dialogos  # noqa: E402
 
 
 class GravadorFalso:

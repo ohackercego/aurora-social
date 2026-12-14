@@ -1,6 +1,6 @@
 """Atalhos: a forma canonica, o que nao pode ser atalho, o registro e os
 conflitos."""
-from telezapp.nucleo import atalhos as at
+from aurora_social.nucleo import atalhos as at
 
 
 def test_normalizar_poe_na_forma_canonica():
@@ -125,7 +125,7 @@ def test_falado_nao_traz_nomes_em_ingles():
 def test_teclas_de_edicao_do_windows():
     """Num campo editavel, Control Shift setas e as outras teclas de edicao
     valem como no Windows, nao como atalho do Aurora Social."""
-    from telezapp.nucleo import atalhos as at
+    from aurora_social.nucleo import atalhos as at
     for c in ("Ctrl+Shift+Left", "Ctrl+Shift+Right", "Shift+End",
               "Ctrl+Backspace", "Ctrl+Home", "Ctrl+V"):
         assert at.e_de_edicao(c), c

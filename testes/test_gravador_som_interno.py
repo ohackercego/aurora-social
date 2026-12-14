@@ -8,7 +8,7 @@ import types
 
 import pytest
 
-from telezapp.midia import gravador
+from aurora_social.midia import gravador
 
 
 class _Gravador:
@@ -54,7 +54,7 @@ def test_abre_no_formato_de_sempre(monkeypatch):
 def test_tenta_outro_formato_e_registra(monkeypatch, caplog):
     captura = _Captura({(2, None)})
     _soundcard(monkeypatch, captura)
-    with caplog.at_level(logging.INFO, logger="telezapp.gravador"):
+    with caplog.at_level(logging.INFO, logger="aurora_social.gravador"):
         gravador.FonteSomInterno()
     assert len(captura.pedidos) == 2
     assert "0x88890008" in caplog.text
@@ -64,7 +64,7 @@ def test_tenta_outro_formato_e_registra(monkeypatch, caplog):
 def test_todas_falham_diz_o_tipo_e_registra(monkeypatch, caplog):
     captura = _Captura(set())
     _soundcard(monkeypatch, captura)
-    with caplog.at_level(logging.WARNING, logger="telezapp.gravador"):
+    with caplog.at_level(logging.WARNING, logger="aurora_social.gravador"):
         with pytest.raises(gravador.ErroGravacao) as e:
             gravador.FonteSomInterno()
     assert "RuntimeError" in str(e.value)

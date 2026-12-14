@@ -7,7 +7,7 @@ import zipfile
 
 import pytest
 
-from telezapp.nucleo import atualizacao as at
+from aurora_social.nucleo import atualizacao as at
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -108,7 +108,7 @@ def test_notas_da_release_trazem_aviso_novidades_e_hash():
     assert "<li>" not in notas
 
 
-def test_zip_da_release_tem_a_pasta_telezapp(tmp_path, monkeypatch):
+def test_zip_da_release_tem_a_pasta_aurora_social(tmp_path, monkeypatch):
     pub = _publicar()
     import sys
     sys.path.insert(0, os.path.join(RAIZ, "ferramentas"))
@@ -178,7 +178,7 @@ def test_notas_do_publicar_voltam_inteiras_pelo_novidades_do_corpo():
 
 
 def test_texto_da_janela_de_atualizacao():
-    from telezapp.interface.atualizacao import texto_da_atualizacao
+    from aurora_social.interface.atualizacao import texto_da_atualizacao
     lanc = at.Lancamento("2026.10.20.0", "", "p", True, tamanho=3145728,
                          historico=[("2026.10.20.0", "- C"),
                                     ("2026.10.19.1", "- B")])
@@ -208,7 +208,7 @@ def test_aviso_ao_abrir_repete_ate_atualizar_ou_marcar_nao_avisar():
 
 
 def test_pergunta_depois_do_nao_diz_a_versao_e_as_duas_respostas():
-    from telezapp.interface import atualizacao as janela
+    from aurora_social.interface import atualizacao as janela
     t = janela.texto_da_pergunta("2026.11.1.0")
     assert "2026.11.1.0" in t and "Talvez mais tarde:" in t
     assert "Não me avise mais sobre essa versão:" in t
@@ -221,7 +221,7 @@ def test_pergunta_depois_do_nao_diz_a_versao_e_as_duas_respostas():
 def test_janela_de_erro_oferece_a_pagina_de_download(monkeypatch):
     import types
 
-    from telezapp.interface import atualizacao as janela
+    from aurora_social.interface import atualizacao as janela
     rotulos = []
 
     class Dialogo:

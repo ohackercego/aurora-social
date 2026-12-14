@@ -2,9 +2,9 @@
 import sys, os
 sys.path.insert(0, r"C:\Users\azure\Downloads\signal\Aurora Social")
 os.chdir(r"C:\Users\azure\Downloads\signal\Aurora Social")
-from telezapp.nucleo.contas import Conta
-from telezapp.nucleo import eventos as ev
-from telezapp.provedores.signal import ProvedorSignal
+from aurora_social.nucleo.contas import Conta
+from aurora_social.nucleo import eventos as ev
+from aurora_social.provedores.signal import ProvedorSignal
 
 recebido = {}
 class FakeBus:
@@ -14,7 +14,7 @@ class FakeBanco:
     def salvar_conversas(self, cs): pass
     def salvar_mensagens(self, ms): pass
     def mensagem(self, conta_id, conversa_id, mensagem_id):
-        from telezapp.nucleo.modelos import Mensagem
+        from aurora_social.nucleo.modelos import Mensagem
         return Mensagem(conta_id=conta_id, conversa_id=conversa_id,
                         id=mensagem_id, texto="msg original")
 conta = Conta("t", "signal", "")

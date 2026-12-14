@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-from telezapp.nucleo import atalhos as at
-from telezapp.nucleo import treinamento as t
+from aurora_social.nucleo import atalhos as at
+from aurora_social.nucleo import treinamento as t
 
 
 def _registro():

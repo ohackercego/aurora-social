@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-PROTEGE = re.compile(r"(Roaming[\/]+TeleZapp|AppData.*TeleZapp|TeleZapp\.db|telezapp\.db)")
+PROTEGE = re.compile(r"(Roaming[\/]+Aurora Social|AppData.*Aurora Social|Aurora Social\.db|aurora_social\.db)")
 
 
 def sh(cmd):

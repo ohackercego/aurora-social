@@ -17,7 +17,7 @@ sys.path.insert(0, RAIZ)
 DADOS = os.path.join(RAIZ, "testes", "_tmp_navegador")
 shutil.rmtree(DADOS, ignore_errors=True)
 os.makedirs(DADOS, exist_ok=True)
-os.environ["TELEZAPP_DADOS"] = DADOS
+os.environ["AURORA_SOCIAL_DADOS"] = DADOS
 
 PAGINA = b"""<!doctype html><html><head><meta charset=utf-8><title>t</title></head><body>
 <form id=f onsubmit="return false">
@@ -46,8 +46,8 @@ URL = "http://127.0.0.1:%d/login" % srv.server_port
 import wx  # noqa: E402
 import wx.html2  # noqa: E402
 
-from telezapp.interface import navegador  # noqa: E402
-from telezapp.nucleo import sites_navegador as sites  # noqa: E402
+from aurora_social.interface import navegador  # noqa: E402
+from aurora_social.nucleo import sites_navegador as sites  # noqa: E402
 
 erros = []
 

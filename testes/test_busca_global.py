@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Busca global no Telegram: a parte sem wx."""
-from telezapp.nucleo import busca_global as bg
-from telezapp.nucleo import modelos as m
+from aurora_social.nucleo import busca_global as bg
+from aurora_social.nucleo import modelos as m
 
 
 def test_modos_e_filtros_sao_completos():
@@ -48,7 +48,7 @@ def _dialogo(monkeypatch, buscar, falar=None):
     import sys
     from testes import wx_falso
     sys.modules["wx"] = wx_falso
-    from telezapp.interface import busca_global as ibg
+    from aurora_social.interface import busca_global as ibg
     monkeypatch.setattr(ibg.threading, "Thread", _ThreadNaHora)
     return ibg, ibg.DialogoBuscaGlobal(None, [("t1", "Tele")], buscar,
                                        falar=falar)
@@ -61,7 +61,7 @@ def _achado(id_):
     return bg_busca.achado_do_servidor(x, conv, "bolo")
 
 
-from telezapp.nucleo import busca as bg_busca  # noqa: E402
+from aurora_social.nucleo import busca as bg_busca  # noqa: E402
 
 
 def test_dialogo_ver_mais_acrescenta_mensagens_ate_acabar(monkeypatch):

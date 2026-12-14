@@ -5,8 +5,8 @@ import os
 
 import pytest
 
-from telezapp.nucleo import backup
-from telezapp.nucleo import seguranca as seg
+from aurora_social.nucleo import backup
+from aurora_social.nucleo import seguranca as seg
 
 
 def dpapi_de(computador):
@@ -89,7 +89,7 @@ def _autenticar_com(tmp_path, monkeypatch, resposta_do_hello, pin="1234"):
     import sys
     from testes import wx_falso
     sys.modules.setdefault("wx", wx_falso)
-    from telezapp.interface import seguranca as ui
+    from aurora_social.interface import seguranca as ui
     trava = seg.Trava(str(tmp_path))
     trava.ligar("1234", True)
     pedidos = []
@@ -114,7 +114,7 @@ def test_hello_recusado_ou_trocado_pelo_pin_pede_o_pin(tmp_path, monkeypatch):
 
 
 def test_guid_do_hello_tem_a_ordem_do_windows():
-    from telezapp.nucleo import hello_janela as h
+    from aurora_social.nucleo import hello_janela as h
     g = h._guid(h.IID_INTEROP)
     assert (g.a, g.b, g.c) == (0x39E050C3, 0x4E74, 0x441A)
     assert bytes(g.d) == bytes.fromhex("8DC0B81104DF949C")

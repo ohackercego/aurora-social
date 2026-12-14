@@ -8,7 +8,7 @@ import pytest
 magic = pytest.importorskip("magic")
 from magic import magic as mg  # noqa: E402
 
-from telezapp.midia import tipos_de_arquivo as ta  # noqa: E402
+from aurora_social.midia import tipos_de_arquivo as ta  # noqa: E402
 
 
 def test_banco_em_pasta_com_acento_passa_para_um_caminho_sem_acento(

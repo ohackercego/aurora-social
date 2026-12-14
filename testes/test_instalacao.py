@@ -7,8 +7,8 @@ import sys
 
 import pytest
 
-from telezapp import config
-from telezapp.nucleo import instalacao as ins
+from aurora_social import config
+from aurora_social.nucleo import instalacao as ins
 
 
 @pytest.fixture
@@ -17,12 +17,12 @@ def mundo(tmp_path, monkeypatch):
         pasta = tmp_path / nome
         pasta.mkdir()
         monkeypatch.setenv(nome, str(pasta))
-    monkeypatch.delenv("TELEZAPP_DADOS", raising=False)
+    monkeypatch.delenv("AURORA_SOCIAL_DADOS", raising=False)
     monkeypatch.setattr(ins, "_pasta_conhecida", lambda guid: None)
     prog = tmp_path / "portatil" / "Aurora Social"
-    (prog / "telezapp" / "sons").mkdir(parents=True)
+    (prog / "aurora_social" / "sons").mkdir(parents=True)
     (prog / "Aurora Social.exe").write_bytes(b"exe")
-    (prog / "telezapp" / "sons" / "a.ogg").write_bytes(b"som")
+    (prog / "aurora_social" / "sons" / "a.ogg").write_bytes(b"som")
     return tmp_path, str(prog)
 
 
@@ -40,7 +40,7 @@ def _dados_portateis(prog):
         f.write("log")
     with open(os.path.join(dados, "midias", "c", "foto.jpg"), "w") as f:
         f.write("foto")
-    con = sqlite3.connect(os.path.join(dados, "telezapp.db"))
+    con = sqlite3.connect(os.path.join(dados, "aurora_social.db"))
     con.execute("CREATE TABLE midias (caminho TEXT)")
     con.execute("INSERT INTO midias VALUES (?)",
                 (os.path.join(dados, "midias", "c", "foto.jpg"),))
@@ -80,7 +80,7 @@ def test_instalar_copia_marca_e_atalhos(mundo):
     assert destino == os.path.join(str(tmp / "LOCALAPPDATA"), "Programs",
                                    "Aurora Social")
     assert avisos == []
-    assert os.path.isfile(os.path.join(destino, "telezapp", "sons", "a.ogg"))
+    assert os.path.isfile(os.path.join(destino, "aurora_social", "sons", "a.ogg"))
     assert not os.path.exists(os.path.join(destino, "dados"))
     assert ins.modo(destino) == "instalado"
     assert len([f for f in feitos if f[0].endswith(".lnk")]) == 2
@@ -141,7 +141,7 @@ def test_instalar_levando_os_dados(mundo):
     guardadas = [n for n in os.listdir(str(tmp / "APPDATA"))
                  if n.startswith("Aurora Social.antes-da-instalacao")]
     assert len(guardadas) == 1
-    con = sqlite3.connect(os.path.join(novo, "telezapp.db"))
+    con = sqlite3.connect(os.path.join(novo, "aurora_social.db"))
     caminho = con.execute("SELECT caminho FROM midias").fetchone()[0]
     con.close()
     assert caminho == os.path.join(novo, "midias", "c", "foto.jpg")
@@ -174,7 +174,7 @@ def test_criar_portatil_vazia_e_com_dados(mundo):
     d2 = os.path.join(alvo2, "dados")
     assert os.path.isfile(os.path.join(d2, "midias", "c", "foto.jpg"))
     assert not os.path.exists(os.path.join(d2, "logs"))
-    con = sqlite3.connect(os.path.join(d2, "telezapp.db"))
+    con = sqlite3.connect(os.path.join(d2, "aurora_social.db"))
     caminho = con.execute("SELECT caminho FROM midias").fetchone()[0]
     con.close()
     assert caminho == os.path.join(d2, "midias", "c", "foto.jpg")
@@ -222,8 +222,8 @@ class JanelaFalsa:
 
 
 def _preparar_oferta(monkeypatch, tmp_path, resposta, salvar=True):
-    from telezapp.interface import backup as jb
-    from telezapp.interface import instalacao as ui
+    from aurora_social.interface import backup as jb
+    from aurora_social.interface import instalacao as ui
     destino = str(tmp_path / "saida.zip")
 
     class Arquivo(_Dialogo):
@@ -256,7 +256,7 @@ def _preparar_oferta(monkeypatch, tmp_path, resposta, salvar=True):
 
 
 def test_desinstalar_oferece_o_backup(mundo, monkeypatch, tmp_path):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     os.makedirs(str(tmp_path / "dados"))
     ui, destino, caixas = _preparar_oferta(monkeypatch, tmp_path, 2)
     assert ui.oferecer_backup(None, {"contas": []}) is True
@@ -283,7 +283,7 @@ def test_desinstalar_tira_atalhos_registro_e_pasta(mundo, monkeypatch):
                         lambda: (str(lnk), str(tmp / "nao-existe.lnk")))
     monkeypatch.setattr(ins, "_desregistrar", lambda: chamadas.append(1))
     # nada de mexer no registro de verdade de quem roda os testes
-    from telezapp.nucleo import protocolos
+    from aurora_social.nucleo import protocolos
     monkeypatch.setattr(protocolos, "remover", lambda: True)
     monkeypatch.setattr(ins, "_tirar_da_inicializacao", lambda p: None)
     # o resto que o programa espalha: sobras de atualizacao ao lado da pasta,
@@ -306,7 +306,7 @@ def test_desinstalar_tira_atalhos_registro_e_pasta(mundo, monkeypatch):
         f.write("sim")
     # um arquivo aberto (o log do programa que ainda esta fechando) segura a
     # pasta de dados: ela sai depois, junto com a do programa
-    aberto = open(str(dados / "telezapp.log"), "w")
+    aberto = open(str(dados / "aurora_social.log"), "w")
     ins.desinstalar(prog, apagar_dados=True, dados=str(dados))
     assert not lnk.exists() and chamadas == [1]
     assert dados.exists()
@@ -328,7 +328,7 @@ def test_reiniciar_espera_o_processo_antigo(monkeypatch):
     import time
     if os.name != "nt":
         pytest.skip("Windows")
-    from telezapp import __main__ as m
+    from aurora_social import __main__ as m
     filho = subprocess.Popen([sys.executable, "-c",
                               "import time; time.sleep(1.5)"])
     inicio = time.monotonic()
@@ -394,7 +394,7 @@ def test_renovar_registro_poe_a_versao_atual_no_desinstalador(
     mostrando a versao de quando se instalou (2026.11.18.0 com a 23.0)."""
     import sys
     import types
-    from telezapp.nucleo import instalacao as ins
+    from aurora_social.nucleo import instalacao as ins
     gravado = {"DisplayVersion": "2026.11.18.0",
                "InstallLocation": str(tmp_path)}
 

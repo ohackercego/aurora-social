@@ -7,9 +7,9 @@ import wave
 
 import pytest
 
-from telezapp import config
-from telezapp.acessibilidade import fala
-from telezapp.nucleo import backup
+from aurora_social import config
+from aurora_social.acessibilidade import fala
+from aurora_social.nucleo import backup
 
 
 def wav(caminho, segundos=1, taxa=8000):
@@ -22,7 +22,7 @@ def wav(caminho, segundos=1, taxa=8000):
 
 
 def test_todo_evento_tem_um_som_nos_pacotes_da_casa():
-    from telezapp.nucleo import pacotes_de_som as pk
+    from aurora_social.nucleo import pacotes_de_som as pk
     eventos = {nome for nome, _, _ in config.EVENTOS_SOM
                if nome not in pk.VARIANTES_POR_SERVICO}
     assert eventos == {"nova", "enviada", "erro", "conectado", "pronto",
@@ -39,7 +39,7 @@ def test_todo_evento_tem_um_som_nos_pacotes_da_casa():
             if e not in pk.VARIANTES_POR_SERVICO} == eventos
     assert not [o for o in config.OPCOES if getattr(o, "som", "")]
     for e in eventos:                            # o pacote Aurora Social e completo
-        assert pk.arquivo_do_evento(pk.TELEZAPP, e), e
+        assert pk.arquivo_do_evento(pk.AURORA_SOCIAL, e), e
 
 
 def test_acao_do_som(tmp_path):
@@ -119,7 +119,7 @@ def test_backup_leva_e_valida_o_pacote_e_os_eventos_desativados():
 
 
 def test_importar_som_copia_para_a_pasta_de_sons(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     de_fora = wav(tmp_path / "campainha.wav")
     nome = config.importar_som(de_fora)
     assert nome == "campainha.wav"
@@ -135,7 +135,7 @@ def test_importar_som_copia_para_a_pasta_de_sons(tmp_path, monkeypatch):
 
 def test_nome_de_som_vale_na_pasta_de_sons_e_arquivo_que_sumiu_cai_no_padrao(
         tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     nome = config.importar_som(wav(tmp_path / "x.wav"))
     fala.definir_sons({"nova": nome})
     assert fala.acao_do_som("nova") == (
@@ -198,9 +198,9 @@ def test_gerador_cria_sons_curtos_estereo_que_comecam_logo(tmp_path):
         "gerar_sons", os.path.join(raiz, "ferramentas", "gerar_sons.py"))
     gerador = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gerador)
-    from telezapp import config
+    from aurora_social import config
     caminhos = gerador.gerar(str(tmp_path))
-    from telezapp.nucleo import pacotes_de_som as pk
+    from aurora_social.nucleo import pacotes_de_som as pk
     assert {os.path.basename(c)[:-4] for c in caminhos} == \
         {nome for nome, _, _ in config.EVENTOS_SOM
          if nome not in pk.VARIANTES_POR_SERVICO}        # um por evento
@@ -331,7 +331,7 @@ def test_arquivo_de_aviso_vai_para_o_dispositivo_escolhido(tmp_path,
 
 
 def test_dispositivo_dos_avisos_guarda_e_nao_mexe_nos_outros():
-    from telezapp.midia import dispositivos
+    from aurora_social.midia import dispositivos
     try:
         dispositivos.definir("Mic", "Saida", "Caixa")
         assert dispositivos.notificacao() == "Caixa"
@@ -524,8 +524,8 @@ def test_fluxo_dos_avisos_nao_fecha_com_som_ainda_tocando(monkeypatch):
 
 
 def test_som_por_servico_herda_o_comum_ate_ter_um_proprio(tmp_path):
-    from telezapp import config
-    from telezapp.nucleo import pacotes_de_som as pk
+    from aurora_social import config
+    from aurora_social.nucleo import pacotes_de_som as pk
     nomes = {n for n, _, _ in config.EVENTOS_SOM}
     assert {"nova_pessoal_telegram", "nova_pessoal_whatsapp",
             "toque_telegram", "reacao_recebida_whatsapp"} <= nomes
@@ -553,8 +553,8 @@ def test_som_por_servico_herda_o_comum_ate_ter_um_proprio(tmp_path):
 
 
 def test_mensagem_individual_e_o_nome_na_tela_de_sons_e_no_filtro():
-    from telezapp import config
-    from telezapp.nucleo import modelos as m
+    from aurora_social import config
+    from aurora_social.nucleo import modelos as m
     rotulos = {n: r for n, r, _ in config.EVENTOS_SOM}
     assert rotulos["nova_pessoal"] == "mensagem individual recebida"
     assert rotulos["nova_pessoal_telegram"] == \
@@ -565,7 +565,7 @@ def test_mensagem_individual_e_o_nome_na_tela_de_sons_e_no_filtro():
 
 
 def test_limite_da_lista_sem_som_escolhido_toca_o_arquivo_estereo_da_casa():
-    from telezapp.acessibilidade import fala
+    from aurora_social.acessibilidade import fala
     acao, caminho = fala.acao_do_som("limite_da_lista", fala.BIP)
     assert acao == "arquivo" and caminho.endswith("limite_da_lista.ogg")
     # desligado continua desligado; outros eventos seguem no bip

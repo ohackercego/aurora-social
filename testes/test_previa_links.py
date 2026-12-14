@@ -4,7 +4,7 @@ import urllib.error
 
 import pytest
 
-from telezapp.nucleo import previa_links as pl
+from aurora_social.nucleo import previa_links as pl
 
 HTML = (
     "<!doctype html><html><head><meta charset='utf-8'>"
@@ -80,7 +80,7 @@ def test_redirecionamento_para_a_rede_local_e_recusado():
 def test_mensagem_apagada_nao_le_previa_nem_ia():
     """Apagada para todos: a linha nao traz a previa do link nem o texto da
     IA que a mensagem tinha antes."""
-    from telezapp.nucleo import modelos as m
+    from aurora_social.nucleo import modelos as m
     x = m.Mensagem("c", "1", "1", texto="veja https://a.com", autor="Ana")
     m.atualizar_extras(x, previa={"url": "https://a.com", "titulo": "Titulo A",
                                   "descricao": "Desc", "site": "a.com"},

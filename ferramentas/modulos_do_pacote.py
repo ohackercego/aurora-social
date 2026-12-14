@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Fábio Scheffer Moraes
 """Separa os arquivos da pasta do programa (saida do PyInstaller) por modulo.
 
-`classificar(pasta)` diz, para cada modulo de `telezapp.nucleo.modulos`,
+`classificar(pasta)` diz, para cada modulo de `aurora_social.nucleo.modulos`,
 quais arquivos so ele usa; o resto e do nucleo. A regra nasce das `pecas` de
 cada modulo (pacotes e modulos Python) mais `EXTRAS`, o que vem junto sem
 ter o mesmo nome (a DLL do tgcalls, as bibliotecas do OpenCV). Na duvida o
@@ -19,7 +19,7 @@ import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)
-from telezapp.nucleo import modulos  # noqa: E402
+from aurora_social.nucleo import modulos  # noqa: E402
 
 ARQUIVO = "modulos.json"
 
@@ -28,10 +28,10 @@ EXTRAS = {
     # o bridge do Signal e as DLLs que ele carrega do lado dele, na pasta
     # dele (caminho completo: um VCRUNTIME140 na raiz de _internal e do
     # nucleo, nao do modulo)
-    "signal": ("telezapp/provedores/bin/presage-bridge",
-               "telezapp/provedores/bin/libcrypto-4-x64",
-               "telezapp/provedores/bin/libssl-4-x64",
-               "telezapp/provedores/bin/vcruntime140"),
+    "signal": ("aurora_social/provedores/bin/presage-bridge",
+               "aurora_social/provedores/bin/libcrypto-4-x64",
+               "aurora_social/provedores/bin/libssl-4-x64",
+               "aurora_social/provedores/bin/vcruntime140"),
     "chamadas_telegram": ("ntgcalls", "pytgcalls", "py_tgcalls"),
     "imagem_video": ("opencv_python", "opencv_python_headless",
                      "opencv_contrib_python", "opencv_python_headless"),
@@ -61,7 +61,7 @@ def _casa(relativo, base):
                 bruto = nome.split("-")[0].replace("-", "_")
                 return bruto == b or nome.replace("-", "_") == b
     # executavel que vem junto e mora em subpasta, com o caminho em EXTRAS
-    # (telezapp/provedores/bin/presage-bridge): a regra da cabeca ja cobre.
+    # (aurora_social/provedores/bin/presage-bridge): a regra da cabeca ja cobre.
     return False
 
 

@@ -2,7 +2,7 @@
 """O que o navegador interno lembra de cada site (nucleo/sites_navegador.py)."""
 import json
 
-from telezapp.nucleo import sites_navegador as s
+from aurora_social.nucleo import sites_navegador as s
 
 
 def _sites(tmp_path):

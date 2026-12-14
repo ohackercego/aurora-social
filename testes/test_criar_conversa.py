@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Conferencia do que se digita ao criar grupo, canal ou comunidade."""
-from telezapp.nucleo import criar_conversa as cc
+from aurora_social.nucleo import criar_conversa as cc
 
 
 def test_tipos_por_servico():

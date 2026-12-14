@@ -16,11 +16,11 @@ import types
 import pytest
 from telethon import errors
 
-from telezapp.armazenamento.banco import Banco
-from telezapp.nucleo import eventos as ev
-from telezapp.nucleo import modelos as m
-from telezapp.provedores import base
-from telezapp.provedores import telegram as tg
+from aurora_social.armazenamento.banco import Banco
+from aurora_social.nucleo import eventos as ev
+from aurora_social.nucleo import modelos as m
+from aurora_social.provedores import base
+from aurora_social.provedores import telegram as tg
 
 DATA = datetime.datetime(2026, 10, 13, 18, 0, tzinfo=datetime.timezone.utc)
 
@@ -581,8 +581,8 @@ def test_foto_de_perfil_do_contato_e_do_grupo(ambiente):
 
 
 def test_baixar_arquivo(ambiente, tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
-    from telezapp.midia import armazem
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
+    from aurora_social.midia import armazem
     cliente = ClienteFalso()
     p = ambiente.criar(cliente)
     p.iniciar()
@@ -614,8 +614,8 @@ def test_baixar_arquivo(ambiente, tmp_path, monkeypatch):
 
 def test_baixar_arquivo_grande_em_partes_paralelas(ambiente, tmp_path,
                                                    monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
-    from telezapp.midia import armazem
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
+    from aurora_social.midia import armazem
     cliente = ClienteFalso()
     p = ambiente.criar(cliente)
     p.iniciar()
@@ -716,8 +716,8 @@ def test_botao_de_link_no_formato_antigo_do_telethon():
 
 
 def test_enviar_nota_de_voz_e_documento(ambiente, tmp_path, monkeypatch):
-    from telezapp.midia import envio
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    from aurora_social.midia import envio
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     ogg = tmp_path / "voz-1.ogg"
     with open(os.path.join(os.path.dirname(__file__), "amostras",
                            "voz.ogg"), "rb") as f:
@@ -1179,7 +1179,7 @@ def test_ver_curtir_responder_e_baixar_historia(ambiente):
 
 def test_publicar_historia_no_telegram(ambiente, tmp_path):
     import asyncio
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
 
     class Cliente(ClienteDeHistorias):
         async def upload_file(self, caminho):
@@ -1215,7 +1215,7 @@ def test_publicar_historia_no_telegram(ambiente, tmp_path):
 
 def test_envio_de_arquivo_no_telegram_publica_o_avanco(ambiente, tmp_path):
     import asyncio
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
 
     class Cliente(ClienteFalso):
         async def send_file(self, ent, caminho, caption=None,
@@ -1332,7 +1332,7 @@ def _enquete_falsa(votos=None, fechada=False, multipla=False, publica=False):
 
 
 def test_enquete_do_telegram_vira_dados_da_mensagem():
-    from telezapp.provedores import telegram as tg
+    from aurora_social.provedores import telegram as tg
     nova = tg.converter(_enquete_falsa({"contagem": [2, 0, 1],
                                          "meus": [2]}), "t1", "10")
     e = m.enquete_de(nova)
@@ -1352,7 +1352,7 @@ def test_enquete_do_telegram_vira_dados_da_mensagem():
 def test_votar_no_telegram_manda_a_opcao_e_atualiza(ambiente):
     import asyncio
     cliente = ClienteFalso()
-    from telezapp.provedores import telegram as tg
+    from aurora_social.provedores import telegram as tg
     p = ambiente.criar(cliente)
     p.cliente = cliente
     nova = tg.converter(_enquete_falsa(), "t1", "10")
@@ -1374,7 +1374,7 @@ def test_votar_no_telegram_manda_a_opcao_e_atualiza(ambiente):
 def test_voto_de_outra_pessoa_chega_pela_atualizacao_da_enquete(ambiente):
     import asyncio
     cliente = ClienteFalso()
-    from telezapp.provedores import telegram as tg
+    from aurora_social.provedores import telegram as tg
     p = ambiente.criar(cliente)
     p.cliente = cliente
     nova = tg.converter(_enquete_falsa({"contagem": [0, 0, 0]}), "t1", "10")
@@ -1995,7 +1995,7 @@ def test_falha_do_servidor_do_telegram_tem_explicacao():
     # relato do Valmir (03/11/2026): voz que falhou por InterdcCallError
     # aparecia como "erro do Telegram (ValueError)"
     from telethon import errors
-    from telezapp.provedores import telegram as tg
+    from aurora_social.provedores import telegram as tg
     falha = errors.InterdcCallErrorError(request=None)
     assert "falha nos servidores" in tg._motivo(falha)
     generico = ValueError("Request was unsuccessful 6 time(s)")
@@ -2498,7 +2498,7 @@ def test_grupo_com_topicos_lidos_e_lido_inteiro_mesmo_contando_zero(ambiente):
 def test_agendar_arquivo_manda_o_arquivo_com_a_data_ao_telegram(ambiente,
                                                                 tmp_path):
     import asyncio
-    from telezapp.midia.envio import Anexo
+    from aurora_social.midia.envio import Anexo
     cliente = _cliente_de_agendadas()
     enviados = []
 
@@ -2643,7 +2643,7 @@ def test_bot_tradutor_sem_o_botao_do_idioma_avisa(ambiente):
 
 
 def test_achar_o_botao_do_idioma_por_nome_ou_bandeira():
-    from telezapp.nucleo.ia import catalogo as cat
+    from aurora_social.nucleo.ia import catalogo as cat
     rotulos = [["Español", "English"], ["\U0001f1e7\U0001f1f7"],
                ["Français", "Deutsch", "Italiano"]]
     assert cat.botao_do_idioma(rotulos, "English") == (0, 1)

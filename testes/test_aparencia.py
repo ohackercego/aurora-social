@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
 """Modo de exibicao e tamanho da letra."""
-from telezapp import config
-from telezapp.nucleo import aparencia as ap
+from aurora_social import config
+from aurora_social.nucleo import aparencia as ap
 
 
 def test_modo_visual_escondido_vale_sempre_o_leitor():

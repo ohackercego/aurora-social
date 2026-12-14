@@ -7,11 +7,11 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.interface.lista_conversas import DialogoListaConversas  # noqa
-from telezapp.nucleo import backup                            # noqa: E402
-from telezapp.nucleo import lista_mensagens as lm             # noqa: E402
-from telezapp.nucleo import modelos as m                      # noqa: E402
-from telezapp.nucleo.configuracoes import ModeloConfiguracoes  # noqa: E402
+from aurora_social.interface.lista_conversas import DialogoListaConversas  # noqa
+from aurora_social.nucleo import backup                            # noqa: E402
+from aurora_social.nucleo import lista_mensagens as lm             # noqa: E402
+from aurora_social.nucleo import modelos as m                      # noqa: E402
+from aurora_social.nucleo.configuracoes import ModeloConfiguracoes  # noqa: E402
 
 AGORA = 1_800_000_000.0
 

@@ -1,5 +1,5 @@
 """Enquetes: os dados guardados na mensagem, as contagens e o resumo."""
-from telezapp.nucleo import modelos as m
+from aurora_social.nucleo import modelos as m
 
 
 def mensagem(**enquete):
@@ -128,7 +128,7 @@ def _criacao(E, **campos):
 
 
 def test_whatsapp_le_a_versao_6_e_a_5():
-    from telezapp.provedores import whatsapp as w
+    from aurora_social.provedores import whatsapp as w
     E = _proto()
     for nome in ("pollCreationMessageV5", "pollCreationMessageV6"):
         msg = E.Message(**{nome: _criacao(E, selectableOptionsCount=2)})
@@ -138,7 +138,7 @@ def test_whatsapp_le_a_versao_6_e_a_5():
 
 
 def test_whatsapp_abre_o_envelope_da_versao_4():
-    from telezapp.provedores import whatsapp as w
+    from aurora_social.provedores import whatsapp as w
     E = _proto()
     msg = E.Message(pollCreationMessageV4=E.FutureProofMessage(
         message=E.Message(pollCreationMessage=_criacao(E))))
@@ -148,7 +148,7 @@ def test_whatsapp_abre_o_envelope_da_versao_4():
 
 def test_whatsapp_quiz_anonima_prazo_e_opcoes_novas():
     import time
-    from telezapp.provedores import whatsapp as w
+    from aurora_social.provedores import whatsapp as w
     E = _proto()
     fim = int(time.time()) + 3600
     msg = E.Message(pollCreationMessageV6=_criacao(
@@ -186,7 +186,7 @@ def test_prazo_vencido_encerra_e_anonima_nao_mostra_quem_votou():
 
 
 def test_whatsapp_resultado_final_da_enquete():
-    from telezapp.provedores import whatsapp as w
+    from aurora_social.provedores import whatsapp as w
     E = _proto()
     msg = E.Message(pollResultSnapshotMessage=E.PollResultSnapshotMessage(
         name="Qual?", pollVotes=[

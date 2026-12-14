@@ -2,9 +2,9 @@
 """Copiar uma midia: ao colar, o arquivo nao leva o codigo da mensagem."""
 import os
 
-from telezapp import config
-from telezapp.midia import armazem
-from telezapp.nucleo import modelos as m
+from aurora_social import config
+from aurora_social.midia import armazem
+from aurora_social.nucleo import modelos as m
 
 
 def _msg(tipo, id_="3EB0A1B2C3", nome="", data=1763560205.0):

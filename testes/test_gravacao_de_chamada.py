@@ -6,10 +6,10 @@ import struct
 
 import pytest
 
-from telezapp import config
-from telezapp.midia import gravacao_chamada as gc
-from telezapp.nucleo import chamadas as ch
-from telezapp.nucleo import eventos as ev
+from aurora_social import config
+from aurora_social.midia import gravacao_chamada as gc
+from aurora_social.nucleo import chamadas as ch
+from aurora_social.nucleo import eventos as ev
 from testes.test_chamadas_whatsapp import (  # noqa: F401
     CID, QUADRO, esperar, mundo, sem_eco_por_padrao)
 

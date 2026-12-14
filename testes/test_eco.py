@@ -4,7 +4,7 @@ pacote estiver instalado, a reducao de eco de verdade num sinal sintetico."""
 import numpy as np
 import pytest
 
-from telezapp.midia import eco
+from aurora_social.midia import eco
 
 QUADRO_CHAMADA = 960             # 60 ms a 16 kHz
 

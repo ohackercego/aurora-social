@@ -1,7 +1,7 @@
 
 import subprocess, time, os
 db = os.path.expandvars(r"%APPDATA%\Aurora Social\sessoes\signal-signal-400f5f85.db3")
-exe = r"C:\Users\azure\Downloads\signal\Aurora Social\telezapp\provedores\bin\presage-bridge.exe"
+exe = r"C:\Users\azure\Downloads\signal\Aurora Social\aurora_social\provedores\bin\presage-bridge.exe"
 out = open(r"C:\Users\azure\Downloads\signal\Aurora Social\import_out.log", "w", buffering=1)
 p = subprocess.Popen([exe, "--db", db], stdin=subprocess.PIPE,
                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

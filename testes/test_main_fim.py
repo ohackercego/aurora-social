@@ -6,7 +6,7 @@ import sys
 def test_terminar_ja_encerra_o_processo_com_o_codigo():
     r = subprocess.run(
         [sys.executable, "-c",
-         "from telezapp.__main__ import terminar_ja; print('antes', flush=True);"
+         "from aurora_social.__main__ import terminar_ja; print('antes', flush=True);"
          " terminar_ja(7); print('depois')"],
         capture_output=True, text=True, timeout=60)
     assert r.returncode == 7

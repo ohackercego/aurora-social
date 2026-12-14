@@ -6,8 +6,8 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.interface import lista_conversas as ui    # noqa: E402
-from telezapp.nucleo import aviso_de_nova as an          # noqa: E402
+from aurora_social.interface import lista_conversas as ui    # noqa: E402
+from aurora_social.nucleo import aviso_de_nova as an          # noqa: E402
 
 
 class Fala:

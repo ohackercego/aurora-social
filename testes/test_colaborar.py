@@ -7,8 +7,8 @@ import types
 import pytest
 import wx
 
-from telezapp.interface import atualizacao as at
-from telezapp.interface import colaborar as co
+from aurora_social.interface import atualizacao as at
+from aurora_social.interface import colaborar as co
 
 # wx de verdade so existe fora da suite (outros testes trocam o modulo por
 # um falso); estes dois rodam sozinhos, em area de trabalho oculta

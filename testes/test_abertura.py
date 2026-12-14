@@ -3,11 +3,11 @@
 """Os registros da abertura do programa (para achar onde ela demora ou cai)."""
 import logging
 
-from telezapp import __main__ as principal
+from aurora_social import __main__ as principal
 
 
 def test_etapa_registra_o_tempo_desde_o_inicio(caplog):
-    log = logging.getLogger("telezapp.teste_abertura")
+    log = logging.getLogger("aurora_social.teste_abertura")
     with caplog.at_level(logging.INFO, logger=log.name):
         principal.etapa(log, "janela mostrada")
     assert "abertura: janela mostrada (" in caplog.text
@@ -15,7 +15,7 @@ def test_etapa_registra_o_tempo_desde_o_inicio(caplog):
 
 
 def test_ambiente_registra_sistema_python_e_pasta_de_dados(caplog):
-    log = logging.getLogger("telezapp.teste_abertura")
+    log = logging.getLogger("aurora_social.teste_abertura")
     with caplog.at_level(logging.INFO, logger=log.name):
         principal.descrever_ambiente(log)
     assert "ambiente:" in caplog.text and "Python" in caplog.text
@@ -37,7 +37,7 @@ def test_marca_antiga_so_com_o_numero_do_processo(tmp_path):
 
 
 def test_abrir_marca_so_avisa_se_a_anterior_ficou(tmp_path, caplog):
-    log = logging.getLogger("telezapp.teste_abertura")
+    log = logging.getLogger("aurora_social.teste_abertura")
     with caplog.at_level(logging.WARNING, logger=log.name):
         marca = principal.abrir_marca(str(tmp_path), log)
         assert marca == str(tmp_path / "sessao-aberta")
@@ -105,6 +105,6 @@ def test_selo_de_ia_fica_desligado_ao_carregar_o_provedor_do_whatsapp(
     import importlib
     import os
     monkeypatch.setenv("NEONIZE_BOT_TAG", "on")
-    from telezapp.provedores import whatsapp
+    from aurora_social.provedores import whatsapp
     importlib.reload(whatsapp)
     assert os.environ["NEONIZE_BOT_TAG"] == "off"

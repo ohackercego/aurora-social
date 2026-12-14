@@ -7,7 +7,7 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.interface import limite_de_lista as ll  # noqa: E402
+from aurora_social.interface import limite_de_lista as ll  # noqa: E402
 
 CIMA, BAIXO = wx_falso.WXK_UP, wx_falso.WXK_DOWN
 

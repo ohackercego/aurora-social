@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Caixas de mensagem para o iniciar-telezapp.bat (o .bat so usa ASCII, por
+"""Caixas de mensagem para o iniciar-aurora_social.bat (o .bat so usa ASCII, por
 isso os textos com acento ficam aqui). Uso: aviso.py <chave> [caminho]"""
 import ctypes
 import sys

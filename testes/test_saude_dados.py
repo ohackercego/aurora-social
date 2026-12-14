@@ -5,8 +5,8 @@ import types
 
 import pytest
 
-from telezapp.nucleo import saude_dados as sd
-from telezapp.nucleo import midias as nm
+from aurora_social.nucleo import saude_dados as sd
+from aurora_social.nucleo import midias as nm
 
 
 def _banco(caminho, linhas=3000):

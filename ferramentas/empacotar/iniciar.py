@@ -1,2 +1,2 @@
-from telezapp.__main__ import main
+from aurora_social.__main__ import main
 main()

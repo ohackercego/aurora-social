@@ -1,5 +1,5 @@
 """A fala direta escolhe o leitor de telas ativo: NVDA primeiro, depois JAWS."""
-from telezapp.acessibilidade import fala as modulo
+from aurora_social.acessibilidade import fala as modulo
 
 
 # o conftest troca ativa e falar por falsos em cada teste: guardo as de verdade

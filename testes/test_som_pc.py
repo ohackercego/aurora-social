@@ -4,8 +4,8 @@ import time
 
 import numpy as np
 
-from telezapp.midia import som_pc as sp
-from telezapp.midia import video
+from aurora_social.midia import som_pc as sp
+from aurora_social.midia import video
 
 
 def quadro_de(valor):
@@ -130,7 +130,7 @@ def test_captura_que_nao_abre_termina_o_iniciar_sem_esperar_o_limite():
 
 
 def test_ajudantes_da_captura_por_processo():
-    from telezapp.midia import som_por_processo as pp
+    from aurora_social.midia import som_por_processo as pp
     a = pp._guid("41D949AB-9862-444A-80F6-C261334DA5EB")
     assert a.Data1 == 0x41D949AB and a.Data2 == 0x9862 and a.Data3 == 0x444A
     assert bytes(a.Data4) == bytes.fromhex("80F6C261334DA5EB")
@@ -146,7 +146,7 @@ def test_captura_por_processo_exclui_o_proprio_processo():
     """Com o Windows que tem o loopback por processo, o que este processo
     toca nao entra; sem ele, o teste nao se aplica."""
     import pytest
-    from telezapp.midia import som_por_processo as pp
+    from aurora_social.midia import som_por_processo as pp
     if not pp.disponivel():
         pytest.skip("Windows sem o loopback por processo")
     try:

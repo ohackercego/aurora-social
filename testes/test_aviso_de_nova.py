@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """O que o aviso falado de mensagem nova diz, com um modelo por tipo de
 conversa, e como a lista e o modelo se sincronizam."""
-from telezapp.nucleo import aviso_de_nova as an
+from aurora_social.nucleo import aviso_de_nova as an
 
 PARTES = {"inicio": "Nova mensagem", "conversa": "Família",
           "servico": "WhatsApp", "conta": "Fábio", "autor": "Ana",
@@ -127,7 +127,7 @@ def test_rotulo_dos_itens_e_dos_tipos():
 
 
 def test_padrao_do_config_e_o_mesmo_do_modulo():
-    from telezapp import config
+    from aurora_social import config
     assert config.PADROES["aviso_nova"] == an.padrao()
 
 
@@ -152,7 +152,7 @@ def test_exemplo_usa_o_modelo_do_bloco_e_respeita_modelo_vazio():
 
 
 def test_backup_saneia_os_tres_tipos():
-    from telezapp.nucleo import backup
+    from aurora_social.nucleo import backup
     lidas = {"aviso_nova": {"tipos": {"grupo": {
         "ordem": ["conteudo"], "ocultos": ["conteudo"],
         "modelo": "$Content"}}}}

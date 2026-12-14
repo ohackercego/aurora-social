@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from telezapp.midia import velocidade as v
+from aurora_social.midia import velocidade as v
 
 
 def test_valores_por_passo():

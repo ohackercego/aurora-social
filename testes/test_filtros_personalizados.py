@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Filtros personalizados da lista de conversas."""
-from telezapp.nucleo import filtros_personalizados as fp
-from telezapp.nucleo import modelos as m
+from aurora_social.nucleo import filtros_personalizados as fp
+from aurora_social.nucleo import modelos as m
 
 CONTAS = m.opcoes_de_conta([("w1", "whatsapp", "Fábio"), ("w2", "whatsapp", "Ana"),
                             ("t1", "telegram", "Tel")])

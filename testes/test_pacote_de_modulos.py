@@ -7,13 +7,13 @@ import zipfile
 
 import pytest
 
-from telezapp.nucleo import atualizador
-from telezapp.nucleo import instalacao as ins
-from telezapp.nucleo import modulos
-from telezapp.nucleo import pacote_de_modulos as pm
+from aurora_social.nucleo import atualizador
+from aurora_social.nucleo import instalacao as ins
+from aurora_social.nucleo import modulos
+from aurora_social.nucleo import pacote_de_modulos as pm
 
 ARQUIVOS = {
-    "whatsapp": ["_internal/neonize/lib.dll", "_internal/telezapp/wa.pyc"],
+    "whatsapp": ["_internal/neonize/lib.dll", "_internal/aurora_social/wa.pyc"],
     "chamadas_whatsapp": ["_internal/livekit/rtc.pyd"],
     "telegram": ["_internal/telethon/c.pyc"],
     "chamadas_telegram": ["_internal/pytgcalls/x.pyc"],
@@ -49,7 +49,7 @@ def prog(tmp_path, monkeypatch):
     for nome in ("APPDATA", "LOCALAPPDATA", "USERPROFILE"):
         (tmp_path / nome).mkdir()
         monkeypatch.setenv(nome, str(tmp_path / nome))
-    monkeypatch.delenv("TELEZAPP_DADOS", raising=False)
+    monkeypatch.delenv("AURORA_SOCIAL_DADOS", raising=False)
     monkeypatch.setattr(ins, "_pasta_conhecida", lambda guid: None)
     return _montar(str(tmp_path / "pacote"))
 
@@ -189,7 +189,7 @@ def test_contas_dos_modulos_lista_so_o_servico(tmp_path):
 
 
 def test_aviso_de_remocao_cita_o_compartilhado():
-    from telezapp.interface import instalacao as ui
+    from aurora_social.interface import instalacao as ui
     t = ui.texto_de_remocao(["imagem_video"])
     assert "compartilhado entre o WhatsApp e o Telegram" in t
     t2 = ui.texto_de_apagar_dados(["telegram"], [("t1", "Ana")])

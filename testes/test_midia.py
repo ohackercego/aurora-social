@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from telezapp.midia import mp4, opus
+from aurora_social.midia import mp4, opus
 
 AMOSTRAS = os.path.join(os.path.dirname(__file__), "amostras")
 

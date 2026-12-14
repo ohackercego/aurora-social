@@ -19,10 +19,10 @@ from neonize.proto.waE2E import WAWebProtobufsE2E_pb2 as E  # noqa: E402
 from neonize.proto.waHistorySync import (  # noqa: E402
     WAWebProtobufsHistorySync_pb2 as H)
 
-from telezapp.armazenamento.banco import Banco  # noqa: E402
-from telezapp.nucleo import eventos as ev  # noqa: E402
-from telezapp.nucleo import modelos as m  # noqa: E402
-from telezapp.provedores import base, whatsapp as wa  # noqa: E402
+from aurora_social.armazenamento.banco import Banco  # noqa: E402
+from aurora_social.nucleo import eventos as ev  # noqa: E402
+from aurora_social.nucleo import modelos as m  # noqa: E402
+from aurora_social.provedores import base, whatsapp as wa  # noqa: E402
 
 TS = 1792000000
 
@@ -303,14 +303,14 @@ class ClienteFalso:
 
 @pytest.fixture
 def dados_midia(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     return tmp_path / "dados"
 
 
 @pytest.fixture
 def amb(tmp_path, monkeypatch):
     # a configuracao que o provedor le fica na pasta temporaria, nunca na real
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     monkeypatch.setattr(wa.time, "sleep", lambda s: None)
     fila = queue.Queue()
     b = ev.Barramento()
@@ -924,7 +924,7 @@ def test_historico_guarda_a_ficha_das_midias(amb):
 
 
 def base_de(msg):
-    from telezapp.midia import armazem
+    from aurora_social.midia import armazem
     return armazem.caminho_base(msg)
 
 
@@ -1588,7 +1588,7 @@ def test_resposta_de_botao_tenta_primeiro_a_do_celular_sem_embrulho(amb):
 
 
 def test_enviar_voz_foto_e_documento(amb, dados_midia, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     cid = "5551988887777@s.whatsapp.net"
@@ -1624,7 +1624,7 @@ def test_enviar_voz_foto_e_documento(amb, dados_midia, tmp_path):
 
 
 def test_enviar_midia_como_resposta_e_com_mencao(amb, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     cid = "5551988887777@s.whatsapp.net"
@@ -1653,7 +1653,7 @@ def test_enviar_texto_com_mencao_leva_o_jid(amb):
 
 
 def test_enviar_arquivo_sem_conexao(amb, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     pdf = tmp_path / "r.pdf"
     pdf.write_bytes(b"%PDF")
     amb.p.enviar_arquivo("5551@s.whatsapp.net", envio.preparar(str(pdf)))
@@ -1692,7 +1692,7 @@ def _canal_com_dll(amb, **kw):
 
 def test_foto_para_canal_sobe_sem_cifra_e_leva_o_handle(amb, tmp_path):
     """Canal nao e cifrado: upload_newsletter + handle no envio (DLL)."""
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     dll = _canal_com_dll(amb)
@@ -1716,7 +1716,7 @@ def test_foto_para_canal_sobe_sem_cifra_e_leva_o_handle(amb, tmp_path):
 
 
 def test_voz_e_documento_para_canal(amb, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     dll = _canal_com_dll(amb)
@@ -1730,7 +1730,7 @@ def test_voz_e_documento_para_canal(amb, tmp_path):
 
 
 def test_midia_para_canal_com_dll_antiga_avisa(amb, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     amb.c._NewClient__client = types.SimpleNamespace()
@@ -1742,7 +1742,7 @@ def test_midia_para_canal_com_dll_antiga_avisa(amb, tmp_path):
 
 
 def test_midia_para_canal_recusada_pelo_whatsapp(amb, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     _canal_com_dll(amb, resposta=b"erro:not-authorized")
@@ -2221,7 +2221,7 @@ def test_tipos_novos_ganham_texto_e_o_de_edicao_nao_vira_mensagem():
         encEventResponseMessage=E.EncEventResponseMessage())) is None
 
 
-def test_contato_salvo_no_telezapp_vai_ao_whatsapp_sem_tocar_a_agenda(amb):
+def test_contato_salvo_no_aurora_social_vai_ao_whatsapp_sem_tocar_a_agenda(amb):
     amb.f["Connected"](amb.c, N.Connected())
     assert amb.p.salvar_contato("5551988887777@s.whatsapp.net", "Ana Maria")
     patch = amb.c.patches[-1]
@@ -2947,7 +2947,7 @@ def test_presenca_online_visto_e_digitando(amb):
 
 def test_verificar_presenca_assina_cada_pessoa_e_solta_a_conta(amb,
                                                                monkeypatch):
-    from telezapp.nucleo import online
+    from aurora_social.nucleo import online
     monkeypatch.setattr(online, "PAUSA_ENTRE_PESSOAS_S", 0)
     monkeypatch.setattr(online, "ESPERA_FINAL_S", 0)
     amb.f["Connected"](amb.c, N.Connected())
@@ -3138,7 +3138,7 @@ def test_chamada_recebida_vira_aviso_e_linha_na_conversa(amb):
     assert guardada.texto == "Chamada de vídeo perdida"
 
 
-def test_chamada_atendida_pelo_telezapp_nao_vira_perdida(amb):
+def test_chamada_atendida_pelo_aurora_social_nao_vira_perdida(amb):
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     amb.p._ao_fim_sincronia(None, None)
@@ -3289,7 +3289,7 @@ def test_previa_de_link_que_veio_na_mensagem_do_whatsapp(amb):
 
 
 def test_envio_com_previa_ligada_leva_titulo_e_descricao(amb, monkeypatch):
-    from telezapp.nucleo import previa_links as pl
+    from aurora_social.nucleo import previa_links as pl
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     buscados = []
@@ -3319,7 +3319,7 @@ def test_envio_com_previa_ligada_leva_titulo_e_descricao(amb, monkeypatch):
 
 
 def test_publicar_status_de_texto_e_de_foto(amb, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     assert wa.ProvedorWhatsApp.PODE_PUBLICAR_STATUS
@@ -3349,7 +3349,7 @@ def test_publicar_status_de_texto_e_de_foto(amb, tmp_path):
 
 
 def test_publicar_status_de_voz_e_recompartilhar(amb, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     voz = tmp_path / "v.ogg"
@@ -3498,7 +3498,7 @@ def test_download_por_arquivo_cancela_na_dll(amb, dados_midia):
 
 
 def test_envio_grande_sobe_do_disco_e_publica_o_avanco(amb, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     _ComTransferencias.instalar(amb.c)
@@ -3535,7 +3535,7 @@ def test_envio_grande_sobe_do_disco_e_publica_o_avanco(amb, tmp_path):
 
 
 def test_envio_pequeno_continua_pelo_caminho_antigo(amb, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     _ComTransferencias.instalar(amb.c)
@@ -3711,7 +3711,7 @@ def test_mensagem_de_grupo_que_menciona_esta_conta_fica_marcada(amb):
 
 
 def test_ultima_vez_so_aceita_datas_que_servem():
-    from telezapp.provedores import whatsapp as w
+    from aurora_social.provedores import whatsapp as w
     assert w._ultima_vez(1.7e9) == 1.7e9
     assert w._ultima_vez(1.7e12) == 1.7e9          # milissegundos
     for ruim in (None, 0, -62135596800, "x", 1e30):
@@ -3856,7 +3856,7 @@ def _wav_estereo(caminho, segundos=1.0, taxa=44100):
 
 def test_wav_pelo_botao_de_anexar_vai_como_documento(amb, dados_midia,
                                                       tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     cid = "5551988887777@s.whatsapp.net"
@@ -3873,7 +3873,7 @@ def test_wav_pelo_botao_de_anexar_vai_como_documento(amb, dados_midia,
 
 
 def test_wav_colado_vira_audio_ogg_opus_comum(amb, dados_midia, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     cid = "5551988887777@s.whatsapp.net"
@@ -3891,7 +3891,7 @@ def test_wav_colado_vira_audio_ogg_opus_comum(amb, dados_midia, tmp_path):
 
 
 def test_mimes_dos_audios_que_o_whatsapp_toca(tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     for ext, mime in ((".m4a", "audio/mp4"), (".aac", "audio/aac"),
                       (".mp3", "audio/mpeg")):
         arq = tmp_path / ("a" + ext)
@@ -4079,7 +4079,7 @@ def test_voto_em_canal_recusado_pela_dll_avisa_e_nao_marca(amb):
 def test_info_da_enquete_pode_ser_serializada_como_o_neonize_faz():
     # o cliente falso nao serializa; o verdadeiro recusa MessageInfo sem os
     # campos obrigatorios (o voto falhava com EncodeError em 23/10/2026)
-    from telezapp.provedores import whatsapp as w
+    from aurora_social.provedores import whatsapp as w
     jid = w._jid_obj("5551999998888", "s.whatsapp.net")
     info = w.info_da_mensagem(jid, jid, "M1", False, False)
     assert info.ID == "M1" and info.SerializeToString()
@@ -4306,7 +4306,7 @@ def test_nao_marca_as_mensagens_enviadas_como_de_bot(amb):
 
 def test_arquitetura_do_processo_corrige_windows_arm(monkeypatch):
     import platform
-    from telezapp.provedores import whatsapp as w
+    from aurora_social.provedores import whatsapp as w
     monkeypatch.setattr(w.sysconfig, "get_platform", lambda: "win-amd64")
     monkeypatch.setattr(platform, "machine", lambda: "ARM64")
     with w.arquitetura_do_processo():
@@ -4433,7 +4433,7 @@ def test_movimento_da_localizacao_ao_vivo_vai_ao_log_sem_coordenadas(
         return E.Message(liveLocationMessage=E.LiveLocationMessage(
             degreesLatitude=lat, degreesLongitude=-51.25, sequenceNumber=seq,
             timeOffset=seq * 10))
-    with caplog.at_level(logging.INFO, logger="telezapp.whatsapp"):
+    with caplog.at_level(logging.INFO, logger="aurora_social.whatsapp"):
         amb.f["Message"](amb.c, evento("V1", viva(-30.5, 1)))
         amb.f["Message"](amb.c, evento("V2", viva(-30.501, 2)))
         amb.f["Message"](amb.c, evento("V2", viva(-30.502, 3)))
@@ -4835,7 +4835,7 @@ def test_busca_sozinha_nao_roda_sem_buraco_nem_sem_a_opcao(
 
 
 def test_busca_sozinha_respeita_a_caixa_de_configuracoes(amb, monkeypatch):
-    from telezapp import config
+    from aurora_social import config
     cfg = config.Config()
     cfg.set("varrer_ao_reconectar", False)
     cid, pedidos = _reconectar_com_atrasadas(amb, monkeypatch)
@@ -4847,7 +4847,7 @@ def test_fila_offline_anunciada_pelo_whatsapp_fica_no_log(amb, caplog):
     import logging
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
-    with caplog.at_level(logging.INFO, logger="telezapp.whatsapp"):
+    with caplog.at_level(logging.INFO, logger="aurora_social.whatsapp"):
         amb.f["OfflineSyncPreview"](amb.c, N.OfflineSyncPreview(
             Total=900, AppDataChanges=3, Message=750, Notifications=100,
             Receipts=47))
@@ -5226,10 +5226,10 @@ def test_forma_da_exclusao_sem_numeros():
     assert "5551" not in f("5551@s.whatsapp.net", False, "5551@s.whatsapp.net")
 
 
-def test_exclusao_devolvida_diz_se_veio_do_telezapp(amb, caplog):
+def test_exclusao_devolvida_diz_se_veio_do_aurora_social(amb, caplog):
     amb.p._conectada = True
     amb.p._apagadas_daqui.add("M1")
-    with caplog.at_level(logging.INFO, logger="telezapp.whatsapp"):
+    with caplog.at_level(logging.INFO, logger="aurora_social.whatsapp"):
         for mid in ("M1", "M2"):
             amb.p._ao_apagar_mensagem(amb.c, N.MessageDeleteForMe(
                 ChatJID=jid("120363", "g.us"), MessageID=mid,
@@ -5304,7 +5304,7 @@ def test_enviar_voz_estereo_m4a_vai_como_ptt_com_mime_mp4(amb, dados_midia,
     iPhone toca e mostra o controle de velocidade)."""
     import numpy as np
     import soundfile as sf
-    from telezapp.midia import envio, gravador
+    from aurora_social.midia import envio, gravador
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     cid = "5551988887777@s.whatsapp.net"
@@ -5561,7 +5561,7 @@ def test_buscar_canais_resposta_estranha_e_dll_sem_a_funcao(amb):
 
 
 def test_seguir_canal_achado_segue_e_poe_o_canal_na_lista(amb):
-    from telezapp.nucleo import canais_whatsapp as cw
+    from aurora_social.nucleo import canais_whatsapp as cw
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
     seguidos = []
@@ -5745,8 +5745,8 @@ def test_agenda_do_whatsapp_envia_o_que_chegou_na_hora_e_separa_as_atrasadas(
 def test_agendar_arquivo_guarda_copia_e_envia_na_hora_pelo_caminho_de_arquivo(
         tmp_path, monkeypatch):
     from datetime import datetime
-    from telezapp import config
-    from telezapp.midia.envio import Anexo
+    from aurora_social import config
+    from aurora_social.midia.envio import Anexo
     monkeypatch.setattr(config, "pasta",
                         lambda *a: str(tmp_path / "dados"))
     (tmp_path / "dados").mkdir()
@@ -5774,8 +5774,8 @@ def test_agendar_arquivo_guarda_copia_e_envia_na_hora_pelo_caminho_de_arquivo(
 
 def test_cancelar_agendada_com_arquivo_apaga_a_copia(tmp_path, monkeypatch):
     from datetime import datetime
-    from telezapp import config
-    from telezapp.midia.envio import Anexo
+    from aurora_social import config
+    from aurora_social.midia.envio import Anexo
     monkeypatch.setattr(config, "pasta",
                         lambda *a: str(tmp_path / "dados"))
     (tmp_path / "dados").mkdir()
@@ -5793,8 +5793,8 @@ def test_cancelar_agendada_com_arquivo_apaga_a_copia(tmp_path, monkeypatch):
 
 def test_agendada_com_arquivo_que_sumiu_avisa_a_falha(tmp_path, monkeypatch):
     from datetime import datetime
-    from telezapp import config
-    from telezapp.midia.envio import Anexo
+    from aurora_social import config
+    from aurora_social.midia.envio import Anexo
     monkeypatch.setattr(config, "pasta",
                         lambda *a: str(tmp_path / "dados"))
     (tmp_path / "dados").mkdir()
@@ -5861,7 +5861,7 @@ def test_sem_o_ajuste_no_celular_vale_o_padrao_manter(tmp_path, monkeypatch):
     cliente = ClienteFalso()
     cliente.fetch_app_state = lambda nome, full_sync=False: None   # nada chega
     p, banco = _provedor_com_cliente(tmp_path, cliente)
-    import telezapp.provedores.whatsapp as w
+    import aurora_social.provedores.whatsapp as w
     monkeypatch.setattr(w.time, "sleep", lambda s: None)
     assert p._manter_arquivadas() == "keep"
 
@@ -5948,7 +5948,7 @@ def test_criar_enquete_avancada_vai_no_formato_novo_com_as_caracteristicas(
     assert e["permite_adicionar"] and e["encerra_em"] == fim
     assert nova.mensagem.texto == "quiz: Capital?"
     # e o que o Aurora Social gravou e o que ele mesmo le de volta
-    from telezapp.provedores import whatsapp as w
+    from aurora_social.provedores import whatsapp as w
     lido = w.enquete_do_whatsapp(enviada)
     assert lido["quiz"] and lido["correta"] == 1 and lido["anonima"]
 
@@ -6129,7 +6129,7 @@ def test_movimentacao_salta_para_uma_mensagem_guardada_mais_antiga(amb):
 
 def test_listas_do_whatsapp_vem_das_etiquetas_do_estado(tmp_path):
     import types
-    from telezapp.provedores import whatsapp as wa
+    from aurora_social.provedores import whatsapp as wa
     prov = wa.ProvedorWhatsApp.__new__(wa.ProvedorWhatsApp)
     prov.pasta_sessoes = str(tmp_path)
     prov.conta = types.SimpleNamespace(id="w1")
@@ -6170,7 +6170,7 @@ def test_listas_do_whatsapp_vem_das_etiquetas_do_estado(tmp_path):
 def _prov_de_contatos(conversas, agenda=None):
     import threading
     import types
-    from telezapp.provedores import whatsapp as wa
+    from aurora_social.provedores import whatsapp as wa
     prov = wa.ProvedorWhatsApp.__new__(wa.ProvedorWhatsApp)
     prov.conta = types.SimpleNamespace(id="w1")
     prov._trava = threading.RLock()
@@ -6201,7 +6201,7 @@ def _evento_de_contato(jid, nome="", remover=False, completo=False):
 
 
 def test_contato_renomeado_no_celular_muda_o_nome_da_conversa():
-    from telezapp.nucleo import modelos as m
+    from aurora_social.nucleo import modelos as m
     conv = m.Conversa("w1", "5551@s.whatsapp.net", "+5551", "whatsapp",
                       "privada")
     prov, salvas, publicadas = _prov_de_contatos([conv])
@@ -6210,8 +6210,8 @@ def test_contato_renomeado_no_celular_muda_o_nome_da_conversa():
     assert conv.nome == "Maria Silva" and salvas == [conv] and publicadas
 
 
-def test_nome_dado_no_telezapp_vale_mais_que_o_do_celular():
-    from telezapp.nucleo import modelos as m
+def test_nome_dado_no_aurora_social_vale_mais_que_o_do_celular():
+    from aurora_social.nucleo import modelos as m
     conv = m.Conversa("w1", "5551@s.whatsapp.net", "Mari", "whatsapp",
                       "privada")
     prov, salvas, publicadas = _prov_de_contatos(
@@ -6222,7 +6222,7 @@ def test_nome_dado_no_telezapp_vale_mais_que_o_do_celular():
 
 
 def test_contato_apagado_volta_ao_telefone_e_download_completo_nao_mexe():
-    from telezapp.nucleo import modelos as m
+    from aurora_social.nucleo import modelos as m
     conv = m.Conversa("w1", "5551@s.whatsapp.net", "Maria", "whatsapp",
                       "privada")
     prov, salvas, publicadas = _prov_de_contatos([conv])
@@ -6320,7 +6320,7 @@ def test_confirmar_telefone_nao_usa_o_lid_como_se_fosse_telefone():
 def test_status_vencido_apaga_tambem_o_arquivo_baixado(amb, tmp_path):
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
-    from telezapp.midia import armazem
+    from aurora_social.midia import armazem
     sid = "status:5551988887777@s.whatsapp.net"
     pasta = armazem.pasta_da_conversa("w1", sid)
     arq = os.path.join(pasta, "S0.jpg")
@@ -6352,7 +6352,7 @@ def test_texto_encaminhado_leva_o_rotulo_de_encaminhada(amb):
 
 def test_figurinha_com_som_sai_como_stickermessage_com_audio(tmp_path):
     import types as _t
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
     figura = tmp_path / "f.webp"
     figura.write_bytes(b"RIFF....WEBP")
@@ -6526,8 +6526,8 @@ def test_agendar_arquivo_usa_o_agendamento_do_whatsapp(tmp_path, monkeypatch):
     import types as tipos
     from datetime import datetime, timedelta
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    from telezapp import config
-    from telezapp.midia import envio
+    from aurora_social import config
+    from aurora_social.midia import envio
     monkeypatch.setattr(config, "pasta",
                         lambda *partes: str(tmp_path))
     enviados, cancelados = [], []

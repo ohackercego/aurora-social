@@ -2,11 +2,11 @@
 """Provedor de IA personalizado: qualquer servico com a API de chat da OpenAI."""
 import pytest
 
-from telezapp.nucleo import configuracoes as nc
-from telezapp.nucleo.ia import catalogo as cat
-from telezapp.nucleo.ia import cofre
-from telezapp.nucleo.ia import provedores as prov
-from telezapp.nucleo.ia.provedores import ErroIA, Midia
+from aurora_social.nucleo import configuracoes as nc
+from aurora_social.nucleo.ia import catalogo as cat
+from aurora_social.nucleo.ia import cofre
+from aurora_social.nucleo.ia import provedores as prov
+from aurora_social.nucleo.ia.provedores import ErroIA, Midia
 
 IMG = Midia("imagem", "image/png", b"\x89PNGxxxx", "f.png")
 AUDIO = Midia("audio", "audio/ogg", b"OggSxxxx", "v.ogg")
@@ -83,7 +83,7 @@ def test_sem_endereco_ou_sem_modelo_o_erro_diz_o_que_falta():
     with pytest.raises(ErroIA):
         prov.montar_pedido_de_texto(P, "  ", "c", "i", "p")
     # codigos que deixam o Aurora Social passar ao proximo provedor da ordem
-    from telezapp.nucleo.ia import servico
+    from aurora_social.nucleo.ia import servico
     assert {"provedor", "pedido"} <= servico.PROXIMO_PROVEDOR
 
 
@@ -124,7 +124,7 @@ def test_chave_do_personalizado_fica_no_cofre(tmp_path):
 
 
 def test_endereco_pendente_so_aparece_quando_muda(tmp_path):
-    from telezapp import config
+    from aurora_social import config
     cfg = config.Config(str(tmp_path / "config.json"))
     m = nc.ModeloConfiguracoes(cfg)
     assert m.ia_url_atual() == "" and m.ia_mudancas() is None
@@ -143,7 +143,7 @@ def test_de_ponta_a_ponta_com_um_servidor_local(tmp_path):
     import threading
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
-    from telezapp.nucleo.ia import servico
+    from aurora_social.nucleo.ia import servico
     vistos = []
 
     class Falso(BaseHTTPRequestHandler):

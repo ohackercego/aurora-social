@@ -10,9 +10,9 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.interface import detalhes as det            # noqa: E402
-from telezapp.interface import grupo_extras as ge         # noqa: E402
-from telezapp.nucleo import modelos as m                  # noqa: E402
+from aurora_social.interface import detalhes as det            # noqa: E402
+from aurora_social.interface import grupo_extras as ge         # noqa: E402
+from aurora_social.nucleo import modelos as m                  # noqa: E402
 
 
 class Sincrona:

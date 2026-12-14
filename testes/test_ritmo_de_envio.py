@@ -3,7 +3,7 @@
 recusado; o que passa do limite entra numa fila e sai devagar."""
 import random
 
-from telezapp.nucleo import ritmo_de_envio as r
+from aurora_social.nucleo import ritmo_de_envio as r
 
 WA, TG = "whatsapp", "telegram"
 

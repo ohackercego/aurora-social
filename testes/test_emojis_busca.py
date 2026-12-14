@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Busca de emojis por sinonimos e termos equivalentes: palavras-chave do CLDR,
 sinonimos a mao, plural, acento e a ordem dos resultados."""
-from telezapp.nucleo import emojis
-from telezapp.nucleo import emojis_cldr_pt
+from aurora_social.nucleo import emojis
+from aurora_social.nucleo import emojis_cldr_pt
 
 
 def achados(texto, limite=0):

@@ -2,9 +2,9 @@
 import os
 import time
 
-from telezapp.armazenamento.banco import Banco
-from telezapp.nucleo import limpeza
-from telezapp.nucleo import modelos as m
+from aurora_social.armazenamento.banco import Banco
+from aurora_social.nucleo import limpeza
+from aurora_social.nucleo import modelos as m
 
 ANTIGA = time.time() - 40 * 86400
 
@@ -100,8 +100,8 @@ def test_limpeza_mantem_as_favoritas_e_pode_incluir_todas(tmp_path):
 
 def test_resumo_de_espaco_conta_conversas_textos_e_midias_por_tipo(tmp_path):
     import os
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     banco = Banco(str(tmp_path / "b.db"))
     banco.salvar_mensagens([
         m.Mensagem("t1", "1", "1", texto="oi"),

@@ -2,8 +2,8 @@
 import sys, os, json, threading, time
 sys.path.insert(0, r"C:\Users\azure\Downloads\signal\Aurora Social")
 os.chdir(r"C:\Users\azure\Downloads\signal\Aurora Social")
-from telezapp.nucleo.contas import Conta
-from telezapp.provedores.signal import ProvedorSignal
+from aurora_social.nucleo.contas import Conta
+from aurora_social.provedores.signal import ProvedorSignal
 
 recebido = {}
 class FakeBus:
@@ -76,8 +76,8 @@ class FS2:
         comandos.append(x.strip()); return len(x)
     def flush(self): pass
 p._proc = type("P", (), {"poll": lambda s: None, "stdin": FS2()})()
-from telezapp.provedores.base import ErroMidia
-from telezapp.nucleo.modelos import Mensagem
+from aurora_social.provedores.base import ErroMidia
+from aurora_social.nucleo.modelos import Mensagem
 m = Mensagem(conta_id="t", conversa_id="c", id="1", tipo="audio",
              nome_arquivo="voz.ogg",
              extras=json.dumps({"cdn_id": 3, "cdn_number": 2, "key_hex": "abcd",

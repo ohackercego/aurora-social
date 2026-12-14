@@ -28,7 +28,7 @@ import sys
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)
 
-from telezapp.nucleo import uso, uso_chamadas as uc   # noqa: E402
+from aurora_social.nucleo import uso, uso_chamadas as uc   # noqa: E402
 
 LINHA = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) "
                    r"(DEBUG|INFO|WARNING|ERROR|CRITICAL) ([\w.]+): (.*)$")
@@ -129,8 +129,8 @@ class Estatisticas:
                 v[1] = max(v[1], float(m.group(2)))
             if nivel in ("WARNING", "ERROR", "CRITICAL") and modulo != DLL \
                     and not msg.startswith("lento:"):
-                nome = modulo[len("telezapp."):] if modulo.startswith(
-                    "telezapp.") else modulo
+                nome = modulo[len("aurora_social."):] if modulo.startswith(
+                    "aurora_social.") else modulo
                 self.registro[(nome, "erro" if nivel != "WARNING"
                                else "aviso")] += 1
             queda = queda_do_whatsapp(msg)
@@ -151,7 +151,7 @@ class Estatisticas:
                 m = re.search(r"chamada (\w{6,64}) encerrada \(", msg)
                 if m:
                     pendente = m.group(1)
-            m = re.search(r"telezapp\.janela: chamada: encerrada (.+)$",
+            m = re.search(r"aurora_social\.janela: chamada: encerrada (.+)$",
                           ("%s: %s" % (modulo, msg)).strip())
             if m and pendente:
                 motivo = MOTIVOS.get(m.group(1).strip(), "")

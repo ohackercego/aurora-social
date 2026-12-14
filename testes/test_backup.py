@@ -7,8 +7,8 @@ import sqlite3
 import pyzipper
 import pytest
 
-from telezapp import config
-from telezapp.nucleo import backup as bk
+from aurora_social import config
+from aurora_social.nucleo import backup as bk
 
 
 def preparar(pasta):
@@ -16,7 +16,7 @@ def preparar(pasta):
     os.makedirs(pasta / "midias" / "w1")
     (pasta / "midias" / "w1" / "a.jpg").write_bytes(b"JPG")
     (pasta / "sessoes" / "whatsapp-1.db").write_bytes(b"nao e sqlite")
-    con = sqlite3.connect(str(pasta / "telezapp.db"))
+    con = sqlite3.connect(str(pasta / "aurora_social.db"))
     con.execute("CREATE TABLE midias (caminho TEXT)")
     con.execute("INSERT INTO midias VALUES (?)",
                 (str(pasta / "midias" / "w1" / "a.jpg"),))
@@ -88,7 +88,7 @@ def test_backup_com_senha_restaura_configuracoes_e_deixa_o_resto_em_espera(
     antes = os.listdir(destino / bk.ANTES)
     assert len(antes) == 1
     assert (destino / bk.ANTES / antes[0] / "sessoes" / "velha.db").exists()
-    con = sqlite3.connect(str(destino / "telezapp.db"))
+    con = sqlite3.connect(str(destino / "aurora_social.db"))
     caminho = con.execute("SELECT caminho FROM midias").fetchone()[0]
     con.close()
     assert caminho == str(destino / "midias" / "w1" / "a.jpg")
@@ -115,7 +115,7 @@ def test_backup_do_layout_antigo_na_pasta_personalizada(tmp_path):
     assert trocadas == ["contas", "conversas", "midias"]
     assert (contas / "sessoes" / "whatsapp-1.db").exists()
     assert (contas / "midias" / "w1" / "a.jpg").read_bytes() == b"JPG"
-    con = sqlite3.connect(str(contas / "telezapp.db"))
+    con = sqlite3.connect(str(contas / "aurora_social.db"))
     caminho = con.execute("SELECT caminho FROM midias").fetchone()[0]
     con.close()
     assert caminho == str(contas / "midias" / "w1" / "a.jpg")
@@ -143,18 +143,18 @@ def test_arquivo_que_nao_e_backup_e_recusado(tmp_path):
 
 
 def test_backup_usa_a_copia_consistente_do_banco(tmp_path):
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     origem = tmp_path / "a"
     os.makedirs(origem)
-    banco = Banco(str(origem / "telezapp.db"))
+    banco = Banco(str(origem / "aurora_social.db"))
     banco.salvar_mensagens([m.Mensagem("t1", "1", "1", texto="oi")])
     arquivo = str(tmp_path / "b.zip")
     bk.criar(arquivo, str(origem), {}, ["conversas"],
              copiar_banco=banco.copiar_para)
     bk.restaurar(arquivo, "", ["conversas"], str(tmp_path / "b"))
     bk.aplicar_pendente(str(tmp_path / "b"))
-    copia = Banco(str(tmp_path / "b" / "telezapp.db"))
+    copia = Banco(str(tmp_path / "b" / "aurora_social.db"))
     assert [x.texto for x in copia.mensagens("t1", "1")] == ["oi"]
     copia.fechar()
     banco.fechar()
@@ -176,7 +176,7 @@ def test_backup_leva_a_ordem_dos_provedores_de_ia_mas_nunca_as_chaves():
 
 
 def _cofre(pasta):
-    from telezapp.nucleo.ia.cofre import Cofre
+    from aurora_social.nucleo.ia.cofre import Cofre
     os.makedirs(str(pasta), exist_ok=True)
     return Cofre(os.path.join(str(pasta), "ia_chaves.json"))
 
@@ -339,7 +339,7 @@ def test_conversas_de_conta_que_nao_existe_sao_percebidas(tmp_path):
     assert not bk.conversas_sem_conta(str(pasta), ["w1"])
     espera = pasta / bk.ESPERA
     espera.mkdir(parents=True)
-    con = sqlite3.connect(str(espera / "telezapp.db"))
+    con = sqlite3.connect(str(espera / "aurora_social.db"))
     con.execute("CREATE TABLE conversas (conta_id TEXT)")
     con.execute("INSERT INTO conversas VALUES ('w1')")
     con.commit()
@@ -439,7 +439,7 @@ def test_formato_novo_um_banco_por_conta(tmp_path, monkeypatch):
 def test_formato_antigo_sem_separacao(tmp_path, monkeypatch):
     """Com a separacao de pastas desmarcada, o backup sai no formato
     antigo (tudo na raiz), mesmo havendo pastas de conta sobrando."""
-    from telezapp import config
+    from aurora_social import config
     dados = tmp_path / "dados"
     pasta = dados / "contas" / "w1"
     os.makedirs(pasta)
@@ -447,8 +447,8 @@ def test_formato_antigo_sem_separacao(tmp_path, monkeypatch):
     os.makedirs(dados / "sessoes")
     (dados / "sessoes" / "w1.session").write_bytes(b"s")
     # a parte conversas copia o banco unico de verdade
-    from telezapp.armazenamento.banco import Banco
-    Banco(str(dados / "telezapp.db")).fechar()
+    from aurora_social.armazenamento.banco import Banco
+    Banco(str(dados / "aurora_social.db")).fechar()
 
     class CfgFalso:
         def get(self, chave):
@@ -469,8 +469,8 @@ def test_formato_antigo_sem_separacao(tmp_path, monkeypatch):
 
 
 def _dados_de_duas_contas(pasta):
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     os.makedirs(pasta / "sessoes")
     for conta in ("t1", "t2"):
         (pasta / "sessoes" / (conta + ".session")).write_bytes(
@@ -478,7 +478,7 @@ def _dados_de_duas_contas(pasta):
         os.makedirs(pasta / "midias" / conta / "x")
         (pasta / "midias" / conta / "x" / "a.jpg").write_bytes(
             ("JPG" + conta).encode())
-    b = Banco(str(pasta / "telezapp.db"))
+    b = Banco(str(pasta / "aurora_social.db"))
     b.salvar_mensagens([m.Mensagem("t1", "1", "1", texto="de t1", data=1),
                         m.Mensagem("t2", "1", "1", texto="de t2", data=1)])
     b.fechar()
@@ -497,12 +497,12 @@ def test_backup_de_so_uma_conta_leva_so_os_dados_dela(tmp_path):
     with pyzipper.AESZipFile(arquivo) as z:
         nomes = set(z.namelist())
         lido = json.loads(z.read("contas.json").decode("utf-8"))
-        z.extract("telezapp.db", str(tmp_path / "x"))
+        z.extract("aurora_social.db", str(tmp_path / "x"))
     assert "sessoes/t1.session" in nomes and "sessoes/t2.session" not in nomes
     assert "midias/t1/x/a.jpg" in nomes
     assert not any(n.startswith("midias/t2/") for n in nomes)
     assert [d["id"] for d in lido["contas"]] == ["t1"]
-    con = sqlite3.connect(str(tmp_path / "x" / "telezapp.db"))
+    con = sqlite3.connect(str(tmp_path / "x" / "aurora_social.db"))
     assert {c for c, in con.execute(
         "SELECT DISTINCT conta_id FROM mensagens")} == {"t1"}
     con.close()
@@ -515,7 +515,7 @@ def test_backup_de_so_uma_conta_leva_so_os_dados_dela(tmp_path):
 
 
 def test_restaurar_uma_conta_nao_mexe_nas_outras(tmp_path):
-    from telezapp.armazenamento.banco import Banco
+    from aurora_social.armazenamento.banco import Banco
     origem = tmp_path / "a"
     cfg = _dados_de_duas_contas(origem)
     arquivo = str(tmp_path / "b.zip")
@@ -524,7 +524,7 @@ def test_restaurar_uma_conta_nao_mexe_nas_outras(tmp_path):
     # depois do backup: t1 perde tudo e t2 muda
     os.remove(origem / "sessoes" / "t1.session")
     (origem / "midias" / "t1" / "x" / "a.jpg").write_bytes(b"estragada")
-    b = Banco(str(origem / "telezapp.db"))
+    b = Banco(str(origem / "aurora_social.db"))
     b.apagar_conta("t1")
     b.fechar()
     (origem / "sessoes" / "t2.session").write_bytes(b"t2 novo")
@@ -538,7 +538,7 @@ def test_restaurar_uma_conta_nao_mexe_nas_outras(tmp_path):
         b"JPGt1"
     assert (origem / "midias" / "t2" / "x" / "a.jpg").read_bytes() == \
         b"JPGt2"
-    b = Banco(str(origem / "telezapp.db"))
+    b = Banco(str(origem / "aurora_social.db"))
     assert [x.texto for x in b.mensagens("t1", "1")] == ["de t1"]
     assert [x.texto for x in b.mensagens("t2", "1")] == ["de t2"]
     b.fechar()

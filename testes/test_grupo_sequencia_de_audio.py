@@ -8,9 +8,9 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp import config  # noqa: E402
-from telezapp.interface import configuracoes as ui  # noqa: E402
-from telezapp.nucleo.configuracoes import ModeloConfiguracoes  # noqa: E402
+from aurora_social import config  # noqa: E402
+from aurora_social.interface import configuracoes as ui  # noqa: E402
+from aurora_social.nucleo.configuracoes import ModeloConfiguracoes  # noqa: E402
 
 CHAVES = {"audio_sequencia", "seq_falar_proximo", "seq_falar_tipo",
           "seq_falar_quem", "seq_falar_duracao", "seq_falar_velocidade",
@@ -18,7 +18,7 @@ CHAVES = {"audio_sequencia", "seq_falar_proximo", "seq_falar_tipo",
 
 
 def _modelo(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     return ModeloConfiguracoes(config.Config())
 
 

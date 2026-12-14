@@ -6,10 +6,10 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.armazenamento.banco import Banco               # noqa: E402
-from telezapp.interface.limpeza import DialogoLimpeza        # noqa: E402
-from telezapp.nucleo import limpeza                          # noqa: E402
-from telezapp.nucleo import modelos as m                     # noqa: E402
+from aurora_social.armazenamento.banco import Banco               # noqa: E402
+from aurora_social.interface.limpeza import DialogoLimpeza        # noqa: E402
+from aurora_social.nucleo import limpeza                          # noqa: E402
+from aurora_social.nucleo import modelos as m                     # noqa: E402
 
 
 def _dialogo(banco, conversa=("c", "v", "Ana")):

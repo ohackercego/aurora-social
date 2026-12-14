@@ -4,7 +4,7 @@ Cliente desktop para Windows que reúne contas de **WhatsApp** e **Telegram** nu
 só janela, pensado desde o início para ser usado com **leitores de tela**.
 
 > **Estado:** em desenvolvimento ativo (versões no formato `ano.mês.dia.dígito`,
-> a atual está em `telezapp/__init__.py`). Telegram e WhatsApp já funcionam
+> a atual está em `aurora_social/__init__.py`). Telegram e WhatsApp já funcionam
 > na mesma janela, com mídias, várias contas, configurações, backup e
 > inteligência artificial opcional. Ainda não é um produto pronto: o
 > executável já se instala, vira cópia portátil e se atualiza pelo próprio
@@ -21,7 +21,7 @@ produto oficial do WhatsApp nem do Telegram, e a licença (GPL 3) não dá
 garantia.
 
 Os canais oficiais são a [página do projeto](https://ohackercego.github.io/aurora-social/) (ou o endereço
-equivalente <https://telezapp.fabioscheffer.workers.dev>),
+equivalente <https://aurora_social.fabioscheffer.workers.dev>),
 as [Releases](https://github.com/ohackercego/aurora-social/releases) deste
 repositório e as atualizações feitas pelo próprio programa. Cópias obtidas
 fora deles não são de responsabilidade de Fábio Scheffer Moraes. A GPL permite
@@ -123,7 +123,7 @@ licenças em [`docs/licencas-de-terceiros.md`](docs/licencas-de-terceiros.md).
 ## Como rodar (Windows)
 
 1. Tenha o **Python 3.13** instalado.
-2. Dê duplo clique em **`iniciar-telezapp.bat`**. Na primeira vez ele cria o
+2. Dê duplo clique em **`iniciar-aurora_social.bat`**. Na primeira vez ele cria o
    ambiente na pasta `venv` e instala os componentes (cerca de um minuto, com
    aviso numa caixa de mensagem). Depois abre o Aurora Social sem janela de
    terminal.
@@ -148,7 +148,7 @@ de logs) não contêm texto de mensagens, telefones, códigos nem senhas.
 ## Estrutura do repositório
 
 ```
-telezapp/              o aplicativo (pacote Python: python -m telezapp)
+aurora_social/              o aplicativo (pacote Python: python -m aurora_social)
   config.py            pasta de dados, opções e log
   nucleo/              modelos comuns, eventos, contas, backup, pacotes de sons
   nucleo/ia/           provedores de IA, chaves cifradas e vídeo por quadros
@@ -163,7 +163,7 @@ testes/                testes automáticos (python -m pytest testes)
 ferramentas/           apoio ao .bat, publicação das Releases e geração dos sons
 Backup/                neonize original e restauro da DLL de teste (a cópia de
                        teste fica só no computador, fora do git)
-iniciar-telezapp.bat   instala e abre o Aurora Social
+iniciar-aurora_social.bat   instala e abre o Aurora Social
 docs/                  resultados medidos, decisões e segurança
 experimentos/          scripts de viabilidade (cada .bat roda um teste completo)
 experimentos/historico testes do projeto anterior baseado em WPPConnect/Node

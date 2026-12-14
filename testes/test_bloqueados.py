@@ -12,10 +12,10 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.interface import bloqueados as bl          # noqa: E402
-from telezapp.provedores import base                      # noqa: E402
-from telezapp.provedores import telegram as tg            # noqa: E402
-from telezapp.provedores import whatsapp as wa            # noqa: E402
+from aurora_social.interface import bloqueados as bl          # noqa: E402
+from aurora_social.provedores import base                      # noqa: E402
+from aurora_social.provedores import telegram as tg            # noqa: E402
+from aurora_social.provedores import whatsapp as wa            # noqa: E402
 
 
 class Sincrona:

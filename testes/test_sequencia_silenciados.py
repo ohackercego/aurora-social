@@ -4,7 +4,7 @@ import types
 
 import pytest
 
-from telezapp.nucleo import modelos as m
+from aurora_social.nucleo import modelos as m
 
 wx = pytest.importorskip("wx")
 
@@ -15,7 +15,7 @@ def _aud(id_, remetente):
 
 
 def _janela(silenciados):
-    from telezapp.interface.janela import Janela
+    from aurora_social.interface.janela import Janela
     tocados = []
     j = types.SimpleNamespace(
         cache={("c", "g"): [_aud("1", "ana"), _aud("2", "beto"),

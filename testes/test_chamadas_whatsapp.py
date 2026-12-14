@@ -6,9 +6,9 @@ import time
 
 import pytest
 
-from telezapp.nucleo import chamadas as ch
-from telezapp.nucleo import eventos as ev
-from telezapp.provedores import chamadas_whatsapp as cw
+from aurora_social.nucleo import chamadas as ch
+from aurora_social.nucleo import eventos as ev
+from aurora_social.provedores import chamadas_whatsapp as cw
 
 QUADRO = bytes(cw.BYTES_POR_QUADRO)
 CID = "5551@s.whatsapp.net"
@@ -659,7 +659,7 @@ def test_camera_para_quando_a_chamada_acaba(mundo_video):
 
 def test_diagnostico_do_alto_falante_registra_e_grava_pilhas(caplog):
     import logging
-    from telezapp.provedores import chamadas_whatsapp as cw
+    from aurora_social.provedores import chamadas_whatsapp as cw
     relogio = [0.0]
     d = cw._DiagnosticoDoAltoFalante("C1", agora=lambda: relogio[0])
     with caplog.at_level(logging.INFO):
@@ -680,7 +680,7 @@ def test_diagnostico_do_alto_falante_registra_e_grava_pilhas(caplog):
 
 def test_diagnostico_do_alto_falante_sem_pilhas_quando_toca_normal(caplog):
     import logging
-    from telezapp.provedores import chamadas_whatsapp as cw
+    from aurora_social.provedores import chamadas_whatsapp as cw
     relogio = [0.0]
     d = cw._DiagnosticoDoAltoFalante("C2", agora=lambda: relogio[0])
     for _ in range(80):
@@ -711,7 +711,7 @@ class SomFalso:
         return self.padrao
 
     def misturar(self, a, b):
-        from telezapp.midia import som_pc
+        from aurora_social.midia import som_pc
         return som_pc.misturar(a, b)
 
     def CapturaDoSom(self, saida=""):
@@ -1248,7 +1248,7 @@ def test_linhas_e_falas_da_lista_de_participantes():
 
 
 def test_opcoes_das_chamadas_em_grupo_ficam_em_recursos_experimentais():
-    from telezapp import config
+    from aurora_social import config
     for chave in ("chamada_grupo_whatsapp", "chamada_em_andamento_whatsapp",
                   "chamada_adicionar_whatsapp"):
         o = next(x for x in config.OPCOES if x.chave == chave)
@@ -1258,7 +1258,7 @@ def test_opcoes_das_chamadas_em_grupo_ficam_em_recursos_experimentais():
 
 
 # ------------------------------------- video nas chamadas em grupo (experimental)
-from telezapp.midia import video as _midia_video  # noqa: E402
+from aurora_social.midia import video as _midia_video  # noqa: E402
 
 
 class VideoDeGrupo(VideoFalso):
@@ -1306,7 +1306,7 @@ def mundo_grupo_video():
 
 
 def test_a_caixa_do_video_em_grupo_e_experimental_e_desligada():
-    from telezapp import config
+    from aurora_social import config
     o = next(x for x in config.OPCOES
              if x.chave == "chamada_grupo_video_whatsapp")
     assert o.categoria == config.CATEGORIA_EXPERIMENTAL
@@ -1556,8 +1556,8 @@ def test_oferta_parada_ha_mais_de_90_s_nao_prende_a_linha(monkeypatch):
     """Log do Igor (23/11): oferta sem aviso de fim ficou 1h54 e as chamadas
     novas eram recusadas como 'outra aberta'."""
     import time as _t
-    from telezapp.provedores import chamadas_whatsapp as cw
-    from telezapp.nucleo import chamadas as ch
+    from aurora_social.provedores import chamadas_whatsapp as cw
+    from aurora_social.nucleo import chamadas as ch
     ligacoes = {}
 
     class Ponte:
@@ -1589,7 +1589,7 @@ def test_oferta_parada_ha_mais_de_90_s_nao_prende_a_linha(monkeypatch):
 
 def test_diagnostico_do_alto_falante_conta_lacunas(caplog):
     import logging
-    from telezapp.provedores import chamadas_whatsapp as cw
+    from aurora_social.provedores import chamadas_whatsapp as cw
     relogio = [0.0]
     d = cw._DiagnosticoDoAltoFalante("C3", agora=lambda: relogio[0])
     d.sem_quadro()                        # antes do primeiro quadro: nao conta

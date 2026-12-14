@@ -4,8 +4,8 @@ import sys
 
 import pytest
 
-from telezapp.nucleo import inicializacao as ini
-from telezapp.nucleo import instancia
+from aurora_social.nucleo import inicializacao as ini
+from aurora_social.nucleo import instancia
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32",
                                 reason="so no Windows")

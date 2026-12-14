@@ -18,8 +18,8 @@ def _l(hora, nivel, modulo, texto):
 
 
 LOG = "".join([
-    _l("19:30:00", "INFO", "telezapp", "==== Aurora Social 2026.11.18.0 iniciado ===="),
-    _l("19:30:01", "WARNING", "telezapp", "a vez anterior terminou sem "
+    _l("19:30:00", "INFO", "aurora_social", "==== Aurora Social 2026.11.18.0 iniciado ===="),
+    _l("19:30:01", "WARNING", "aurora_social", "a vez anterior terminou sem "
        "fechar normalmente (queda do programa ou do Windows)"),
     _l("19:32:10", "WARNING", W, 'chamadas: meowcaller {"level":"info",'
        '"stanza":"e=0 platform=android t=1 version=2.26.44.90",'
@@ -37,17 +37,17 @@ LOG = "".join([
        "chegou (primeiro RTP) depois de 8.2s" % ID),
     _l("19:32:50", "WARNING", W, "chamadas: chamada %s encerrada (hangup) "
        "depois de 37.6s: quadros do outro lado=121, do microfone=474" % ID),
-    _l("19:32:50", "INFO", "telezapp.janela", "chamada: encerrada desligada "),
-    _l("19:33:00", "WARNING", "telezapp.janela", "lento: _abrir demorou "
+    _l("19:32:50", "INFO", "aurora_social.janela", "chamada: encerrada desligada "),
+    _l("19:33:00", "WARNING", "aurora_social.janela", "lento: _abrir demorou "
        "0.50 s"),
     _l("19:33:01", "WARNING", "whatsmeow.Client", "Keepalive timed out"),
-    _l("19:33:02", "ERROR", "telezapp.janela", "erro qualquer com Maria"),
+    _l("19:33:02", "ERROR", "aurora_social.janela", "erro qualquer com Maria"),
 ])
 
 
 def test_uma_chamada_de_video_de_android_vira_estatistica(tmp_path):
     (tmp_path / "r1").mkdir()
-    (tmp_path / "r1" / "telezapp.log").write_text(LOG, encoding="utf-8")
+    (tmp_path / "r1" / "aurora_social.log").write_text(LOG, encoding="utf-8")
     (tmp_path / "r1" / "relato.html").write_text("<p>x</p>", encoding="utf-8")
     achados = al.achar_logs([str(tmp_path)])
     assert list(achados) == [str(tmp_path / "r1")]       # so o log
@@ -74,7 +74,7 @@ def test_uma_chamada_de_video_de_android_vira_estatistica(tmp_path):
 def test_o_mesmo_trecho_em_dois_relatos_conta_uma_vez(tmp_path):
     for nome in ("r1", "r2"):
         (tmp_path / nome).mkdir()
-        (tmp_path / nome / "telezapp.log").write_text(LOG, encoding="utf-8")
+        (tmp_path / nome / "aurora_social.log").write_text(LOG, encoding="utf-8")
     est = al.Estatisticas()
     for arquivos in al.achar_logs([str(tmp_path)]).values():
         est.ler_relato(arquivos)

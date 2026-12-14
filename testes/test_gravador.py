@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from telezapp.midia import envio, gravador
-from telezapp.midia.gravador import ErroGravacao, Gravador
+from aurora_social.midia import envio, gravador
+from aurora_social.midia.gravador import ErroGravacao, Gravador
 
 
 class FonteFalsa:
@@ -329,7 +329,7 @@ def test_misturar_microfone_no_som_em_estereo():
 
 def test_parar_em_segundo_plano_devolve_a_gravacao_ou_o_erro(monkeypatch):
     import wx
-    from telezapp.midia import gravador as g
+    from aurora_social.midia import gravador as g
     monkeypatch.setattr(wx, "CallAfter", lambda f, *a: f(*a), raising=False)
     vistos = []
 

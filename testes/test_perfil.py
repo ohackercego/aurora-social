@@ -6,10 +6,10 @@ import types
 
 import pytest
 
-from telezapp.nucleo import perfil as np_
-from telezapp.provedores import base
-from telezapp.provedores import telegram as tg
-from telezapp.provedores import whatsapp as wa
+from aurora_social.nucleo import perfil as np_
+from aurora_social.provedores import base
+from aurora_social.provedores import telegram as tg
+from aurora_social.provedores import whatsapp as wa
 
 
 # --------------------------------------------------------------- regras

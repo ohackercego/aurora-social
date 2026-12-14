@@ -91,9 +91,9 @@ def main():
     # codigo do proprio app, por modulo/pasta
     out += ["", "# Codigo do Aurora Social (.py) por pasta", ""]
     pastas = {}
-    for p in (RAIZ / "telezapp").rglob("*"):
+    for p in (RAIZ / "aurora_social").rglob("*"):
         if p.is_file() and "__pycache__" not in p.parts:
-            rel = p.relative_to(RAIZ / "telezapp").parts
+            rel = p.relative_to(RAIZ / "aurora_social").parts
             k = "/".join(rel[:2]) if len(rel) > 2 else rel[0]
             pastas[k] = pastas.get(k, 0) + p.stat().st_size
     for k, t in sorted(pastas.items(), key=lambda x: -x[1])[:25]:

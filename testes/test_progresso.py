@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A janela de progresso: so a etapa e escrita e falada, nunca a porcentagem
 (quem decide se a barra fala ou bipa e o NVDA)."""
-from telezapp.interface.progresso import JanelaDeProgresso
+from aurora_social.interface.progresso import JanelaDeProgresso
 
 
 class _Barra:
@@ -92,7 +92,7 @@ def test_atualizar_depois_que_a_janela_dona_fechou_nao_quebra():
 
 
 def test_ocultar_pede_a_janela_principal_ou_so_esconde(monkeypatch):
-    from telezapp.interface import progresso as prog
+    from aurora_social.interface import progresso as prog
     escondida = []
 
     class Principal:

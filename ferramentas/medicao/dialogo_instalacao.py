@@ -12,8 +12,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(
 sys.path.insert(0, RAIZ)
 import wx  # noqa: E402
 
-from telezapp.interface.instalacao import DialogoInstalacao  # noqa: E402
-from telezapp.nucleo import modulos  # noqa: E402
+from aurora_social.interface.instalacao import DialogoInstalacao  # noqa: E402
+from aurora_social.nucleo import modulos  # noqa: E402
 
 falhas = []
 

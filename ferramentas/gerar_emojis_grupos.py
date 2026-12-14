@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Gera telezapp/nucleo/emojis_grupos.py: a que categoria (grupo) do Unicode
+"""Gera aurora_social/nucleo/emojis_grupos.py: a que categoria (grupo) do Unicode
 cada emoji pertence, na ordem do Unicode, para a janela de emojis poder
 mostrar uma categoria de cada vez (Carinhas e emoções, Animais e natureza...).
 
@@ -18,7 +18,7 @@ import sys
 import urllib.request
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-SAIDA = os.path.join(RAIZ, "telezapp", "nucleo", "emojis_grupos.py")
+SAIDA = os.path.join(RAIZ, "aurora_social", "nucleo", "emojis_grupos.py")
 FONTE = "https://unicode.org/Public/emoji/latest/emoji-test.txt"
 TONS = tuple(chr(c) for c in range(0x1F3FB, 0x1F400))
 VARIACAO = chr(0xFE0F)

@@ -1,8 +1,8 @@
 
 
 def test_nome_do_remetente_acha_o_nome_mais_recente(tmp_path):
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     b = Banco(str(tmp_path / "b.db"))
     for i, (aut, data) in enumerate([("+5511999", 1), ("Bia", 2), ("Bia B", 3)]):
         x = m.Mensagem("t1", "g@g.us", str(i + 1), autor=aut, data=data,
@@ -15,7 +15,7 @@ def test_nome_do_remetente_acha_o_nome_mais_recente(tmp_path):
 
 
 def test_agenda_de_contatos(tmp_path):
-    from telezapp.armazenamento.banco import Banco
+    from aurora_social.armazenamento.banco import Banco
     b = Banco(str(tmp_path / "c.db"))
     b.salvar_contato("t1", "10", "Zé", "+5551999998888")
     b.salvar_contato("t1", "11", "ana")
@@ -33,8 +33,8 @@ def test_agenda_de_contatos(tmp_path):
 
 def test_contato_removido_nao_volta_ao_trazer_os_da_conta(tmp_path):
     """27/11: contatos apagados voltavam ao reabrir o Aurora Social."""
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import trazer_contatos as tc
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import trazer_contatos as tc
     b = Banco(str(tmp_path / "r.db"))
     da_conta = [("1", "Ana", "+55"), ("2", "Caio", "+56")]
     assert tc.salvar(b, "w1", da_conta) == 2
@@ -48,8 +48,8 @@ def test_contato_removido_nao_volta_ao_trazer_os_da_conta(tmp_path):
 
 
 def test_conversa_trancada_e_arquivada_vao_e_voltam_do_banco(tmp_path):
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     b = Banco(str(tmp_path / "t.db"))
     b.salvar_conversas([m.Conversa("w1", "1@s.whatsapp.net", "A", "whatsapp",
                                    trancada=True, arquivada=True)])
@@ -59,8 +59,8 @@ def test_conversa_trancada_e_arquivada_vao_e_voltam_do_banco(tmp_path):
 
 # ------------------------------------------------ mensagens temporarias
 def test_prazo_da_conversa_e_da_mensagem_sao_guardados(tmp_path):
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     b = Banco(str(tmp_path / "t.db"))
     b.salvar_conversas([m.Conversa("c", "1", "Ana", "whatsapp",
                                    temporaria_s=604800)])
@@ -77,9 +77,9 @@ def test_prazo_da_conversa_e_da_mensagem_sao_guardados(tmp_path):
 
 def test_banco_antigo_ganha_as_colunas_das_temporarias(tmp_path):
     import sqlite3
-    from telezapp.armazenamento import banco as bd
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento import banco as bd
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     caminho = str(tmp_path / "velho.db")
     antigo = "\n".join(l for l in bd.ESQUEMA.splitlines()
                        if "temporaria_s" not in l and "expira REAL" not in l)
@@ -99,8 +99,8 @@ def test_banco_antigo_ganha_as_colunas_das_temporarias(tmp_path):
 
 def test_mensagens_com_recibo_de_reproduzida_viram_reproduzidas_ao_abrir(
         tmp_path):
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     caminho = str(tmp_path / "r.db")
     b = Banco(caminho)
     b.salvar_mensagens([
@@ -118,7 +118,7 @@ def test_mensagens_com_recibo_de_reproduzida_viram_reproduzidas_ao_abrir(
 
 def test_gravar_tenta_de_novo_quando_o_banco_esta_ocupado(monkeypatch):
     import sqlite3
-    from telezapp.armazenamento import banco as bd
+    from aurora_social.armazenamento import banco as bd
     esperas = []
     monkeypatch.setattr(bd.time, "sleep", esperas.append)
     chamadas = []
@@ -135,7 +135,7 @@ def test_gravar_tenta_de_novo_quando_o_banco_esta_ocupado(monkeypatch):
 def test_gravar_desiste_e_nao_esconde_outros_erros(monkeypatch):
     import sqlite3
     import pytest
-    from telezapp.armazenamento import banco as bd
+    from aurora_social.armazenamento import banco as bd
     monkeypatch.setattr(bd.time, "sleep", lambda s: None)
 
     def travado():
@@ -154,8 +154,8 @@ def test_gravar_desiste_e_nao_esconde_outros_erros(monkeypatch):
 
 
 def test_regravar_a_mensagem_sem_ia_mantem_a_transcricao(tmp_path):
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     b = Banco(str(tmp_path / "ia.db"))
     voz = m.Mensagem("t1", "10", "5", data=1, tipo=m.VOZ)
     b.salvar_mensagens([voz])
@@ -174,8 +174,8 @@ def test_regravar_a_mensagem_sem_ia_mantem_a_transcricao(tmp_path):
 def test_avisos_de_membros_so_do_grupo_so_do_tipo_e_so_dos_dias_pedidos(
         tmp_path):
     import time
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     b = Banco(str(tmp_path / "b.db"))
     agora = time.time()
     dia = 86400
@@ -197,8 +197,8 @@ def test_avisos_de_membros_so_do_grupo_so_do_tipo_e_so_dos_dias_pedidos(
 
 
 def test_esquecer_conversas_que_o_servico_nao_lista_mais(tmp_path):
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     b = Banco(str(tmp_path / "e.db"))
     b.salvar_conversas([
         m.Conversa("t1", "1", "fica", "telegram", tipo="grupo"),

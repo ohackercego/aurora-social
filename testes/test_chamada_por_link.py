@@ -3,11 +3,11 @@
 ponte da DLL, entrar (direto e pela sala de espera) e criar o link."""
 import pytest
 
-from telezapp import config
-from telezapp.nucleo import chamadas as ch
-from telezapp.nucleo import eventos as ev
-from telezapp.nucleo import links_externos as le
-from telezapp.provedores import chamadas_whatsapp as cw
+from aurora_social import config
+from aurora_social.nucleo import chamadas as ch
+from aurora_social.nucleo import eventos as ev
+from aurora_social.nucleo import links_externos as le
+from aurora_social.provedores import chamadas_whatsapp as cw
 from testes.test_chamadas_whatsapp import (
     AudioFalso, Barramento, CID, GoFalso, PonteFalsa, esperar, ponte_com)
 
@@ -205,7 +205,7 @@ def test_criar_link_devolve_o_endereco_ou_o_erro(mundo):
 
 # ------------------------------------------------------------ video
 from testes.test_chamadas_whatsapp import VideoFalso  # noqa: E402
-from telezapp.midia import video as midia_video  # noqa: E402
+from aurora_social.midia import video as midia_video  # noqa: E402
 
 
 class VideoDeGrupoFalso(VideoFalso):

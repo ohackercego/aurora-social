@@ -11,9 +11,9 @@ from testes import wx_falso
 
 sys.modules.setdefault("wx", wx_falso)
 
-from telezapp.nucleo import chamadas as ch  # noqa: E402
-from telezapp.nucleo import eventos as ev  # noqa: E402
-from telezapp.provedores import chamadas_telegram as ct  # noqa: E402
+from aurora_social.nucleo import chamadas as ch  # noqa: E402
+from aurora_social.nucleo import eventos as ev  # noqa: E402
+from aurora_social.provedores import chamadas_telegram as ct  # noqa: E402
 
 
 # ------------------------------------------------------------- nucleo
@@ -560,8 +560,8 @@ def test_esc_na_chamada_em_andamento_esconde_a_janela_sem_encerrar():
     """Pedido do responsavel: poder ocultar a janela da chamada e seguir
     usando o aplicativo. Encerrar continua sendo so pelo Desligar."""
     from types import SimpleNamespace
-    from telezapp.interface.chamada import DialogoChamada
-    from telezapp.nucleo import chamadas as ch
+    from aurora_social.interface.chamada import DialogoChamada
+    from aurora_social.nucleo import chamadas as ch
     d = DialogoChamada.__new__(DialogoChamada)
     escondida, desligou = [], []
     d.chamada = SimpleNamespace(estado=ch.EM_CHAMADA, ativa=True)
@@ -640,7 +640,7 @@ class SomFalsoTg:
         return c
 
     def misturar(self, a, b):
-        from telezapp.midia import som_pc
+        from aurora_social.midia import som_pc
         return som_pc.misturar(a, b)
 
 
@@ -664,7 +664,7 @@ class VideoFalsoTg:
                 ("Tela 2", (1366, 0, 800, 600))]
 
     def tamanho_cabivel(self, largura, altura):
-        from telezapp.midia import video
+        from aurora_social.midia import video
         return video.tamanho_cabivel(largura, altura)
 
     def Tela(self, retangulo, ao_quadro, nome="Tela"):

@@ -2,7 +2,7 @@
 import subprocess, threading, time, os, json, http.server, socketserver
 
 DB = r"C:\Users\azure\Downloads\signal\Aurora Social\test-link.db3"
-EXE = r"C:\Users\azure\Downloads\signal\Aurora Social\telezapp\provedores\bin\presage-bridge.exe"
+EXE = r"C:\Users\azure\Downloads\signal\Aurora Social\aurora_social\provedores\bin\presage-bridge.exe"
 LOG = r"C:\Users\azure\Downloads\signal\Aurora Social\link_eventos.log"
 PASTA = r"C:\Users\azure\Downloads\signal\Aurora Social"
 

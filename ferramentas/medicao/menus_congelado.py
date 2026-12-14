@@ -68,7 +68,7 @@ def main():
         if nome not in (sys.argv[1:] or ("tudo", "so_telegram")):
             continue
         pasta, dados, _ = cg.preparar(nome, marcados)
-        env = dict(os.environ, TELEZAPP_DADOS=dados, USERNAME="teste-modulos")
+        env = dict(os.environ, AURORA_SOCIAL_DADOS=dados, USERNAME="teste-modulos")
         servicos = [s for s in ("whatsapp", "telegram")
                     if s in marcados]
         if not servicos:
@@ -77,8 +77,8 @@ def main():
             continue
         # uma conta de cada servico instalado (sem sessao), para a janela
         # principal abrir em vez da tela de boas-vindas
-        os.environ["TELEZAPP_DADOS"] = dados
-        from telezapp import config
+        os.environ["AURORA_SOCIAL_DADOS"] = dados
+        from aurora_social import config
         cfg = config.Config()
         for s in servicos:
             cfg.salvar_conta({"id": s[:2] + "1", "servico": s, "nome": s})

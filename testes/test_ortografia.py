@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from telezapp.nucleo import ortografia as ort
+from aurora_social.nucleo import ortografia as ort
 
 
 class CorretorFalso:
@@ -69,12 +69,12 @@ def test_ignorar_uma_vez_pula_so_esta_ocorrencia():
 
 
 def test_ignorar_todas_e_adicionar_ao_dicionario():
-    c = CorretorFalso({"zap": [], "telezapp": []})
-    r = ort.Revisao(c, "zap telezapp zap")
+    c = CorretorFalso({"zap": [], "aurora_social": []})
+    r = ort.Revisao(c, "zap aurora_social zap")
     r.ignorar(sempre=True)
-    assert c.ignoradas == ["zap"] and r.erro.palavra == "telezapp"
+    assert c.ignoradas == ["zap"] and r.erro.palavra == "aurora_social"
     r.adicionar()
-    assert c.adicionadas == ["telezapp"] and r.erro is None
+    assert c.adicionadas == ["aurora_social"] and r.erro is None
 
 
 def test_texto_sem_erro_nao_abre_revisao():

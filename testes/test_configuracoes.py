@@ -2,14 +2,14 @@
 """Modelo da janela de configuracoes (sem wx)."""
 import pytest
 
-from telezapp import config
-from telezapp.nucleo.configuracoes import (CATEGORIA_BUSCA,
+from aurora_social import config
+from aurora_social.nucleo.configuracoes import (CATEGORIA_BUSCA,
                                            ModeloConfiguracoes, categorias)
 
 
 @pytest.fixture
 def mod(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     return ModeloConfiguracoes(config.Config())
 
 
@@ -83,9 +83,9 @@ def test_falar_descricoes_e_opcao_de_leitura_ligada_por_padrao(mod):
 
 
 def test_opcao_numerica_e_limitada_ao_intervalo(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
-    from telezapp import config
-    from telezapp.nucleo.configuracoes import ModeloConfiguracoes
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
+    from aurora_social import config
+    from aurora_social.nucleo.configuracoes import ModeloConfiguracoes
     # nenhuma opcao usa o campo numerico hoje; o recurso fica para as proximas
     numerica = config.Opcao("numerica", "Numérica", "Mensagens", 1200, "",
                             numero=(50, 5000))
@@ -104,10 +104,10 @@ def test_opcao_numerica_e_limitada_ao_intervalo(tmp_path, monkeypatch):
 
 # ------------------------------------------ codigo secreto das trancadas
 def _modelo(tmp_path, monkeypatch, codigo=None):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
-    from telezapp import config
-    from telezapp.nucleo import codigo_secreto
-    from telezapp.nucleo.configuracoes import ModeloConfiguracoes
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
+    from aurora_social import config
+    from aurora_social.nucleo import codigo_secreto
+    from aurora_social.nucleo.configuracoes import ModeloConfiguracoes
     cfg = config.Config()
     if codigo:
         cfg.set("codigo_trancadas", codigo_secreto.criar(codigo))
@@ -166,7 +166,7 @@ def test_nada_a_fazer_com_codigo_existente_nao_bloqueia(tmp_path, monkeypatch):
 
 
 def test_falas_automaticas_do_audio_vem_desmarcadas():
-    from telezapp import config
+    from aurora_social import config
     for chave in ("falar_novas", "confirmar_envio", "falar_reacoes",
                   "falar_quem_toca", "seq_falar_proximo", "seq_falar_tipo",
                   "seq_falar_quem", "seq_falar_duracao",
@@ -189,7 +189,7 @@ def test_mudancas_de_privacidade_vao_ao_aplicador(tmp_path, monkeypatch):
 
 
 def _registro():
-    from telezapp.nucleo import atalhos as at
+    from aurora_social.nucleo import atalhos as at
     r = at.Registro()
     r.registrar("a", "&Alfa\tCtrl+1", "Mensagens", "Ctrl+1")
     r.registrar("b", "&Beta", "Mensagens")
@@ -262,7 +262,7 @@ def test_interface_e_mensagens_reunem_as_categorias_antigas(mod):
     falado = {o.chave for o in mod.opcoes_do_grupo("Interface",
                                                    "Conteúdo falado")}
     assert falado == {"falar_novas", "falar_novas_outras_conversas",
-                      "falar_novas_fora_do_telezapp", "falar_voz_preparando",
+                      "falar_novas_fora_do_aurora_social", "falar_voz_preparando",
                       "falar_voz_enviada", "confirmar_envio",
                       "falar_reacoes", "falar_descricoes",
                       "falar_quantas_no_filtro",
@@ -320,11 +320,11 @@ def test_busca_acha_o_que_fica_nas_janelas_das_listas(mod):
 
 
 def test_busca_cobre_cada_item_das_telas_proprias(mod):
-    from telezapp.nucleo import lista_conversas as lc
-    from telezapp.nucleo import lista_mensagens as lm
-    from telezapp.nucleo import pacotes_de_som as ps
-    from telezapp.nucleo import privacidade_conta as pw
-    from telezapp.nucleo.ia import catalogo
+    from aurora_social.nucleo import lista_conversas as lc
+    from aurora_social.nucleo import lista_mensagens as lm
+    from aurora_social.nucleo import pacotes_de_som as ps
+    from aurora_social.nucleo import privacidade_conta as pw
+    from aurora_social.nucleo.ia import catalogo
     casos = ([("lista_conversas", c, r) for c, r in lc.ITENS] +
              [("lista_mensagens", c, r) for c, r in lm.ITENS] +
              [("sons", c, r) for c, r in ps.eventos()] +
@@ -349,7 +349,7 @@ def test_busca_acha_as_escolhas_das_opcoes(mod):
 
 
 def test_busca_de_atalhos_acha_a_funcao_ou_junta_muitas(mod, monkeypatch):
-    from telezapp.nucleo import configuracoes as nc
+    from aurora_social.nucleo import configuracoes as nc
     mod.registro = _registro()
     assert [(d.tipo, d.alvo) for d in _destinos(mod, "beta")
             if d.tipo == "atalhos"] == [("atalhos", "b")]
@@ -373,7 +373,7 @@ def test_redefinir_padroes_marca_tudo_como_pendente_e_poupa_a_privacidade(mod):
     assert mod.valor("enter_envia") == config.PADROES["enter_envia"]
     # a autenticacao ao abrir nao se desliga por aqui
     assert mod.valor("seguranca_ao_entrar") is True
-    from telezapp.nucleo import lista_conversas as lc
+    from aurora_social.nucleo import lista_conversas as lc
     assert mod.lista_em_uso() == lc.normalizar(None)
     assert mod.atalhos_pendentes is None and mod.atalho_de("b") == ""
     assert mod.sons.ativo == pacotes_padrao() and not mod.sons.desativados
@@ -384,7 +384,7 @@ def test_redefinir_padroes_marca_tudo_como_pendente_e_poupa_a_privacidade(mod):
 
 
 def pacotes_padrao():
-    from telezapp.nucleo import pacotes_de_som
+    from aurora_social.nucleo import pacotes_de_som
     return pacotes_de_som.DE_FABRICA
 
 
@@ -405,8 +405,8 @@ def test_chamada_do_telegram_recebida_e_ignorada_com_o_aviso_desligado(
         tmp_path, monkeypatch):
     import asyncio
     import types
-    from telezapp.provedores import chamadas_telegram as ct
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    from aurora_social.provedores import chamadas_telegram as ct
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     nova = []
     fake = types.SimpleNamespace(
         chamadas={}, _video_pedido={},
@@ -435,9 +435,9 @@ def test_conta_desativada_esconde_as_opcoes_do_servico(mod):
 
 # ------------------------------------------------------ modulos instalados
 def test_opcoes_por_modulo_apontam_para_opcoes_que_existem():
-    from telezapp import config
-    from telezapp.nucleo import modulos
-    from telezapp.nucleo.configuracoes import OPCOES_POR_MODULO
+    from aurora_social import config
+    from aurora_social.nucleo import modulos
+    from aurora_social.nucleo.configuracoes import OPCOES_POR_MODULO
     chaves = {o.chave for o in config.OPCOES}
     assert set(OPCOES_POR_MODULO) <= chaves
     for precisa in OPCOES_POR_MODULO.values():
@@ -445,7 +445,7 @@ def test_opcoes_por_modulo_apontam_para_opcoes_que_existem():
 
 
 def test_configuracoes_de_chamadas_somem_sem_o_modulo(tmp_path, monkeypatch):
-    from telezapp.nucleo import modulos
+    from aurora_social.nucleo import modulos
     mod = _modelo(tmp_path, monkeypatch)
     mod.cfg.salvar_conta({"id": "w1", "servico": "whatsapp"})
     mod.cfg.salvar_conta({"id": "t1", "servico": "telegram"})

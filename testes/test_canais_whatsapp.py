@@ -2,7 +2,7 @@
 """Busca de canais do WhatsApp: a parte sem wx e sem rede."""
 import pytest
 
-from telezapp.nucleo import canais_whatsapp as cw
+from aurora_social.nucleo import canais_whatsapp as cw
 
 
 def no(id="123@newsletter", nome="Notícias", seguidores=1500, papel="GUEST",
@@ -179,7 +179,7 @@ def _dialogo(monkeypatch, buscar, seguir=None, falar=None):
     import sys
     from testes import wx_falso
     sys.modules["wx"] = wx_falso
-    from telezapp.interface import busca_canais as bc
+    from aurora_social.interface import busca_canais as bc
     monkeypatch.setattr(bc.threading, "Thread", _ThreadNaHora)
     return bc, bc.DialogoBuscaDeCanais(
         None, [("w1", "Vivo")], buscar, seguir, falar=falar)

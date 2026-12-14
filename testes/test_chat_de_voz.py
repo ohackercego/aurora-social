@@ -11,12 +11,12 @@ from testes import wx_falso
 
 sys.modules.setdefault("wx", wx_falso)
 
-from telezapp import config  # noqa: E402
-from telezapp.nucleo import chat_de_voz as cv  # noqa: E402
-from telezapp.nucleo import configuracoes as cfgmod  # noqa: E402
-from telezapp.nucleo import eventos as ev  # noqa: E402
-from telezapp.provedores import chamadas_telegram as ct  # noqa: E402
-from telezapp.provedores import chat_de_voz_telegram as cvt  # noqa: E402
+from aurora_social import config  # noqa: E402
+from aurora_social.nucleo import chat_de_voz as cv  # noqa: E402
+from aurora_social.nucleo import configuracoes as cfgmod  # noqa: E402
+from aurora_social.nucleo import eventos as ev  # noqa: E402
+from aurora_social.provedores import chamadas_telegram as ct  # noqa: E402
+from aurora_social.provedores import chat_de_voz_telegram as cvt  # noqa: E402
 from testes.test_chamadas import AppFalso, Dispositivo  # noqa: E402
 
 GRUPO = -1001234567890
@@ -582,8 +582,8 @@ def test_dentro_tem_o_botao_quem_esta_falando():
 
 
 def test_linha_da_conversa_ganha_a_marca_do_chat_de_voz():
-    from telezapp.nucleo import lista_conversas as lc
-    from telezapp.nucleo import modelos as m
+    from aurora_social.nucleo import lista_conversas as lc
+    from aurora_social.nucleo import modelos as m
     c = m.Conversa("t1", str(GRUPO), "Amigos", "telegram", "grupo")
     assert "chat de voz em andamento" not in lc.rotulo(c)
     assert "chat de voz em andamento" in lc.rotulo(
@@ -760,7 +760,7 @@ def test_erro_num_aviso_bruto_nao_derruba():
 
 
 def _com_video(monkeypatch):
-    from telezapp import config as cfg
+    from aurora_social import config as cfg
     original = cfg.Config.get
     monkeypatch.setattr(
         cfg.Config, "get",

@@ -8,8 +8,8 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.interface import visualizadores as v  # noqa: E402
-from telezapp.nucleo import modelos as m  # noqa: E402
+from aurora_social.interface import visualizadores as v  # noqa: E402
+from aurora_social.nucleo import modelos as m  # noqa: E402
 
 
 @pytest.mark.parametrize("tipo,arquivo,esperado", [

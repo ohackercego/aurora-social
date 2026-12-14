@@ -17,7 +17,7 @@ npx wrangler kv namespace create RELATOS
 
 1. Copie o `id` que o último comando mostrar para `wrangler.toml`
    (`id = "..."`).
-2. Troque `SEU-USUARIO` em `wrangler.toml` e em `telezapp/nucleo/relatos.py` (a
+2. Troque `SEU-USUARIO` em `wrangler.toml` e em `aurora_social/nucleo/relatos.py` (a
    constante `ENDERECO`) pelo subdomínio `workers.dev` da sua conta (o
    `wrangler deploy` mostra o endereço completo).
 3. Crie os segredos:
@@ -37,7 +37,7 @@ npx wrangler secret put TG_CHAT         # seu chat id
 ## Informações de uso (`/uso`)
 
 Quem marca "Compartilhar informações de uso" no programa manda no máximo um
-resumo por dia (só números e nomes de recursos; veja `telezapp/nucleo/uso.py`).
+resumo por dia (só números e nomes de recursos; veja `aurora_social/nucleo/uso.py`).
 O Worker reconstrói cada campo por lista e guarda um resumo por aparelho por
 dia no mesmo KV (`u:<dia>:<id>`, 180 dias). Para ler o resumo:
 `https://<endereço do Worker>/admin/uso?t=<ADMIN_TOKEN>` (`&dias=30` para mudar

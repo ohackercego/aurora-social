@@ -3,7 +3,7 @@
 WhatsApp avisa o fim; uma fila grande nao rompe o silencio no meio."""
 import threading
 
-from telezapp.provedores import whatsapp
+from aurora_social.provedores import whatsapp
 
 
 class _Relogio:

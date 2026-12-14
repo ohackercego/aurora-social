@@ -1,10 +1,10 @@
-p = r'C:\Users\azure\Downloads\signal\Aurora Social\telezapp\provedores\signal.py'
+p = r'C:\Users\azure\Downloads\signal\Aurora Social\aurora_social\provedores\signal.py'
 s = open(p, encoding='utf-8').read()
 
 # 1. imports de ErroMidia/DownloadCancelado/armazem
-if 'from telezapp.provedores.base import Provedor' in s and 'ErroMidia' not in s.split('def baixar_arquivo')[0]:
-    s = s.replace('from telezapp.provedores.base import Provedor',
-                  'from telezapp.midia import armazem\nfrom telezapp.provedores.base import ErroMidia, DownloadCancelado, Provedor', 1)
+if 'from aurora_social.provedores.base import Provedor' in s and 'ErroMidia' not in s.split('def baixar_arquivo')[0]:
+    s = s.replace('from aurora_social.provedores.base import Provedor',
+                  'from aurora_social.midia import armazem\nfrom aurora_social.provedores.base import ErroMidia, DownloadCancelado, Provedor', 1)
 
 # 2. _comando_bloqueante + init do estado
 old = '    def baixar_arquivo(self, msg, base, progresso, cancelado):'

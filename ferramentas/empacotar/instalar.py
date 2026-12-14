@@ -1,3 +1,3 @@
 import sys
-from telezapp.instalador import main
+from aurora_social.instalador import main
 sys.exit(main())

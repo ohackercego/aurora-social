@@ -2,7 +2,7 @@
 """Registro de modulos: dependencias, simulacao e a busca de verdade."""
 import pytest
 
-from telezapp.nucleo import modulos as mod
+from aurora_social.nucleo import modulos as mod
 
 
 @pytest.fixture(autouse=True)
@@ -76,9 +76,9 @@ def test_busca_de_verdade_acha_o_que_o_venv_tem():
     for c in mod.codigos():
         assert isinstance(mod.instalado(c), bool)
     # o proprio pacote sempre existe
-    assert mod._peca_existe("telezapp")
+    assert mod._peca_existe("aurora_social")
     assert not mod._peca_existe("pacote_que_nao_existe_xyz")
-    assert not mod._peca_existe("telezapp.nao.existe")
+    assert not mod._peca_existe("aurora_social.nao.existe")
 
 
 BLOQUEAR = r"""
@@ -90,20 +90,20 @@ class Bloqueio:
             raise ModuleNotFoundError("bloqueado no teste: " + nome)
 sys.path.insert(0, sys.argv[2])
 sys.meta_path.insert(0, Bloqueio(sys.argv[1].split(",")))
-import telezapp.interface.janela
-from telezapp.nucleo import modulos
+import aurora_social.interface.janela
+from aurora_social.nucleo import modulos
 print(",".join(modulos.instalados()))
 """
 
 
 @pytest.mark.parametrize("bloqueados,sobram", [
-    ("neonize,telezapp.provedores.whatsapp,"
-     "telezapp.provedores.chamadas_whatsapp,livekit", "telegram,signal,chamadas_telegram,imagem_video"),
-    ("telethon,pytgcalls,telezapp.provedores.telegram,"
-     "telezapp.provedores.chamadas_telegram,"
-     "telezapp.provedores.chat_de_voz_telegram", "whatsapp,chamadas_whatsapp,signal,imagem_video"),
-    ("pytgcalls,livekit,telezapp.provedores.chamadas_telegram,"
-     "telezapp.provedores.chamadas_whatsapp", "whatsapp,telegram,signal,imagem_video"),
+    ("neonize,aurora_social.provedores.whatsapp,"
+     "aurora_social.provedores.chamadas_whatsapp,livekit", "telegram,signal,chamadas_telegram,imagem_video"),
+    ("telethon,pytgcalls,aurora_social.provedores.telegram,"
+     "aurora_social.provedores.chamadas_telegram,"
+     "aurora_social.provedores.chat_de_voz_telegram", "whatsapp,chamadas_whatsapp,signal,imagem_video"),
+    ("pytgcalls,livekit,aurora_social.provedores.chamadas_telegram,"
+     "aurora_social.provedores.chamadas_whatsapp", "whatsapp,telegram,signal,imagem_video"),
 ])
 def test_janela_abre_sem_os_modulos(bloqueados, sobram):
     """O programa nao pode depender, na abertura, do que o usuario deixou de
@@ -126,7 +126,7 @@ def test_imagem_e_video_e_modulo_proprio_com_aviso_de_compartilhado():
 
 
 def test_sem_imagem_e_video_foto_e_qr_avisam_em_vez_de_falhar(tmp_path):
-    from telezapp.nucleo import perfil
+    from aurora_social.nucleo import perfil
     mod.definir_instalados(["whatsapp", "telegram"])
     try:
         with pytest.raises(ValueError) as e:

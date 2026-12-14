@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Contagens e filtro de midias dos detalhes da conversa."""
-from telezapp.nucleo import detalhes as d
-from telezapp.nucleo import modelos as m
+from aurora_social.nucleo import detalhes as d
+from aurora_social.nucleo import modelos as m
 
 
 def msg(id, **k):

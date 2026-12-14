@@ -13,8 +13,8 @@ from neonize.proto import Neonize_pb2 as N  # noqa: E402
 from testes.test_provedor_whatsapp import (  # noqa: E402
     TS, _grupo_info, _provedor_com_cliente, jid)
 
-from telezapp.nucleo import grupo as ng  # noqa: E402
-from telezapp.provedores import base, whatsapp as wa  # noqa: E402
+from aurora_social.nucleo import grupo as ng  # noqa: E402
+from aurora_social.provedores import base, whatsapp as wa  # noqa: E402
 
 
 def _pedido(user, quando=TS, servidor="s.whatsapp.net"):
@@ -228,7 +228,7 @@ def test_foto_do_contato_sem_foto_fala_de_contato(tmp_path):
 def test_fotos_temporarias_sao_apagadas(tmp_path, monkeypatch):
     import os
     import tempfile
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
     assert ng.limpar_fotos_temporarias() == 0         # sem a pasta: nada
     pasta = ng.pasta_das_fotos()

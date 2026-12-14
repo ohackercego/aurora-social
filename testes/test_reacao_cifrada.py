@@ -5,9 +5,9 @@ Python e o caminho ate a reacao aparecer na mensagem."""
 import os
 import sqlite3
 
-from telezapp.nucleo import modelos as m
-from telezapp.nucleo import reacao_cifrada as rc
-from telezapp.nucleo import eventos as ev
+from aurora_social.nucleo import modelos as m
+from aurora_social.nucleo import reacao_cifrada as rc
+from aurora_social.nucleo import eventos as ev
 
 from testes.test_provedor_whatsapp import (E, _chave, _chegou, amb, esperar,
                                            evento, wa)  # noqa: F401

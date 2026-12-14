@@ -7,7 +7,7 @@ import types
 
 import pytest
 
-from telezapp.nucleo import ponte_flows as pf
+from aurora_social.nucleo import ponte_flows as pf
 
 PARAMS = {
     "flow_message_version": "3", "flow_token": "ficha-123", "flow_id": "999",
@@ -133,8 +133,8 @@ def test_ponte_responde_cada_pedido_da_pagina():
 neonize = pytest.importorskip("neonize")
 from neonize.proto.waE2E import WAWebProtobufsE2E_pb2 as E  # noqa: E402
 
-from telezapp.nucleo import modelos as m  # noqa: E402
-from telezapp.provedores import whatsapp as wa  # noqa: E402
+from aurora_social.nucleo import modelos as m  # noqa: E402
+from aurora_social.provedores import whatsapp as wa  # noqa: E402
 
 
 def _botao_de_formulario():

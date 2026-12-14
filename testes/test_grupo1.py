@@ -3,28 +3,28 @@
 import os
 import re
 
-import telezapp
-from telezapp import config
-from telezapp.armazenamento.banco import Banco
-from telezapp.nucleo import modelos as m
-from telezapp.nucleo import paginas
+import aurora_social
+from aurora_social import config
+from aurora_social.armazenamento.banco import Banco
+from aurora_social.nucleo import modelos as m
+from aurora_social.nucleo import paginas
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def test_versao_no_formato_e_na_ultima_entrada_dos_registros():
-    assert telezapp.versao_valida(telezapp.VERSAO)
+    assert aurora_social.versao_valida(aurora_social.VERSAO)
     for ruim in ("0.1.0", "2026.13.1.0", "2026.2.30.0", "2026.1.1.70000",
                  "", "2026.1.1"):
-        assert not telezapp.versao_valida(ruim)
-    assert telezapp.versao_valida("2026.10.9.1")
+        assert not aurora_social.versao_valida(ruim)
+    assert aurora_social.versao_valida("2026.10.9.1")
     with open(os.path.join(RAIZ, "CHANGELOG.md"), encoding="utf-8") as f:
-        assert re.search(r"^## %s$" % re.escape(telezapp.VERSAO), f.read(),
+        assert re.search(r"^## %s$" % re.escape(aurora_social.VERSAO), f.read(),
                          re.M)
-    with open(os.path.join(RAIZ, "telezapp", "ajuda", "novidades.html"),
+    with open(os.path.join(RAIZ, "aurora_social", "ajuda", "novidades.html"),
               encoding="utf-8") as f:
         titulos = re.findall(r"<h2>Versão ([\d.]+)</h2>", f.read())
-    assert titulos[0] == telezapp.VERSAO
+    assert titulos[0] == aurora_social.VERSAO
 
 
 def test_paginas_trazem_a_versao_e_o_rodape(tmp_path):
@@ -32,8 +32,8 @@ def test_paginas_trazem_a_versao_e_o_rodape(tmp_path):
         caminho = paginas.gerar(nome, str(tmp_path / "temp"))
         html = open(caminho, encoding="utf-8").read()
         assert "{{" not in html
-        assert telezapp.VERSAO in html and "<footer>" in html
-        assert "GPL" in html and telezapp.SITE in html
+        assert aurora_social.VERSAO in html and "<footer>" in html
+        assert "GPL" in html and aurora_social.SITE in html
     assert paginas.gerar("../config.py", str(tmp_path)) is None
     assert paginas.gerar("guia.txt", str(tmp_path)) is None
 
@@ -70,7 +70,7 @@ def test_pesquisa_no_guia_real_acha_atender_chamada():
 
 def test_dialogo_do_guia_filtra_pela_caixa_e_leva_ao_trecho(monkeypatch):
     import wx
-    from telezapp.interface import guia
+    from aurora_social.interface import guia
     app = wx.GetApp() if hasattr(wx, "GetApp") else None
     if hasattr(wx, "GetApp") and app is None:
         app = wx.App(False)         # o wx de verdade; o falso nao precisa
@@ -105,7 +105,7 @@ def test_guia_em_assuntos_com_versao_e_sem_marcas():
     assert all(texto for _, texto in assuntos)
     tudo = "\n".join(texto for _, texto in assuntos)
     assert "{{" not in tudo and "<" not in tudo
-    assert telezapp.VERSAO in tudo and "GPL" in tudo and telezapp.SITE in tudo
+    assert aurora_social.VERSAO in tudo and "GPL" in tudo and aurora_social.SITE in tudo
     assert "Unigram" not in tudo and "WinZapp" not in tudo
     # NVDA so para dizer com o que foi testado
     assert tudo.count("NVDA") == 1 and "testados com o NVDA" in tudo
@@ -123,7 +123,7 @@ def test_opcoes_e_busca_sem_acento():
 
 
 def test_temporarios_so_na_pasta_do_app(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     pasta = config.pasta_temporaria()
     assert pasta.startswith(str(tmp_path))
     open(os.path.join(pasta, "x.html"), "w").close()
@@ -183,7 +183,7 @@ def test_detalhes_mostram_se_a_midia_esta_baixada():
 
 
 def test_posicao_da_conversa(tmp_path):
-    from telezapp.armazenamento.banco import Banco
+    from aurora_social.armazenamento.banco import Banco
     b = Banco(str(tmp_path / "p.db"))
     assert b.posicao("c", "1") is None
     b.salvar_posicao("c", "1", "m5")
@@ -196,8 +196,8 @@ def test_posicao_da_conversa(tmp_path):
 
 def test_extras_na_mensagem_e_migracao_do_banco(tmp_path):
     import sqlite3
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     x = m.Mensagem("c", "1", "9", texto="oi")
     assert m.extras_de(x) == {"links": [], "botoes": [], "mencoes": [],
                               "acoes": [], "original": "", "editada": False,
@@ -240,7 +240,7 @@ def test_extras_na_mensagem_e_migracao_do_banco(tmp_path):
 
 
 def test_banco_guarda_so_com_o_modo_de_depuracao_e_limita_a_500(tmp_path):
-    from telezapp.armazenamento.banco import Banco, MAX_DEPURACAO
+    from aurora_social.armazenamento.banco import Banco, MAX_DEPURACAO
     b = Banco(str(tmp_path / "t.db"))
     b.guardar_depuracao("c", "1", "a", "{}")
     assert b.depuracao_de("c", "1", "a") == ""          # desligado: nada
@@ -257,8 +257,8 @@ def test_banco_guarda_so_com_o_modo_de_depuracao_e_limita_a_500(tmp_path):
 
 
 def test_texto_de_depuracao_de_mensagem_e_de_conversa():
-    from telezapp.nucleo import depuracao as d
-    from telezapp.nucleo import modelos as m
+    from aurora_social.nucleo import depuracao as d
+    from aurora_social.nucleo import modelos as m
     x = m.Mensagem("c", "1", "9", texto="oi", tipo=m.OUTRO)
     m.guardar_extras(x, acoes=[{"tipo": "lista", "rotulo": "A", "id": "1"}])
     conv = m.Conversa("c", "1", "Ana", "whatsapp", "privada")

@@ -29,6 +29,6 @@ jobs:
                           exe: ([.assets[]|select(.name=="Aurora Social.exe")|.download_count]|add // 0)}]' \
             | jq -s 'add')
           corpo=$(jq -n --arg t "$CONSULTAS_TOKEN" --argjson d "$dados" '{p_token:$t, p_dados:$d}')
-          curl --fail-with-body -sS -X POST "$SUPABASE_URL/rest/v1/rpc/telezapp_registrar" \
+          curl --fail-with-body -sS -X POST "$SUPABASE_URL/rest/v1/rpc/aurora_social_registrar" \
             -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
             -H "Content-Type: application/json" -d "$corpo"

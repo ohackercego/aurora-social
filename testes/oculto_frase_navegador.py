@@ -14,13 +14,13 @@ sys.path.insert(0, RAIZ)
 DADOS = os.path.join(RAIZ, "testes", "_tmp_frase")
 shutil.rmtree(DADOS, ignore_errors=True)
 os.makedirs(DADOS, exist_ok=True)
-os.environ["TELEZAPP_DADOS"] = DADOS
+os.environ["AURORA_SOCIAL_DADOS"] = DADOS
 
 import wx  # noqa: E402
 
-from telezapp.interface import configuracoes as cfg  # noqa: E402
-from telezapp.interface import navegador as nav  # noqa: E402
-from telezapp.nucleo import sites_navegador as sn  # noqa: E402
+from aurora_social.interface import configuracoes as cfg  # noqa: E402
+from aurora_social.interface import navegador as nav  # noqa: E402
+from aurora_social.nucleo import sites_navegador as sn  # noqa: E402
 
 erros = []
 

@@ -7,12 +7,12 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.armazenamento.banco import Banco                # noqa: E402
-from telezapp.interface.lista_conversas import DialogoListaConversas  # noqa
-from telezapp.nucleo import backup                            # noqa: E402
-from telezapp.nucleo import lista_conversas as lc             # noqa: E402
-from telezapp.nucleo import modelos as m                      # noqa: E402
-from telezapp.nucleo.configuracoes import ModeloConfiguracoes  # noqa: E402
+from aurora_social.armazenamento.banco import Banco                # noqa: E402
+from aurora_social.interface.lista_conversas import DialogoListaConversas  # noqa
+from aurora_social.nucleo import backup                            # noqa: E402
+from aurora_social.nucleo import lista_conversas as lc             # noqa: E402
+from aurora_social.nucleo import modelos as m                      # noqa: E402
+from aurora_social.nucleo.configuracoes import ModeloConfiguracoes  # noqa: E402
 
 TODOS = {"ordem": ["nome", "servico", "nao_lidas", "autor", "previa", "reacoes",
                    "quem_reagiu"],
@@ -332,8 +332,8 @@ def test_dialogo_escolhe_o_que_digitar_faz_e_restaura():
 
 def test_opcao_antiga_de_digitar_passa_para_as_duas_listas(tmp_path):
     import json
-    from telezapp import config
-    from telezapp.nucleo import lista_mensagens as lm
+    from aurora_social import config
+    from aurora_social.nucleo import lista_mensagens as lm
     arq = tmp_path / "config.json"
     arq.write_text(json.dumps({"digitar_na_lista": "campo",
                                "lista_conversas": {"ordem": ["servico"]}}))

@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from telezapp.midia import prioridade
+from aurora_social.midia import prioridade
 
 
 def test_fora_do_windows_nao_faz_nada(monkeypatch):

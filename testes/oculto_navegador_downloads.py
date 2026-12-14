@@ -18,7 +18,7 @@ sys.path.insert(0, RAIZ)
 DADOS = os.path.join(RAIZ, "logs", "_tmp_downloads")
 shutil.rmtree(DADOS, ignore_errors=True)
 os.makedirs(DADOS, exist_ok=True)
-os.environ["TELEZAPP_DADOS"] = DADOS
+os.environ["AURORA_SOCIAL_DADOS"] = DADOS
 DESTINO = os.path.join(DADOS, "baixados")
 
 
@@ -41,8 +41,8 @@ URL = "http://127.0.0.1:%d/arquivo" % srv.server_port
 
 import wx  # noqa: E402
 
-from telezapp import config  # noqa: E402
-from telezapp.interface import navegador  # noqa: E402
+from aurora_social import config  # noqa: E402
+from aurora_social.interface import navegador  # noqa: E402
 
 app = wx.App()
 config.Config().set("navegador_pasta_downloads", DESTINO)

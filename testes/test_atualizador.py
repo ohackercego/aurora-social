@@ -11,8 +11,8 @@ import zipfile
 
 import pytest
 
-from telezapp.nucleo import atualizacao as at
-from telezapp.nucleo import atualizador as au
+from aurora_social.nucleo import atualizacao as at
+from aurora_social.nucleo import atualizador as au
 
 
 def _zip(conteudo=None):
@@ -20,7 +20,7 @@ def _zip(conteudo=None):
     with zipfile.ZipFile(buf, "w") as z:
         for nome, dados in (conteudo or {
                 "Aurora Social/Aurora Social.exe": b"novo",
-                "Aurora Social/telezapp/x.txt": b"x"}).items():
+                "Aurora Social/aurora_social/x.txt": b"x"}).items():
             z.writestr(nome, dados)
     return buf.getvalue()
 
@@ -330,7 +330,7 @@ def test_pasta_montada_so_com_diferencas_passa_no_validador_de_copia_oficial(
         tmp_path):
     """Com um modulo nao instalado, a pasta nova nao pode ser acusada de
     "copia nao oficial" (copia_oficial.diferencas) nem faltar nada."""
-    from telezapp.nucleo import copia_oficial as co
+    from aurora_social.nucleo import copia_oficial as co
     mod = json.dumps({"modulos": [{"codigo": "telegram", "arquivos": [
         "_internal/tg.pyd"]}]}).encode()
     novo = {"Aurora Social.exe": b"novo", "modulos.json": mod,

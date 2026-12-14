@@ -5,8 +5,8 @@ import shutil
 
 import pytest
 
-from telezapp.midia import envio
-from telezapp.nucleo import modelos as m
+from aurora_social.midia import envio
+from aurora_social.nucleo import modelos as m
 
 AMOSTRAS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "amostras")

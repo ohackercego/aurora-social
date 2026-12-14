@@ -7,7 +7,7 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.interface import dispositivos as ui  # noqa: E402
+from aurora_social.interface import dispositivos as ui  # noqa: E402
 
 
 def test_cada_caixa_vem_logo_depois_do_seu_rotulo():

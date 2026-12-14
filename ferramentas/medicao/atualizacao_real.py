@@ -17,11 +17,11 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(
 sys.path.insert(0, RAIZ)
 BASE = os.path.join(RAIZ, "build-pyinstaller", "atualiza")
 ZIP = os.path.join(RAIZ, "lancamento", "Aurora Social.zip")
-os.environ["TELEZAPP_DADOS"] = os.path.join(BASE, "dados")
+os.environ["AURORA_SOCIAL_DADOS"] = os.path.join(BASE, "dados")
 os.environ["USERNAME"] = "teste-modulos"
 
-from telezapp.nucleo import atualizador, instalacao as ins  # noqa: E402
-from telezapp.nucleo import pacote_de_modulos as pm  # noqa: E402
+from aurora_social.nucleo import atualizador, instalacao as ins  # noqa: E402
+from aurora_social.nucleo import pacote_de_modulos as pm  # noqa: E402
 
 falhas = []
 

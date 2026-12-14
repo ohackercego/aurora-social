@@ -6,7 +6,7 @@ import time
 
 from PIL import Image
 
-from telezapp.nucleo import be_my_eyes as bme
+from aurora_social.nucleo import be_my_eyes as bme
 
 
 def _imagem(caminho, tam, formato, cor=(10, 200, 30)):

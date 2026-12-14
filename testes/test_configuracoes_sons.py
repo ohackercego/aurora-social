@@ -7,10 +7,10 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp import config  # noqa: E402
-from telezapp.interface.configuracoes import DialogoConfiguracoes  # noqa: E402
-from telezapp.nucleo import pacotes_de_som as pk  # noqa: E402
-from telezapp.nucleo.configuracoes import ModeloConfiguracoes  # noqa: E402
+from aurora_social import config  # noqa: E402
+from aurora_social.interface.configuracoes import DialogoConfiguracoes  # noqa: E402
+from aurora_social.nucleo import pacotes_de_som as pk  # noqa: E402
+from aurora_social.nucleo.configuracoes import ModeloConfiguracoes  # noqa: E402
 
 
 def _dialogo_com_sons(cfg, modelo):
@@ -30,7 +30,7 @@ def _dialogo_com_sons(cfg, modelo):
 
 def test_caixa_lista_os_arquivos_do_pacote_e_escolhe_o_som_do_evento(
         tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     cfg = config.Config()
     modelo = ModeloConfiguracoes(cfg)
     pacote_id, _ = pk.criar("Meu")
@@ -61,10 +61,10 @@ def test_caixa_lista_os_arquivos_do_pacote_e_escolhe_o_som_do_evento(
 
 
 def test_caixa_some_nos_pacotes_que_nao_se_editam(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     cfg = config.Config()
     modelo = ModeloConfiguracoes(cfg)
-    modelo.sons.selecionar("telezapp")
+    modelo.sons.selecionar("aurora_social")
     d = _dialogo_com_sons(cfg, modelo)
 
     d._sons_preencher_eventos()
@@ -76,8 +76,8 @@ def test_caixa_some_nos_pacotes_que_nao_se_editam(tmp_path, monkeypatch):
 
 def test_tom_de_chamada_e_uma_caixa_na_tela_de_sons_e_toca_ao_escolher(
         tmp_path, monkeypatch):
-    from telezapp.interface import configuracoes as ui
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    from aurora_social.interface import configuracoes as ui
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     cfg = config.Config()
     modelo = ModeloConfiguracoes(cfg)
     assert modelo.valor("tom_de_chamada") == "europa"       # padrao
@@ -94,7 +94,7 @@ def test_tom_de_chamada_e_uma_caixa_na_tela_de_sons_e_toca_ao_escolher(
 
 
 def test_botao_de_redefinir_so_vale_se_confirmar(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     cfg = config.Config()
     cfg.dados["enter_envia"] = not config.PADROES["enter_envia"]
     modelo = ModeloConfiguracoes(cfg)

@@ -18,7 +18,7 @@ codigo*.txt
 senha*.txt
 credenciais*.txt
 # api id e api hash do Telegram embutidos no executavel (empacotar.py)
-telezapp/_credenciais.py
+aurora_social/_credenciais.py
 .env
 *.pem
 *.key

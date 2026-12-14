@@ -5,7 +5,7 @@ import urllib.error
 
 import pytest
 
-from telezapp.nucleo import copia_oficial as co
+from aurora_social.nucleo import copia_oficial as co
 
 
 @pytest.fixture

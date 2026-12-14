@@ -7,9 +7,9 @@ import time
 
 import pytest
 
-from telezapp.armazenamento.banco import Banco
-from telezapp.nucleo import busca
-from telezapp.nucleo import modelos as m
+from aurora_social.armazenamento.banco import Banco
+from aurora_social.nucleo import busca
+from aurora_social.nucleo import modelos as m
 
 DIA = 86400.0
 HOJE = time.mktime((2026, 10, 27, 12, 0, 0, 0, 0, -1))

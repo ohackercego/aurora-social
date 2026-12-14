@@ -3,7 +3,7 @@
 # - history_recipient/history_chat: mapa temporario
 # - history_item: salva mensagem no banco (sem publicar cada uma)
 # - history_done: publica ConversasAtualizadas e loga
-p = r"C:\Users\azure\Downloads\signal\Aurora Social\telezapp\provedores\signal.py"
+p = r"C:\Users\azure\Downloads\signal\Aurora Social\aurora_social\provedores\signal.py"
 s = open(p, encoding="utf-8").read()
 
 # 1. no linked: disparar o import do historico depois do start_receive

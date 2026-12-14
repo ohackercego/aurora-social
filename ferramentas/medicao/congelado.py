@@ -9,7 +9,7 @@ Rode pela area de trabalho oculta (nenhuma janela na tela de quem usa):
 Para cada combinacao: extrai lancamento\\Aurora Social.zip numa pasta de
 build-pyinstaller\\congelado, apaga os arquivos dos modulos fora da
 combinacao (como o instalador faz), grava modulos-instalados.txt e abre o
-Aurora Social.exe com TELEZAPP_DADOS apontando para uma pasta vazia, nunca a
+Aurora Social.exe com AURORA_SOCIAL_DADOS apontando para uma pasta vazia, nunca a
 real. Espera alguns segundos, le o log (modulos instalados, erros) e
 encerra o processo.
 """
@@ -23,7 +23,7 @@ import zipfile
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 sys.path.insert(0, RAIZ)
-from telezapp.nucleo import pacote_de_modulos as pm  # noqa: E402
+from aurora_social.nucleo import pacote_de_modulos as pm  # noqa: E402
 
 ZIP = os.path.join(RAIZ, "lancamento", "Aurora Social.zip")
 BASE = os.path.join(RAIZ, "build-pyinstaller", "congelado")
@@ -58,7 +58,7 @@ def preparar(nome, marcados):
 
 def rodar(nome, marcados):
     pasta, dados, tirados = preparar(nome, marcados)
-    env = dict(os.environ, TELEZAPP_DADOS=dados, USERNAME="teste-modulos")
+    env = dict(os.environ, AURORA_SOCIAL_DADOS=dados, USERNAME="teste-modulos")
     exe = os.path.join(pasta, "Aurora Social.exe")
     t0 = time.time()
     p = subprocess.Popen([exe], env=env, cwd=pasta)

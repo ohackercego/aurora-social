@@ -2,7 +2,7 @@ import pytest
 
 from datetime import date, datetime
 
-from telezapp.nucleo import agendamento as ag
+from aurora_social.nucleo import agendamento as ag
 
 AGORA = datetime(2026, 11, 11, 14, 23)       # quarta-feira
 
@@ -79,7 +79,7 @@ def _janelas():
     import sys
     from testes import wx_falso
     sys.modules["wx"] = wx_falso
-    from telezapp.interface import agendadas as ja
+    from aurora_social.interface import agendadas as ja
     return ja, wx_falso
 
 

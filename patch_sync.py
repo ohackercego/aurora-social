@@ -1,4 +1,4 @@
-p = r'C:\Users\azure\Downloads\signal\Aurora Social\telezapp\provedores\signal.py'
+p = r'C:\Users\azure\Downloads\signal\Aurora Social\aurora_social\provedores\signal.py'
 s = open(p, encoding='utf-8').read()
 old = '''            if sinc and evento.get("sender", "") == self._meu_uuid:
                 log.info("mensagem minha de outro aparelho, ja registrada "

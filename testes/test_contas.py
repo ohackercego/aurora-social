@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Gerencia de contas: so grava a conta nova depois do login."""
-from telezapp import config
-from telezapp.nucleo import eventos as ev
-from telezapp.nucleo.contas import Contas
+from aurora_social import config
+from aurora_social.nucleo import eventos as ev
+from aurora_social.nucleo.contas import Contas
 
 
 class ProvedorFalso:
@@ -18,7 +18,7 @@ class ProvedorFalso:
 
 
 def montar(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     cfg = config.Config()
     monkeypatch.setattr(config, "_cfg_de_contas", cfg)
     b = ev.Barramento()
@@ -70,9 +70,9 @@ def test_contas_salvas_sao_iniciadas_e_reconectadas(tmp_path, monkeypatch):
 
 def test_parear_de_novo_e_remover_apagam_a_sessao(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "contas_separadas", lambda: True)
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import contas as cm
-    from telezapp.nucleo.modelos import Conversa
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import contas as cm
+    from aurora_social.nucleo.modelos import Conversa
     cfg, b, contas, criados = montar(tmp_path, monkeypatch)
     contas.banco = Banco(str(tmp_path / "t.db"))
     import os
@@ -133,7 +133,7 @@ def test_ativar_e_desativar_conta(tmp_path, monkeypatch):
 
 def test_conta_de_modulo_nao_instalado_fica_salva_e_nao_conecta(
         tmp_path, monkeypatch):
-    from telezapp.nucleo import modulos
+    from aurora_social.nucleo import modulos
     try:
         cfg, b, contas, criados = montar(tmp_path, monkeypatch)
         avisos, estados = [], []

@@ -5,8 +5,8 @@ import urllib.error
 
 import pytest
 
-from telezapp import VERSAO
-from telezapp.nucleo import relatos as rl
+from aurora_social import VERSAO
+from aurora_social.nucleo import relatos as rl
 
 
 class Resposta:
@@ -45,13 +45,13 @@ def test_contato_leva_a_via_e_confere_o_formato():
 
 def test_logs_ficam_no_limite_e_guardam_o_fim(tmp_path):
     (tmp_path / "falha-nativa.log").write_bytes(b"queda\n")
-    (tmp_path / "telezapp.log").write_bytes(b"velha\n" * 100 + b"ultima\n")
-    (tmp_path / "telezapp.log.1").write_bytes(b"x" * 500)
+    (tmp_path / "aurora_social.log").write_bytes(b"velha\n" * 100 + b"ultima\n")
+    (tmp_path / "aurora_social.log.1").write_bytes(b"x" * 500)
     (tmp_path / "config.json").write_bytes(b"segredo")
     logs = dict(rl.juntar_logs(str(tmp_path), limite=100))
     assert logs["falha-nativa.log"] == b"queda\n"
-    assert logs["telezapp.log"].endswith(b"ultima\n")
-    assert logs["telezapp.log"].startswith(b"velha\n")       # sem linha cortada
+    assert logs["aurora_social.log"].endswith(b"ultima\n")
+    assert logs["aurora_social.log"].startswith(b"velha\n")       # sem linha cortada
     assert sum(map(len, logs.values())) <= 100
     assert "config.json" not in logs
 
@@ -64,7 +64,7 @@ def test_sem_arquivos_de_log_nada_e_anexado(tmp_path):
 
 
 def test_envio_com_logs_autoriza_e_preenche_a_descricao(tmp_path):
-    (tmp_path / "telezapp.log").write_bytes("registro é\n".encode("utf-8"))
+    (tmp_path / "aurora_social.log").write_bytes("registro é\n".encode("utf-8"))
     pedidos = []
     rl.enviar("sugestao", "Ana é", "a@b", "", "hoje", True,
               abrir=lambda p, tempo: pedidos.append(p) or Resposta(),
@@ -75,7 +75,7 @@ def test_envio_com_logs_autoriza_e_preenche_a_descricao(tmp_path):
     assert pedido.get_header("User-agent") == "Aurora Social/" + VERSAO
     assert pedido.get_header("Origin") is None
     assert 'name="consentimento"\r\n\r\nsim' in corpo
-    assert 'name="log"; filename="telezapp.log"' in corpo
+    assert 'name="log"; filename="aurora_social.log"' in corpo
     assert "registro é" in corpo and "Ana é" in corpo
     assert rl.SEM_DESCRICAO in corpo and VERSAO in corpo
     fronteira = pedido.get_header("Content-type").split("boundary=")[1]
@@ -83,7 +83,7 @@ def test_envio_com_logs_autoriza_e_preenche_a_descricao(tmp_path):
 
 
 def test_envio_sem_logs_nao_le_a_pasta_nem_pede_autorizacao(tmp_path):
-    (tmp_path / "telezapp.log").write_bytes(b"registro")
+    (tmp_path / "aurora_social.log").write_bytes(b"registro")
     pedidos = []
     rl.enviar("duvida", "", "a@b", "minha dúvida", "", False,
               abrir=lambda p, tempo: pedidos.append(p) or Resposta(),
@@ -122,8 +122,8 @@ def test_janela_desliga_o_envio_sem_logs_para_relato_de_problema(monkeypatch):
     import sys
     from testes import wx_falso
     monkeypatch.setitem(sys.modules, "wx", wx_falso)
-    sys.modules.pop("telezapp.interface.relato", None)
-    from telezapp.interface import relato as ir
+    sys.modules.pop("aurora_social.interface.relato", None)
+    from aurora_social.interface import relato as ir
     falas = []
     dlg = ir.DialogoRelato(None, falar=falas.append)
     # abre em "Relatar um problema": so com os logs
@@ -144,4 +144,4 @@ def test_janela_desliga_o_envio_sem_logs_para_relato_de_problema(monkeypatch):
     dlg._avisar = lambda t, i: avisos.append(t)
     dlg._enviar(False)
     assert avisos == [ir.LOGS_OBRIGATORIOS] and not dlg._enviando
-    sys.modules.pop("telezapp.interface.relato", None)
+    sys.modules.pop("aurora_social.interface.relato", None)

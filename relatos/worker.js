@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Fábio Scheffer Moraes
 //
 // Recebe os relatos
-// da janela de Feedback do programa (telezapp/nucleo/relatos.py), guarda cada um no KV por 90 dias e deixa o responsavel le-los em /admin.
+// da janela de Feedback do programa (aurora_social/nucleo/relatos.py), guarda cada um no KV por 90 dias e deixa o responsavel le-los em /admin.
 // Veja relatos/LEIAME.md para publicar.
 
 const ORIGEM = "https://reffehcsoibaf.github.io";
@@ -64,17 +64,17 @@ function linkDoContato(contato) {
   }
   if ((via === "whatsapp" || !via) && ehTelefone) {
     return { href: "whatsapp://send?phone=" + digitos,
-             texto: "Abrir a conversa no TeleZapp (WhatsApp)" };
+             texto: "Abrir a conversa no Aurora Social (WhatsApp)" };
   }
   if (via === "telegram") {
     if (ehTelefone) {
       return { href: "tg://resolve?phone=" + digitos,
-               texto: "Abrir a conversa no TeleZapp (Telegram)" };
+               texto: "Abrir a conversa no Aurora Social (Telegram)" };
     }
     const u = valor.replace(/^@/, "");
     if (/^[A-Za-z0-9_]{5,32}$/.test(u)) {
       return { href: "tg://resolve?domain=" + u,
-               texto: "Abrir a conversa no TeleZapp (Telegram)" };
+               texto: "Abrir a conversa no Aurora Social (Telegram)" };
     }
   }
   return null;
@@ -105,7 +105,7 @@ export default {
     if (url.pathname === "/relato") return relato(req, env);
     if (url.pathname === "/uso") return uso(req, env);
     if (url.pathname.startsWith("/admin")) return admin(req, env, url);
-    return new Response("TeleZapp: recebimento de relatos.", { status: 200 });
+    return new Response("Aurora Social: recebimento de relatos.", { status: 200 });
   },
 };
 
@@ -116,7 +116,7 @@ async function relato(req, env) {
   // e uma senha; quem barra abuso e o limite por dia
   const origem = req.headers.get("Origin");
   const doPrograma = !origem &&
-    (req.headers.get("User-Agent") || "").startsWith("TeleZapp/");
+    (req.headers.get("User-Agent") || "").startsWith("Aurora Social/");
   if (origem !== ORIGEM && !doPrograma) {
     return json({ erro: "Origem não permitida." }, 403);
   }
@@ -159,7 +159,7 @@ async function relato(req, env) {
     if (typeof arq === "string" || !arq.size) continue;
     total += arq.size;
     if (total > LIMITE_LOG) {
-      return json({ erro: "Os logs passam de 5 MB juntos. Mande só o telezapp.log." }, 413);
+      return json({ erro: "Os logs passam de 5 MB juntos. Mande só o aurora_social.log." }, 413);
     }
     relato.logs.push({ nome: String(arq.name).slice(0, 100), texto: await arq.text() });
   }
@@ -186,7 +186,7 @@ async function relato(req, env) {
 async function avisar(env, id, r) {
   if (!env.TG_TOKEN || !env.TG_CHAT) return;
   try {
-    const texto = "Novo relato no TeleZapp (" + TIPOS[r.tipo] + ")\n" +
+    const texto = "Novo relato no Aurora Social (" + TIPOS[r.tipo] + ")\n" +
       "De: " + (r.nome || "sem nome") + "\n" + r.descricao.slice(0, 300) +
       (r.logs.length ? "\n(com " + r.logs.length + " log)" : "") +
       "\n" + env.ENDERECO_ADMIN + "/admin/ver?id=" + id +
@@ -208,7 +208,7 @@ async function avisar(env, id, r) {
 }
 
 // ---- uso do programa (opcional, so numeros) ---------------------------------
-// O programa (telezapp/nucleo/uso.py) manda no maximo um resumo por dia, so de
+// O programa (aurora_social/nucleo/uso.py) manda no maximo um resumo por dia, so de
 // quem marcou "Compartilhar informacoes de uso". Aqui o resumo e reconstruido
 // campo a campo (o que nao estiver na lista e descartado), nunca guardado como
 // veio. Nao ha texto livre: so versoes, contagens, tempos e nomes de recursos.
@@ -235,7 +235,7 @@ function limparUso(b) {
   if (!/^\d{4}\.\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(String(b.versao || ""))) return null;
   if (!/^[0-9a-f]{32}$/.test(String(b.id || ""))) return null;
   const texto = (v, max) => String(v ?? "").replace(/[^\w .,+()\-]/g, "").slice(0, max);
-  // uma chamada: so categorias e numeros (telezapp/nucleo/uso_chamadas.py)
+  // uma chamada: so categorias e numeros (aurora_social/nucleo/uso_chamadas.py)
   const chamada = (c) => {
     c = c && typeof c === "object" ? c : {};
     return {
@@ -292,7 +292,7 @@ function limparUso(b) {
 }
 
 // ---- Supabase: onde os resumos de uso ficam de vez ---------------------------
-// Funcoes telezapp_uso_registrar / telezapp_uso_ler (protegidas por token).
+// Funcoes aurora_social_uso_registrar / aurora_social_uso_ler (protegidas por token).
 // SUPABASE_URL e SUPABASE_ANON_KEY sao publicas (vars); USO_TOKEN e segredo.
 async function supabaseUso(env, funcao, corpo) {
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY || !env.USO_TOKEN) return null;
@@ -313,7 +313,7 @@ async function supabaseUso(env, funcao, corpo) {
 }
 
 async function usoDoSupabase(env, dias) {
-  const r = await supabaseUso(env, "telezapp_uso_ler", { p_dias: dias });
+  const r = await supabaseUso(env, "aurora_social_uso_ler", { p_dias: dias });
   return Array.isArray(r) ? r : null;
 }
 
@@ -322,7 +322,7 @@ async function uso(req, env) {
   // so o programa (como no /relato); isso nao e senha, quem barra abuso e o
   // limite por dia e a reconstrucao dos campos
   if (req.headers.get("Origin") ||
-      !(req.headers.get("User-Agent") || "").startsWith("TeleZapp/")) {
+      !(req.headers.get("User-Agent") || "").startsWith("Aurora Social/")) {
     return json({ erro: "Origem não permitida." }, 403);
   }
   const bruto = await req.text();
@@ -345,7 +345,7 @@ async function uso(req, env) {
     expirationTtl: DIAS_USO * 86400,
   });
   // e no Supabase, onde fica sem prazo; se falhar, o KV ainda tem o resumo
-  await supabaseUso(env, "telezapp_uso_registrar", { p_dia: dia, p_resumo: dados });
+  await supabaseUso(env, "aurora_social_uso_registrar", { p_dia: dia, p_resumo: dados });
   return json({ ok: true });
 }
 
@@ -458,8 +458,8 @@ async function adminUso(env, t) {
     `<li>${nome === "_janela_travada" ? "janela sem responder (todas as ações)" : esc(nome)}: ${v.n} vezes em ${v.aparelhos.size} aparelhos; pior tempo mediano ${mediana(v.maximos)} s, máximo ${Math.max(...v.maximos)} s</li>`);
   const linhasTempos = Object.entries(tempos).map(([nome, v]) =>
     `<li>${esc(nome)}: mediana ${mediana(v)} s, máximo ${Math.max(...v)} s (${v.length} envios)</li>`);
-  return html(`<!doctype html><meta charset="utf-8"><title>Uso do TeleZapp</title>` +
-    `<h1>Uso do TeleZapp, últimos ${dias} dias</h1>` +
+  return html(`<!doctype html><meta charset="utf-8"><title>Uso do Aurora Social</title>` +
+    `<h1>Uso do Aurora Social, últimos ${dias} dias</h1>` +
     `<p>${aparelhos.size} aparelhos, ${registros.length} resumos (um por aparelho por dia; ${doBanco ? "do Supabase, todos" : "do KV, o Supabase não respondeu"}).` +
     `${cortado ? " Só os " + MAX_LIDOS + " mais novos (de " + nomes.length + ")." : ""}</p>` +
     `<h2>Versões</h2>${lista(por("versao"))}` +
@@ -510,8 +510,8 @@ async function admin(req, env, url) {
         `${esc(m.recebido || "")} ${esc(TIPOS[m.tipo] || "")}, ${esc(m.nome || "sem nome")}</a>` +
         `${m.logs ? " (com log)" : ""}: ${esc(m.inicio || "")}</li>`;
     });
-    return html(`<!doctype html><meta charset="utf-8"><title>Relatos do TeleZapp</title>` +
-      `<h1>Relatos do TeleZapp</h1><p><a href="/admin/uso?${acesso}">Uso do programa</a></p><ul>${itens.join("") || "<li>Nenhum relato.</li>"}</ul>`);
+    return html(`<!doctype html><meta charset="utf-8"><title>Relatos do Aurora Social</title>` +
+      `<h1>Relatos do Aurora Social</h1><p><a href="/admin/uso?${acesso}">Uso do programa</a></p><ul>${itens.join("") || "<li>Nenhum relato.</li>"}</ul>`);
   }
   const id = url.searchParams.get("id") || "";
   const bruto = await env.RELATOS.get("r:" + id);
@@ -541,7 +541,7 @@ async function admin(req, env, url) {
       const l = linkDoContato(r.contato);
       return l ? ` <a href="${esc(l.href)}">${esc(l.texto)}</a>` : "";
     })()}</dd>` +
-    `<dt>Versão do TeleZapp</dt><dd>${esc(r.versao)}</dd>` +
+    `<dt>Versão do Aurora Social</dt><dd>${esc(r.versao)}</dd>` +
     `<dt>Quando aconteceu</dt><dd>${esc(r.quando)}</dd>` +
     `<dt>Descrição</dt><dd style="white-space:pre-wrap">${esc(r.descricao)}</dd>` +
     `<dt>Logs</dt><dd><ul>${logs || "<li>Nenhum.</li>"}</ul></dd></dl>`);

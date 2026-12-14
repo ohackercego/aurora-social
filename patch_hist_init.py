@@ -1,4 +1,4 @@
-p = r'C:\Users\azure\Downloads\signal\Aurora Social\telezapp\provedores\signal.py'
+p = r'C:\Users\azure\Downloads\signal\Aurora Social\aurora_social\provedores\signal.py'
 s = open(p, encoding='utf-8').read()
 old = '''        elif tipo == "history_recipient":
             # mapa recipient_id -> dados (usado pelos history_item)

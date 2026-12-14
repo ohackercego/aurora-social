@@ -1,7 +1,7 @@
 
 import subprocess, json, time, threading
-binario = r"C:\Users\azure\Downloads\signal\Aurora Social\telezapp\provedores\bin\presage-bridge.exe"
-db = r"C:\Users\azure\AppData\Roaming\TeleZapp\sessoes\signal-signal-400f5f85.db3"
+binario = r"C:\Users\azure\Downloads\signal\Aurora Social\aurora_social\provedores\bin\presage-bridge.exe"
+db = r"C:\Users\azure\AppData\Roaming\Aurora Social\sessoes\signal-signal-400f5f85.db3"
 p = subprocess.Popen([binario, "--db", db], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                      stderr=subprocess.PIPE, text=True, encoding="utf-8", bufsize=1)
 def le(nome, pipe):

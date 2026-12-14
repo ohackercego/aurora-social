@@ -18,11 +18,11 @@ class Bloqueio:
             raise ModuleNotFoundError("No module named " + repr(nome))
 sys.meta_path.insert(0, Bloqueio())
 sys.path.insert(0, RAIZ_)
-for modulo in ("telezapp.instalador", "telezapp.interface.instalacao",
-               "telezapp.interface.backup", "telezapp.interface.guia",
-               "telezapp.nucleo.instalacao", "telezapp.nucleo.atualizador",
-               "telezapp.nucleo.paginas", "telezapp.nucleo.copia_oficial",
-               "telezapp.nucleo.backup"):
+for modulo in ("aurora_social.instalador", "aurora_social.interface.instalacao",
+               "aurora_social.interface.backup", "aurora_social.interface.guia",
+               "aurora_social.nucleo.instalacao", "aurora_social.nucleo.atualizador",
+               "aurora_social.nucleo.paginas", "aurora_social.nucleo.copia_oficial",
+               "aurora_social.nucleo.backup"):
     __import__(modulo)
 print("ok")
 """

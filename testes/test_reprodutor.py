@@ -4,12 +4,12 @@ import pytest
 
 sf = pytest.importorskip("soundfile")
 
-from telezapp.midia import reprodutor as r  # noqa: E402
+from aurora_social.midia import reprodutor as r  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def _dados_de_teste(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
 
 
 class Saida:

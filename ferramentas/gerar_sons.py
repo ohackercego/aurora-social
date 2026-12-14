@@ -9,8 +9,8 @@ em zero. Uso:
 
     venv\\Scripts\\python ferramentas\\gerar_sons.py [pasta de saida]
 
-Sem argumento grava em telezapp/sons o pacote "Aurora Social" e, em
-telezapp/sons/pacotes/<id>, os outros da casa (Cristal, Marimba, Retro e
+Sem argumento grava em aurora_social/sons o pacote "Aurora Social" e, em
+aurora_social/sons/pacotes/<id>, os outros da casa (Cristal, Marimba, Retro e
 Suave): mesmos eventos e melodias, com timbre e ritmo proprios (Configuracoes,
 Sons, Pacote de sons). Com argumentos: pasta de saida e, opcional, o pacote.
 """
@@ -31,7 +31,7 @@ NOTAS = {"C4": 261.63, "E4": 329.63, "G4": 392.00, "A4": 440.00,
 # parciais (multiplo da frequencia, volume, rapidez do apagar), o ataque em
 # segundos e o ritmo (1.0 = como escrito em SONS; menor = mais apertado).
 PACOTES = {
-    "telezapp": {
+    "aurora_social": {
         "sino": ((1.0, 1.0, 5.0), (2.0, 0.30, 8.0), (3.0, 0.10, 12.0),
                  (4.2, 0.04, 16.0)),
         "grave": ((1.0, 1.0, 4.0), (2.0, 0.22, 7.0), (3.0, 0.06, 10.0)),
@@ -61,7 +61,7 @@ PACOTES = {
 }
 
 
-def nota(freq, dur, timbre="sino", pacote="telezapp"):
+def nota(freq, dur, timbre="sino", pacote="aurora_social"):
     """Uma nota: ataque curto, apagando conforme o timbre do pacote."""
     perfil = PACOTES[pacote]
     n = int(TAXA * dur)
@@ -74,7 +74,7 @@ def nota(freq, dur, timbre="sino", pacote="telezapp"):
     return onda * ataque
 
 
-def compor(notas, timbre="sino", pacote="telezapp"):
+def compor(notas, timbre="sino", pacote="aurora_social"):
     """notas: [(inicio_s, nome_da_nota, duracao_s, volume, pan -1..1)] ->
     array estereo (n, 2)."""
     ritmo = PACOTES[pacote]["ritmo"]
@@ -166,7 +166,7 @@ SONS = {
 }
 
 
-def gerar(destino, pacote="telezapp"):
+def gerar(destino, pacote="aurora_social"):
     os.makedirs(destino, exist_ok=True)
     caminhos = []
     for evento, (notas, timbre) in SONS.items():
@@ -179,12 +179,12 @@ def gerar(destino, pacote="telezapp"):
 
 def main():
     raiz = os.path.join(os.path.dirname(os.path.dirname(
-        os.path.abspath(__file__))), "telezapp", "sons")
+        os.path.abspath(__file__))), "aurora_social", "sons")
     if len(sys.argv) > 1:
         trabalhos = [(sys.argv[1],
-                      sys.argv[2] if len(sys.argv) > 2 else "telezapp")]
+                      sys.argv[2] if len(sys.argv) > 2 else "aurora_social")]
     else:
-        trabalhos = [(raiz if p == "telezapp" else
+        trabalhos = [(raiz if p == "aurora_social" else
                       os.path.join(raiz, "pacotes", p), p) for p in PACOTES]
     for destino, pacote in trabalhos:
         print("== " + pacote)

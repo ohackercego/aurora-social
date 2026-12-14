@@ -7,8 +7,8 @@ import time
 
 import pytest
 
-from telezapp import config
-from telezapp.nucleo import uso
+from aurora_social import config
+from aurora_social.nucleo import uso
 
 
 @pytest.fixture
@@ -110,9 +110,9 @@ def test_dados_tecnicos_sem_conteudo(cfg):
     uso.registrar_banco("danificado", 2.0, 120 * 1048576)
     uso.registrar_banco("ok", 0.5, 1)        # nao esconde o defeito
     uso.instalar_contador_de_registro()
-    logging.getLogger("telezapp.provedores.whatsapp").warning(
+    logging.getLogger("aurora_social.provedores.whatsapp").warning(
         "mensagem de Maria para +5551999990000")
-    logging.getLogger("telezapp.provedores.whatsapp").error("x")
+    logging.getLogger("aurora_social.provedores.whatsapp").error("x")
     # o Go manda informacao das chamadas como WARNING: nao e aviso de verdade
     logging.getLogger("whatsmeow.Client.Chamadas").warning("meowcaller {}")
     d = uso.montar(cfg)
@@ -265,8 +265,8 @@ def test_so_conta_como_enviado_com_o_ok_do_worker(monkeypatch, resposta,
 
 def test_espera_da_autenticacao_sai_do_tempo_de_abertura(monkeypatch):
     import logging
-    import telezapp.__main__ as principal
-    from telezapp.nucleo import uso
+    import aurora_social.__main__ as principal
+    from aurora_social.nucleo import uso
     monkeypatch.setattr(principal, "_INICIO", 100.0)
     monkeypatch.setattr(uso, "INICIO", 1000.0)
     log = logging.getLogger("teste")

@@ -5,7 +5,7 @@ import types
 
 import pytest
 
-from telezapp.midia import dispositivos as d
+from aurora_social.midia import dispositivos as d
 
 APARELHOS = [
     {"name": "Mapeador de som Microsoft - Input", "max_input_channels": 2,

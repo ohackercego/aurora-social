@@ -5,11 +5,11 @@ import sys
 
 import pytest
 
-from telezapp import config
-from telezapp.nucleo import links_externos as le
-from telezapp.nucleo import links_recebidos as lr
-from telezapp.nucleo import ponte_web_app as pw
-from telezapp.nucleo import protocolos
+from aurora_social import config
+from aurora_social.nucleo import links_externos as le
+from aurora_social.nucleo import links_recebidos as lr
+from aurora_social.nucleo import ponte_web_app as pw
+from aurora_social.nucleo import protocolos
 
 
 @pytest.mark.parametrize("url,usuario,start,startapp,app", [
@@ -207,10 +207,10 @@ def test_comando_leva_o_link():
 
 
 def test_argumento_do_link_nao_vai_para_o_log():
-    if "telezapp.__main__" in sys.modules:
-        principal = sys.modules["telezapp.__main__"]
+    if "aurora_social.__main__" in sys.modules:
+        principal = sys.modules["aurora_social.__main__"]
     else:
-        import telezapp.__main__ as principal
+        import aurora_social.__main__ as principal
     assert principal._link_recebido(["--link", "tg://x"]) == "tg://x"
     assert principal._link_recebido(["--segundo-plano"]) == ""
     assert principal._argumentos_para_o_log(
@@ -219,7 +219,7 @@ def test_argumento_do_link_nao_vai_para_o_log():
 
 
 def test_coordenadas_e_preco():
-    from telezapp.nucleo import robos
+    from aurora_social.nucleo import robos
     assert robos.ler_coordenadas("-30.03, -51.22") == (-30.03, -51.22)
     assert robos.ler_coordenadas("-30,03 -51,22") == (-30.03, -51.22)
     assert robos.ler_coordenadas("100, 200") is None
@@ -231,7 +231,7 @@ def test_coordenadas_e_preco():
 
 
 def test_dados_de_pagamento_pedidos():
-    from telezapp.nucleo import robos
+    from aurora_social.nucleo import robos
     pede = {"nome": True, "endereco": True}
     assert [c[0] for c in robos.campos_pedidos(pede)] == [
         "nome", "rua1", "rua2", "cidade", "estado", "pais", "cep"]
@@ -244,7 +244,7 @@ def test_dados_de_pagamento_pedidos():
 
 
 def test_dados_salvos_e_info_de_pagamento():
-    from telezapp.provedores import telegram as tg
+    from aurora_social.provedores import telegram as tg
     assert tg._dados_salvos(None) == {}
     info = tg._info_de_pagamento(
         {"nome": True, "endereco": True},
@@ -255,7 +255,7 @@ def test_dados_salvos_e_info_de_pagamento():
 
 
 def test_biometria_e_localizacao_pelo_windows(monkeypatch):
-    from telezapp.nucleo import recursos_windows as rw
+    from aurora_social.nucleo import recursos_windows as rw
     monkeypatch.setattr(rw, "rodar", lambda s, a=None: "Available")
     assert rw.biometria_disponivel() is True
     monkeypatch.setattr(rw, "rodar", lambda s, a=None: "DeviceNotPresent")
@@ -288,7 +288,7 @@ def test_ponte_de_biometria_e_localizacao():
 
 @pytest.mark.skipif(sys.platform != "win32", reason="DPAPI é do Windows")
 def test_segredo_do_robo_fica_cifrado(tmp_path):
-    from telezapp.nucleo import recursos_windows as rw
+    from aurora_social.nucleo import recursos_windows as rw
     caminho = tmp_path / "s.json"
     s = rw.Segredos(str(caminho))
     assert not s.tem("robo") and s.ler("robo") == ""
@@ -301,7 +301,7 @@ def test_segredo_do_robo_fica_cifrado(tmp_path):
 
 def test_qr_de_um_arquivo_com_acento(tmp_path):
     import cv2
-    from telezapp.midia import qr
+    from aurora_social.midia import qr
     imagem = cv2.resize(cv2.QRCodeEncoder.create().encode("olá123"), None,
                         fx=6, fy=6, interpolation=cv2.INTER_NEAREST)
     caminho = tmp_path / "código.png"

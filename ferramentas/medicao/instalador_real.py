@@ -9,7 +9,7 @@ nada); tudo em build-pyinstaller\\inst, apagado no fim. Rode pela area oculta:
 
 Passos: (1) instala so o Telegram; (2) instala tudo por cima; (3) reinstala
 sem o Telegram pedindo para apagar os dados dele, com uma conta de Telegram e
-uma de WhatsApp no TELEZAPP_DADOS isolado, e abre o programa para ver o
+uma de WhatsApp no AURORA_SOCIAL_DADOS isolado, e abre o programa para ver o
 pedido ser cumprido.
 """
 import json
@@ -25,13 +25,13 @@ sys.path.insert(0, RAIZ)
 BASE = os.path.join(RAIZ, "build-pyinstaller", "inst")
 ZIP = os.path.join(RAIZ, "lancamento", "Aurora Social.zip")
 DADOS = os.path.join(BASE, "dados")
-os.environ["TELEZAPP_DADOS"] = DADOS
+os.environ["AURORA_SOCIAL_DADOS"] = DADOS
 # a trava de instancia unica e o aviso "mostre a janela" usam o USERNAME: com
 # outro nome, o teste nunca fala com um Aurora Social aberto de verdade
 os.environ["USERNAME"] = "teste-modulos"
 
-from telezapp.nucleo import atualizador, instalacao as ins  # noqa: E402
-from telezapp.nucleo import pacote_de_modulos as pm  # noqa: E402
+from aurora_social.nucleo import atualizador, instalacao as ins  # noqa: E402
+from aurora_social.nucleo import pacote_de_modulos as pm  # noqa: E402
 
 falhas = []
 
@@ -54,7 +54,7 @@ def instalar(programa, destino, marcados, apagar=()):
 
 def abrir(destino, segundos=20):
     p = subprocess.Popen([os.path.join(destino, "Aurora Social.exe")],
-                         env=dict(os.environ, TELEZAPP_DADOS=DADOS),
+                         env=dict(os.environ, AURORA_SOCIAL_DADOS=DADOS),
                          cwd=destino)
     for _ in range(segundos):
         time.sleep(1)
@@ -107,7 +107,7 @@ def main():
              "arquivos de todos os modulos")
 
     print("3) reinstalar sem o Telegram, apagando os dados dele")
-    from telezapp import config
+    from aurora_social import config
     cfg = config.Config()
     for i, serv in (("tg1", "telegram"), ("wa1", "whatsapp")):
         cfg.salvar_conta({"id": i, "servico": serv, "nome": i})

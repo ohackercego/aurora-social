@@ -15,14 +15,14 @@ ARQUIVOS = [
     "Aurora Social.exe",
     "_internal/python313.dll",
     "_internal/wx/_core.pyd",
-    "_internal/telezapp/janela.pyc",
-    "_internal/telezapp/provedores/whatsapp.pyc",
-    "_internal/telezapp/provedores/telegram.pyc",
-    "_internal/telezapp/provedores/chamadas_whatsapp.pyc",
-    "_internal/telezapp/provedores/chamadas_telegram.pyc",
-    "_internal/telezapp/provedores/chat_de_voz_telegram.pyc",
-    "_internal/telezapp/provedores/signal.pyc",
-    "_internal/telezapp/provedores/bin/presage-bridge.exe",
+    "_internal/aurora_social/janela.pyc",
+    "_internal/aurora_social/provedores/whatsapp.pyc",
+    "_internal/aurora_social/provedores/telegram.pyc",
+    "_internal/aurora_social/provedores/chamadas_whatsapp.pyc",
+    "_internal/aurora_social/provedores/chamadas_telegram.pyc",
+    "_internal/aurora_social/provedores/chat_de_voz_telegram.pyc",
+    "_internal/aurora_social/provedores/signal.pyc",
+    "_internal/aurora_social/provedores/bin/presage-bridge.exe",
     "_internal/neonize/lib.dll",
     "_internal/livekit/rtc.pyd",
     "_internal/telethon/client.pyc",
@@ -46,13 +46,13 @@ def pasta(tmp_path):
 def test_cada_arquivo_vai_para_o_modulo_certo(pasta):
     r = mp.classificar(pasta)
     assert "_internal/neonize/lib.dll" in r["whatsapp"]
-    assert "_internal/telezapp/provedores/whatsapp.pyc" in r["whatsapp"]
+    assert "_internal/aurora_social/provedores/whatsapp.pyc" in r["whatsapp"]
     assert r["chamadas_whatsapp"] == [
-        "_internal/livekit/rtc.pyd",
-        "_internal/telezapp/provedores/chamadas_whatsapp.pyc"]
+        "_internal/aurora_social/provedores/chamadas_whatsapp.pyc",
+        "_internal/livekit/rtc.pyd"]
     assert "_internal/telethon/client.pyc" in r["telegram"]
     assert "_internal/ntgcalls/n.pyd" in r["chamadas_telegram"]
-    assert "_internal/telezapp/provedores/chat_de_voz_telegram.pyc" in \
+    assert "_internal/aurora_social/provedores/chat_de_voz_telegram.pyc" in \
         r["chamadas_telegram"]
     assert "_internal/opencv_python-4.10.dist-info/METADATA" in \
         r["imagem_video"]
@@ -62,7 +62,7 @@ def test_nucleo_fica_fora_dos_modulos(pasta):
     usados = {a for v in mp.classificar(pasta).values() for a in v}
     for nucleo in ("Aurora Social.exe", "_internal/python313.dll",
                    "_internal/wx/_core.pyd", "_internal/av/audio.pyd",
-                   "_internal/telezapp/janela.pyc"):
+                   "_internal/aurora_social/janela.pyc"):
         assert nucleo not in usados
 
 

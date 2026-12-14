@@ -68,8 +68,8 @@ def medir(nome, marcados):
     if not servicos:
         return None
     pasta, dados, _ = cg.preparar(nome, marcados)
-    os.environ["TELEZAPP_DADOS"] = dados
-    from telezapp import config
+    os.environ["AURORA_SOCIAL_DADOS"] = dados
+    from aurora_social import config
     cfg = config.Config()
     for s in servicos:
         cfg.salvar_conta({"id": s[:2] + "1", "servico": s, "nome": s})

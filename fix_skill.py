@@ -1,5 +1,5 @@
 
-p = r"C:\Users\azure\AppData\Local\hermes\skills\telezapp-dev\SKILL.md"
+p = r"C:\Users\azure\AppData\Local\hermes\skills\aurora_social-dev\SKILL.md"
 s = open(p, encoding="utf-8").read()
 marcador = "invisible everywhere)."
 idx = s.find(marcador)

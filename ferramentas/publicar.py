@@ -25,7 +25,7 @@ Nada vai para o GitHub sem o --publicar. Uso:
                                                       e cria um pre-lancamento
 
 O executavel precisa ser gerado de novo antes, com a versao que esta em
-telezapp\\__init__.py (a mesma que sai na tag). Precisa do gh (GitHub CLI)
+aurora_social\\__init__.py (a mesma que sai na tag). Precisa do gh (GitHub CLI)
 com login feito para --publicar.
 """
 import argparse
@@ -47,23 +47,23 @@ AVISO = (
     "risco. Não é um produto oficial do WhatsApp nem do Telegram. Os canais "
     "oficiais são a página do projeto "
     "(https://ohackercego.github.io/aurora-social/ ou "
-    "https://telezapp.fabioscheffer.workers.dev), estas Releases e as "
+    "https://aurora_social.fabioscheffer.workers.dev), estas Releases e as "
     "atualizações feitas pelo próprio programa; cópias obtidas fora deles não "
     "são de responsabilidade de Fábio Scheffer Moraes.")
 
 
 def versao_atual():
-    texto = open(os.path.join(RAIZ, "telezapp", "__init__.py"),
+    texto = open(os.path.join(RAIZ, "aurora_social", "__init__.py"),
                  encoding="utf-8").read()
     achou = re.search(r'^VERSAO = "([^"]+)"', texto, re.M)
     if not achou:
-        sys.exit("Não achei VERSAO em telezapp\\__init__.py.")
+        sys.exit("Não achei VERSAO em aurora_social\\__init__.py.")
     return achou.group(1)
 
 
 def novidades(versao):
     """Os itens da versao em novidades.html, como lista de texto."""
-    caminho = os.path.join(RAIZ, "telezapp", "ajuda", "novidades.html")
+    caminho = os.path.join(RAIZ, "aurora_social", "ajuda", "novidades.html")
     texto = open(caminho, encoding="utf-8").read()
     achou = re.search(r"<h2>Versão %s</h2>\s*<ul>(.*?)</ul>" %
                       re.escape(versao), texto, re.S)

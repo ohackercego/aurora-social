@@ -1,4 +1,4 @@
-p = r'C:\Users\azure\Downloads\signal\Aurora Social\telezapp\provedores\signal.py'
+p = r'C:\Users\azure\Downloads\signal\Aurora Social\aurora_social\provedores\signal.py'
 s = open(p, encoding='utf-8').read()
 
 # 1. drenar stderr numa thread (evita pipe cheio que trava/mata o bridge)

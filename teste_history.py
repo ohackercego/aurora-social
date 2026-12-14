@@ -2,8 +2,8 @@
 import sys, os, json
 sys.path.insert(0, r"C:\Users\azure\Downloads\signal\Aurora Social")
 os.chdir(r"C:\Users\azure\Downloads\signal\Aurora Social")
-from telezapp.nucleo.contas import Conta
-from telezapp.provedores.signal import ProvedorSignal
+from aurora_social.nucleo.contas import Conta
+from aurora_social.provedores.signal import ProvedorSignal
 
 salvas = []
 conversas = []

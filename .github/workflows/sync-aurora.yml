@@ -1,6 +1,6 @@
 name: sync-aurora-social
 
-# Detecta atualizacao do original (reffehcsoibaf/TeleZapp) 4x por dia,
+# Detecta atualizacao do original (reffehcsoibaf/Aurora Social) 4x por dia,
 # faz merge preservando o modulo Signal e re-aplica o rebrand Aurora Social.
 
 on:
@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
       - name: Preparar upstream
         run: |
-          git remote add upstream https://github.com/reffehcsoibaf/TeleZapp.git
+          git remote add upstream https://github.com/reffehcsoibaf/Aurora Social.git
           git fetch upstream main --tags
       - name: Sync + rebrand
         run: python ferramentas/sync_aurora.py

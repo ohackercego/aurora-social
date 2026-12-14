@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Encaminhar figurinha com som: o audio embutido acompanha a imagem."""
-from telezapp.nucleo import encaminhar as enc, modelos as m
+from aurora_social.nucleo import encaminhar as enc, modelos as m
 
 
 def figurinha(segundos):

@@ -2,8 +2,8 @@
 """Por onde abrir os links: navegador interno, padrao, pergunta ou escolhido."""
 import pytest
 
-from telezapp import config
-from telezapp.nucleo import navegadores
+from aurora_social import config
+from aurora_social.nucleo import navegadores
 
 wx = pytest.importorskip("wx")
 
@@ -18,7 +18,7 @@ class _Cfg(dict):
 
 @pytest.fixture
 def dlg(monkeypatch):
-    from telezapp.interface import dialogos
+    from aurora_social.interface import dialogos
     if not hasattr(dialogos.wx, "LaunchDefaultBrowser"):
         pytest.skip("wx falso")
     abertos = []
@@ -53,7 +53,7 @@ def test_escolhido_que_sumiu_cai_no_padrao_do_windows(dlg):
     dialogos, cfg, abertos = dlg
     cfg["abrir_links_em"] = "escolhido"
     cfg["abrir_links_navegador"] = "/nao/existe.exe"
-    from telezapp.interface import navegador
+    from aurora_social.interface import navegador
     navegador.disponivel = lambda: False
     dialogos.abrir_link("https://exemplo.com")
     assert abertos == [("padrao", "https://exemplo.com")]
@@ -67,7 +67,7 @@ def test_perguntar_e_lembrar(dlg, monkeypatch):
     dialogos.abrir_link("https://exemplo.com")
     assert abertos == [("/n/x.exe", "https://exemplo.com")]
     monkeypatch.setattr(dialogos, "_perguntar_destino", lambda c: None)
-    assert dialogos.abrir_link("https://exemplo.com") == dialogos.PELO_TELEZAPP
+    assert dialogos.abrir_link("https://exemplo.com") == dialogos.PELO_AURORA_SOCIAL
     assert len(abertos) == 1                       # desistiu: nada abriu
 
 

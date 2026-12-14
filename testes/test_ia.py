@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from telezapp.nucleo.ia import catalogo as cat
-from telezapp.nucleo.ia import cofre, prompts, servico
-from telezapp.nucleo.ia import provedores as prov
-from telezapp.nucleo.ia.provedores import ErroIA, Midia
+from aurora_social.nucleo.ia import catalogo as cat
+from aurora_social.nucleo.ia import cofre, prompts, servico
+from aurora_social.nucleo.ia import provedores as prov
+from aurora_social.nucleo.ia.provedores import ErroIA, Midia
 
 IMG = Midia("imagem", "image/png", b"\x89PNGxxxx", "f.png")
 AUDIO = Midia("audio", "audio/ogg", b"OggSxxxx", "v.ogg")
@@ -370,7 +370,7 @@ def test_provedores_na_ordem_escolhida_passam_ao_proximo_se_um_falha(tmp_path):
     assert e.value.codigo == "provedor"
 
 
-def test_toda_chamada_leva_um_user_agent_do_telezapp(monkeypatch):
+def test_toda_chamada_leva_um_user_agent_do_aurora_social(monkeypatch):
     """Sem ele a Groq (Cloudflare) devolve 403, erro 1010, que parecia chave
     recusada."""
     vistos = []
@@ -441,7 +441,7 @@ def _video_de_teste(caminho, quadros=40):
 
 
 def test_grade_de_quadros_do_video(tmp_path):
-    from telezapp.nucleo.ia import video
+    from aurora_social.nucleo.ia import video
     arq = tmp_path / "v.mp4"
     _video_de_teste(arq)
     jpeg, tempos = video.grade_de_quadros(str(arq), "medio")
@@ -591,7 +591,7 @@ def test_meta_ai_nao_e_provedor_de_ia():
 
 
 def test_meta_primeiro_responde_sem_chamar_os_provedores(tmp_path):
-    from telezapp.nucleo.ia import servico
+    from aurora_social.nucleo.ia import servico
     img = tmp_path / "foto.png"
     img.write_bytes(servico.PNG_MINIMO)
     chamadas = []
@@ -604,7 +604,7 @@ def test_meta_primeiro_responde_sem_chamar_os_provedores(tmp_path):
 
 
 def test_meta_que_falha_cai_nos_provedores_da_ordem(tmp_path, monkeypatch):
-    from telezapp.nucleo.ia import servico
+    from aurora_social.nucleo.ia import servico
     img = tmp_path / "foto.png"
     img.write_bytes(servico.PNG_MINIMO)
 
@@ -619,7 +619,7 @@ def test_meta_que_falha_cai_nos_provedores_da_ordem(tmp_path, monkeypatch):
 
 
 def test_bots_nao_tem_caixa_de_tentar_primeiro_so_nome_e_numero():
-    from telezapp import config
+    from aurora_social import config
     o = {o.chave: o for o in config.OPCOES}
     for velha in ("ia_meta_primeiro", "ia_bot_primeiro",
                   "ia_bot_whatsapp_primeiro"):
@@ -648,7 +648,7 @@ def test_bot_externo_da_o_proprio_nome_e_recebe_o_video_inteiro(tmp_path):
 
 def test_externos_ficam_no_meio_da_ordem_dos_provedores(tmp_path,
                                                          monkeypatch):
-    from telezapp.nucleo.ia import externos
+    from aurora_social.nucleo.ia import externos
     arq = tmp_path / "a.ogg"
     arq.write_bytes(b"OggS" + b"0" * 64)
     chamados = []
@@ -676,7 +676,7 @@ def test_externos_ficam_no_meio_da_ordem_dos_provedores(tmp_path,
 
 
 def test_externos_migram_para_a_frente_das_listas_e_so_uma_vez():
-    from telezapp.nucleo.ia import externos
+    from aurora_social.nucleo.ia import externos
     ligados = {externos.TELEGRAM, externos.WHATSAPP}
     novo = externos.migrar({"audio": ["gemini"]}, lambda c: c in ligados)
     assert novo["audio"] == [externos.TELEGRAM, externos.WHATSAPP, "gemini"]
@@ -687,7 +687,7 @@ def test_externos_migram_para_a_frente_das_listas_e_so_uma_vez():
 
 
 def test_lista_de_audio_mostra_os_bots_e_a_de_pdf_nao():
-    from telezapp.nucleo.ia import externos
+    from aurora_social.nucleo.ia import externos
     assert [c for c, _ in externos.da_tarefa("audio")] == [
         externos.TELEGRAM, externos.WHATSAPP, externos.META]
     assert externos.META in [c for c, _ in externos.da_tarefa("video")]
@@ -699,7 +699,7 @@ def test_lista_de_audio_mostra_os_bots_e_a_de_pdf_nao():
 
 
 def test_meta_ai_e_um_provedor_das_listas_de_midia_e_migra_da_opcao_antiga():
-    from telezapp.nucleo.ia import externos
+    from aurora_social.nucleo.ia import externos
     assert externos.e_externo(externos.META)
     assert "Meta AI" in externos.NOMES[externos.META]
     novo = externos.migrar({}, lambda c: c == externos.META)
@@ -708,7 +708,7 @@ def test_meta_ai_e_um_provedor_das_listas_de_midia_e_migra_da_opcao_antiga():
 
 
 def test_bot_tradutor_migra_para_a_lista_de_traducao_e_so_ele():
-    from telezapp.nucleo.ia import externos
+    from aurora_social.nucleo.ia import externos
     novo = externos.migrar({"audio": ["gemini"]},
                            lambda c: c == externos.TRADUCAO,
                            (externos.TRADUCAO,))
@@ -717,7 +717,7 @@ def test_bot_tradutor_migra_para_a_lista_de_traducao_e_so_ele():
 
 
 def test_limites_oficiais_por_provedor_e_tipo():
-    from telezapp.nucleo.ia import limites
+    from aurora_social.nucleo.ia import limites
     limites.carregar({})
     mb = limites.MB
     assert limites.limite("gemini", "video")[0] == 14 * mb
@@ -732,7 +732,7 @@ def test_limites_oficiais_por_provedor_e_tipo():
 
 
 def test_recusa_do_provedor_vira_limite_e_some_se_um_maior_passa():
-    from telezapp.nucleo.ia import limites
+    from aurora_social.nucleo.ia import limites
     guardado = []
     limites.carregar({}, guardado.append)
     mb = limites.MB
@@ -770,7 +770,7 @@ def test_erro_de_tamanho_do_provedor_e_reconhecido():
 
 
 def test_recusa_por_tamanho_e_aprendida_ao_executar(tmp_path):
-    from telezapp.nucleo.ia import limites
+    from aurora_social.nucleo.ia import limites
     limites.carregar({})
     arq = tmp_path / "a.png"
     arq.write_bytes(servico._png_branco(8))
@@ -817,7 +817,7 @@ def _http_falso(registro, tamanho_ativo_apos=0):
 
 def test_gemini_sobe_arquivo_em_partes_e_espera_ficar_pronto(tmp_path,
                                                              monkeypatch):
-    from telezapp.nucleo.ia import gemini_arquivos as ga
+    from aurora_social.nucleo.ia import gemini_arquivos as ga
     monkeypatch.setattr(ga, "PARTE", 8)
     arq = tmp_path / "v.mp4"
     arq.write_bytes(b"0123456789abcdefghij")      # 20 bytes: 3 partes
@@ -838,7 +838,7 @@ def test_gemini_sobe_arquivo_em_partes_e_espera_ficar_pronto(tmp_path,
 
 
 def test_gemini_arquivo_que_falha_no_envio_vira_erro_do_provedor(tmp_path):
-    from telezapp.nucleo.ia import gemini_arquivos as ga
+    from aurora_social.nucleo.ia import gemini_arquivos as ga
     arq = tmp_path / "v.mp4"
     arq.write_bytes(b"x" * 10)
     with pytest.raises(ErroIA) as e:
@@ -849,7 +849,7 @@ def test_gemini_arquivo_que_falha_no_envio_vira_erro_do_provedor(tmp_path):
 
 def test_gemini_acima_do_pedido_comum_vai_pela_api_de_arquivos(tmp_path,
                                                                monkeypatch):
-    from telezapp.nucleo.ia import limites
+    from aurora_social.nucleo.ia import limites
     limites.carregar({})
     arq = tmp_path / "v.mp4"
     arq.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"\0" * (15 * 1024 * 1024))
@@ -874,7 +874,7 @@ def test_gemini_acima_do_pedido_comum_vai_pela_api_de_arquivos(tmp_path,
 
 
 def test_gemini_pdf_acima_de_50_mb_continua_barrado(tmp_path):
-    from telezapp.nucleo.ia import limites
+    from aurora_social.nucleo.ia import limites
     limites.carregar({})
     arq = tmp_path / "a.pdf"
     arq.write_bytes(b"%PDF" + b"\0" * (51 * 1024 * 1024))

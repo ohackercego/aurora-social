@@ -5,7 +5,7 @@ salva o QR em PNG pra o Juan escanear, e grava TODOS os eventos em eventos.log.
 import subprocess, threading, time, os, json
 
 DB = r"C:\Users\azure\Downloads\signal\Aurora Social\test-link.db3"
-EXE = r"C:\Users\azure\Downloads\signal\Aurora Social\telezapp\provedores\bin\presage-bridge.exe"
+EXE = r"C:\Users\azure\Downloads\signal\Aurora Social\aurora_social\provedores\bin\presage-bridge.exe"
 LOG = r"C:\Users\azure\Downloads\signal\Aurora Social\link_eventos.log"
 
 for f in (DB, DB + "-wal", DB + "-shm"):

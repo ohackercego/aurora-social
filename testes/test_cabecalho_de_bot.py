@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-from telezapp.nucleo.ia.cabecalho_de_bot import sem_cabecalho_de_idiomas as f
+from aurora_social.nucleo.ia.cabecalho_de_bot import sem_cabecalho_de_idiomas as f
 
 
 def test_tira_o_cabecalho_de_idiomas():

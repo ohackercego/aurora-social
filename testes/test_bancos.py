@@ -9,18 +9,18 @@ import sqlite3
 
 import pytest
 
-from telezapp import config
-from telezapp.armazenamento.banco import Banco
-from telezapp.armazenamento.bancos import Bancos
-from telezapp.midia import armazem
-from telezapp.nucleo import backup
-from telezapp.nucleo import migracao
-from telezapp.nucleo import modelos as m
+from aurora_social import config
+from aurora_social.armazenamento.banco import Banco
+from aurora_social.armazenamento.bancos import Bancos
+from aurora_social.midia import armazem
+from aurora_social.nucleo import backup
+from aurora_social.nucleo import migracao
+from aurora_social.nucleo import modelos as m
 
 
 @pytest.fixture
 def cfg(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     c = config.Config()
     c.set("contas_em_pastas", True)     # o padrao e desmarcada; aqui, separadas
     monkeypatch.setattr(config, "_cfg_de_contas", c)
@@ -160,13 +160,13 @@ def test_depuracao_e_repassada_as_contas(cfg):
 # ---------------------------------------------------- o banco unico (antigo)
 def test_sem_separacao_tudo_no_banco_unico(cfg):
     """Com contas_em_pastas desmarcada, todas as contas dividem o mesmo
-    banco (telezapp.db), as sessoes e as midias."""
+    banco (aurora_social.db), as sessoes e as midias."""
     cfg.set("contas_em_pastas", False)
     b = Bancos(cfg)
     b.salvar_mensagens([m.Mensagem("t1", "1", "1", texto="oi", data=1),
                         m.Mensagem("t2", "1", "1", texto="ola", data=1)])
     assert config.contas_separadas() is False
-    unico = os.path.join(config.pasta_dados(), "telezapp.db")
+    unico = os.path.join(config.pasta_dados(), "aurora_social.db")
     assert os.path.isfile(unico)
     assert not os.path.exists(os.path.join(config.pasta_dados(), "contas"))
     assert [x.texto for x in b.mensagens("t1", "1")] == ["oi"]
@@ -244,7 +244,7 @@ def test_migracao_do_layout_antigo(cfg):
     cfg.salvar_conta({"id": "t1", "servico": "telegram", "nome": "Um"})
     cfg.salvar_conta({"id": "t2", "servico": "telegram", "nome": "Dois"})
     raiz = config.pasta()
-    antigo = Banco(os.path.join(raiz, "telezapp.db"))
+    antigo = Banco(os.path.join(raiz, "aurora_social.db"))
     antigo.salvar_conversas([m.Conversa("t1", "1", "A", "telegram"),
                              m.Conversa("t2", "1", "B", "telegram")])
     antigo.salvar_mensagens([m.Mensagem("t1", "1", "9", texto="guardada",
@@ -259,9 +259,9 @@ def test_migracao_do_layout_antigo(cfg):
     antigo.fechar()
     assert migracao.migrar(cfg) == 2
     # o banco antigo ficou guardado com outro nome
-    assert not os.path.exists(os.path.join(raiz, "telezapp.db"))
+    assert not os.path.exists(os.path.join(raiz, "aurora_social.db"))
     assert os.path.isfile(os.path.join(
-        raiz, "telezapp.db.antes-da-migracao"))
+        raiz, "aurora_social.db.antes-da-migracao"))
     db1 = os.path.join(config.pasta_da_conta("t1"), "conversas.db")
     b1 = Banco(db1)
     assert [x.texto for x in b1.mensagens("t1", "1")] == ["guardada"]
@@ -283,7 +283,7 @@ def test_migracao_retomada_acerta_os_caminhos_das_midias(cfg):
     midias, mesmo com o banco da conta ja existindo."""
     cfg.salvar_conta({"id": "t1", "servico": "telegram"})
     raiz = config.pasta()
-    antigo = Banco(os.path.join(raiz, "telezapp.db"))
+    antigo = Banco(os.path.join(raiz, "aurora_social.db"))
     pasta_midia = os.path.join(raiz, "midias", "t1", "abc")
     os.makedirs(pasta_midia)
     arquivo_midia = os.path.join(pasta_midia, "f.jpg")
@@ -297,7 +297,7 @@ def test_migracao_retomada_acerta_os_caminhos_das_midias(cfg):
     shutil.copytree(os.path.join(raiz, "midias", "t1"),
                     os.path.join(pasta, "midias"))
     shutil.rmtree(os.path.join(raiz, "midias", "t1"))
-    origem = Banco(os.path.join(raiz, "telezapp.db"))
+    origem = Banco(os.path.join(raiz, "aurora_social.db"))
     novo = Banco(os.path.join(pasta, "conversas.db"))
     novo.copiar_conta_de("t1", origem)
     origem.fechar()
@@ -310,7 +310,7 @@ def test_migracao_retomada_acerta_os_caminhos_das_midias(cfg):
     assert caminho.startswith(os.path.join(pasta, "midias"))
     assert os.path.isfile(caminho)
     b.fechar()
-    assert not os.path.exists(os.path.join(raiz, "telezapp.db"))
+    assert not os.path.exists(os.path.join(raiz, "aurora_social.db"))
 
 
 def test_migracao_guarda_o_banco_antigo_com_outro_nome_quando_ja_ha(cfg):
@@ -319,15 +319,15 @@ def test_migracao_guarda_o_banco_antigo_com_outro_nome_quando_ja_ha(cfg):
     migracao recomecar em toda abertura)."""
     cfg.salvar_conta({"id": "t1", "servico": "telegram"})
     raiz = config.pasta()
-    antigo = Banco(os.path.join(raiz, "telezapp.db"))
+    antigo = Banco(os.path.join(raiz, "aurora_social.db"))
     antigo.salvar_conversas([m.Conversa("t1", "1", "A", "telegram")])
     antigo.fechar()
-    open(os.path.join(raiz, "telezapp.db.antes-da-migracao"),
+    open(os.path.join(raiz, "aurora_social.db.antes-da-migracao"),
          "wb").write(b"x")
     assert migracao.migrar(cfg) == 1
-    assert not os.path.exists(os.path.join(raiz, "telezapp.db"))
+    assert not os.path.exists(os.path.join(raiz, "aurora_social.db"))
     assert os.path.isfile(os.path.join(
-        raiz, "telezapp.db.antes-da-migracao-2"))
+        raiz, "aurora_social.db.antes-da-migracao-2"))
 
 
 def test_migracao_sem_banco_antigo_nao_faz_nada(cfg):
@@ -445,7 +445,7 @@ def test_migrar_para_as_pastas_nao_cai_quando_a_troca_falha(
     monkeypatch.setattr(backup, "_acertar_caminhos_das_midias", sem_escrever)
     assert migracao.migrar(cfg) == 0
     assert os.path.isdir(na_raiz)              # as midias nao se mexeram
-    assert os.path.isfile(os.path.join(config.pasta(), "telezapp.db"))
+    assert os.path.isfile(os.path.join(config.pasta(), "aurora_social.db"))
     b2 = Bancos(cfg)                           # o app abre mesmo assim
     caminho = b2.midia("t1", "1", "1")[0]
     assert caminho.startswith(na_raiz)         # e a midia vale
@@ -542,7 +542,7 @@ def test_desmarcar_as_duas_devolve_da_pasta_escolhida(cfg, tmp_path):
     assert os.path.isfile(os.path.join(pasta, "conversas.db"))
     assert os.path.isfile(os.path.join(pasta, "sessoes", "t1.session"))
     assert os.path.isfile(os.path.join(pasta, "midias", "a.jpg"))
-    assert not os.path.exists(os.path.join(raiz, "telezapp.db"))
+    assert not os.path.exists(os.path.join(raiz, "aurora_social.db"))
 
     # as duas caixas desmarcadas: tudo volta para a pasta de dados
     cfg.set("contas_em_pastas", False)
@@ -578,7 +578,7 @@ def test_voltar_ao_layout_antigo(cfg):
     cfg.set("contas_em_pastas", False)
     raiz = config.pasta_dados()
     assert migracao.migrar(cfg) == 1
-    assert os.path.isfile(os.path.join(raiz, "telezapp.db"))
+    assert os.path.isfile(os.path.join(raiz, "aurora_social.db"))
     assert os.path.isfile(os.path.join(raiz, "sessoes", "t1.session"))
     sub = hashlib.sha1("1".encode("utf-8")).hexdigest()[:12]
     assert os.path.isfile(os.path.join(raiz, "midias", "t1", sub, "a.jpg"))
@@ -618,7 +618,7 @@ def test_voltar_ao_layout_antigo_mantem_o_que_ja_esta_la(cfg):
 
 def test_o_padrao_e_um_banco_so_sem_pastas_por_conta(tmp_path, monkeypatch):
     """Sem mexer nas opcoes, ninguem e migrado: o banco unico de sempre."""
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     c = config.Config()
     monkeypatch.setattr(config, "_cfg_de_contas", c)
     assert c.get("contas_em_pastas") is False
@@ -629,7 +629,7 @@ def test_o_padrao_e_um_banco_so_sem_pastas_por_conta(tmp_path, monkeypatch):
 def test_mover_pasta_no_mesmo_disco_renomeia_sem_copiar(tmp_path, monkeypatch):
     """Mover as midias para a pasta da conta nao pode gastar espaco quando
     e no mesmo disco: renomeia (copiar 16 GB num disco cheio falhava)."""
-    from telezapp.nucleo import migracao
+    from aurora_social.nucleo import migracao
     origem = tmp_path / "a" / "midias"
     os.makedirs(origem / "x")
     (origem / "x" / "f.bin").write_bytes(b"123")
@@ -644,7 +644,7 @@ def test_mover_pasta_no_mesmo_disco_renomeia_sem_copiar(tmp_path, monkeypatch):
 
 
 def test_mover_pasta_copia_quando_nao_da_para_renomear(tmp_path, monkeypatch):
-    from telezapp.nucleo import migracao
+    from aurora_social.nucleo import migracao
     origem = tmp_path / "a" / "midias"
     os.makedirs(origem)
     (origem / "f.bin").write_bytes(b"123")

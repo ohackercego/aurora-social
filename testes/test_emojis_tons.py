@@ -7,8 +7,8 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp.interface import emojis as ui              # noqa: E402
-from telezapp.nucleo import emojis                       # noqa: E402
+from aurora_social.interface import emojis as ui              # noqa: E402
+from aurora_social.nucleo import emojis                       # noqa: E402
 
 CLARO, MORENO, ESCURO = "👍🏻", "👍🏽", "👍🏿"
 

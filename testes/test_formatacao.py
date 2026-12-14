@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Formatacao escrita no texto das mensagens (sem wx)."""
-from telezapp.nucleo import formatacao as f
-from telezapp.nucleo import modelos as m
+from aurora_social.nucleo import formatacao as f
+from aurora_social.nucleo import modelos as m
 
 
 def anuncia(t):
@@ -82,7 +82,7 @@ def test_conteudo_da_mensagem_segue_a_opcao_e_a_copia_nao_muda():
 
 
 def test_opcao_padrao_e_original():
-    from telezapp import config
+    from aurora_social import config
     o = next(o for o in config.OPCOES
              if o.chave == "formatacao_das_mensagens")
     assert o.padrao == "original"

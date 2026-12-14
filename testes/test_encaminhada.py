@@ -3,8 +3,8 @@
 servico diz."""
 import types
 
-from telezapp.nucleo import busca, modelos as m
-from telezapp.provedores import telegram, whatsapp
+from aurora_social.nucleo import busca, modelos as m
+from aurora_social.provedores import telegram, whatsapp
 
 
 def _msg(**extras):

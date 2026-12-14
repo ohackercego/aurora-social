@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-from telezapp.nucleo import mencoes as mc
+from aurora_social.nucleo import mencoes as mc
 
 ANA = {"id": "5551@s.whatsapp.net", "nome": "Ana"}
 ANA_LIMA = {"id": "5552@s.whatsapp.net", "nome": "Ana Lima"}
@@ -48,7 +48,7 @@ def test_item_todos_e_achado_por_todos_ou_all():
 
 
 def test_all_aparece_como_todos_so_em_grupo():
-    from telezapp.nucleo import modelos as m
+    from aurora_social.nucleo import modelos as m
     grupo = m.Mensagem("w1", "120363@g.us", "1", texto="@all bom dia")
     pessoa = m.Mensagem("w1", "5551@s.whatsapp.net", "2", texto="@all oi")
     assert m.conteudo(grupo) == "@todos bom dia"

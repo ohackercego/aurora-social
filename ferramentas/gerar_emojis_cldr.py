@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Fábio Scheffer Moraes
-"""Gera telezapp/nucleo/emojis_cldr_pt.py: as palavras-chave em portugues do
+"""Gera aurora_social/nucleo/emojis_cldr_pt.py: as palavras-chave em portugues do
 Brasil de cada emoji (sinonimos e termos equivalentes), tiradas do CLDR do
 Unicode (common/annotations/pt.xml e common/annotationsDerived/pt.xml).
 
@@ -20,7 +20,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-SAIDA = os.path.join(RAIZ, "telezapp", "nucleo", "emojis_cldr_pt.py")
+SAIDA = os.path.join(RAIZ, "aurora_social", "nucleo", "emojis_cldr_pt.py")
 BASE = "https://raw.githubusercontent.com/unicode-org/cldr/main/common/"
 FONTES = (BASE + "annotations/pt.xml", BASE + "annotationsDerived/pt.xml")
 TONS = tuple(chr(c) for c in range(0x1F3FB, 0x1F400))

@@ -2,8 +2,8 @@
 """Apagar muitas mensagens na conta de uma vez (apagar_lote)."""
 import types
 
-from telezapp.provedores import base
-from telezapp.provedores.telegram import ProvedorTelegram
+from aurora_social.provedores import base
+from aurora_social.provedores.telegram import ProvedorTelegram
 
 
 def _msg(conversa, ident, minha=False):

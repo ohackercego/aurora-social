@@ -2,10 +2,10 @@
 """Contatos online: regras, filtro, aviso "ficou online" e a janela."""
 import time
 
-from telezapp.nucleo import eventos as ev
-from telezapp.nucleo import filtros_personalizados as fp
-from telezapp.nucleo import modelos as m
-from telezapp.nucleo import online
+from aurora_social.nucleo import eventos as ev
+from aurora_social.nucleo import filtros_personalizados as fp
+from aurora_social.nucleo import modelos as m
+from aurora_social.nucleo import online
 
 from testes.test_janela import j, ProvedorFalso  # noqa: F401  (fixture)
 
@@ -178,7 +178,7 @@ class ProvedorOnline(ProvedorFalso):
 
 
 def _montar(j, monkeypatch):
-    monkeypatch.setattr("telezapp.interface.janela.threading.Thread",
+    monkeypatch.setattr("aurora_social.interface.janela.threading.Thread",
                         _ThreadSincrona)
     p = ProvedorOnline()
     j.contas.provedores["t1"] = p
@@ -360,7 +360,7 @@ def test_janela_em_uso_liga_o_acompanhamento_do_aviso(j, monkeypatch):
 def test_verificacao_devolve_a_presenca_da_conversa_aberta():
     """A verificacao de contatos online nao pode tirar o "visto por ultimo"
     da conversa aberta: ao terminar, ela assina essa pessoa de novo."""
-    from telezapp.provedores.whatsapp import ProvedorWhatsApp
+    from aurora_social.provedores.whatsapp import ProvedorWhatsApp
 
     class Cliente:
         def __init__(self):
@@ -396,7 +396,7 @@ def test_tipo_online_so_aparece_com_a_opcao_ligada(j):
 
 
 def test_ignorar_pessoa_no_rastreio():
-    from telezapp.nucleo import online as o
+    from aurora_social.nucleo import online as o
     chave = ("c1", "5511@s.whatsapp.net")
     assert not o.ignorada([], chave)
     lista = o.alternar_ignorada([], chave)

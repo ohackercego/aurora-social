@@ -1,4 +1,4 @@
-from telezapp.nucleo import pastas as p
+from aurora_social.nucleo import pastas as p
 
 CONTAS = [("t1", "telegram"), ("w1", "whatsapp")]
 DUAS = CONTAS + [("t2", "telegram")]

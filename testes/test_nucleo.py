@@ -7,10 +7,10 @@ import time
 
 import pytest
 
-from telezapp import config
-from telezapp.armazenamento.banco import Banco
-from telezapp.nucleo import eventos as ev
-from telezapp.nucleo import modelos as m
+from aurora_social import config
+from aurora_social.armazenamento.banco import Banco
+from aurora_social.nucleo import eventos as ev
+from aurora_social.nucleo import modelos as m
 
 AGORA = time.mktime((2026, 10, 13, 15, 0, 0, 0, 0, -1))
 
@@ -165,7 +165,7 @@ def test_banco_varias_threads(tmp_path):
 
 # ---------------------------------------------------------------- config
 def test_config_e_contas(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     c = config.Config()
     assert c.get("estilo") == 1 and c.contas() == []
     c.salvar_conta({"id": "t1", "servico": "telegram", "telefone": "+55"})
@@ -177,14 +177,14 @@ def test_config_e_contas(tmp_path, monkeypatch):
 
 
 def test_config_corrompida_usa_padroes(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     (tmp_path / "config.json").write_text("{nao e json", encoding="utf-8")
     assert config.Config().get("falar_novas") is False
     assert config.Config().get("status_no_titulo") is True
 
 
 def test_credenciais_do_arquivo_de_testes(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     arq = tmp_path / "configuracao-telegram.txt"
     arq.write_text("# comentario\nAPI_ID=12345\nAPI_HASH=0123456789abcdef0123456789abcdef\n"
                    "TELEFONE=+5551999998888\n", encoding="utf-8")
@@ -241,7 +241,7 @@ def test_extrair_links():
 
 
 def test_abrir_link_so_http(monkeypatch):
-    from telezapp.interface import dialogos, navegador
+    from aurora_social.interface import dialogos, navegador
     monkeypatch.setattr(navegador, "disponivel", lambda: False)
     abertos = []
     monkeypatch.setattr(dialogos.wx, "LaunchDefaultBrowser",
@@ -253,12 +253,12 @@ def test_abrir_link_so_http(monkeypatch):
 
 
 def test_abrir_link_usa_o_navegador_interno_quando_disponivel(monkeypatch):
-    from telezapp.interface import dialogos, navegador
+    from aurora_social.interface import dialogos, navegador
     monkeypatch.setattr(navegador, "disponivel", lambda: True)
     abertos = []
     monkeypatch.setattr(navegador, "JanelaNavegador",
                         lambda pai, url: abertos.append(url))
-    assert dialogos.abrir_link("https://a.com") == dialogos.PELO_TELEZAPP
+    assert dialogos.abrir_link("https://a.com") == dialogos.PELO_AURORA_SOCIAL
     assert abertos == ["https://a.com"]
 
 
@@ -301,7 +301,7 @@ def test_detalhes_mostram_nome_ou_telefone_nunca_o_codigo_do_recibo():
 
 
 def test_codigo_secreto_das_trancadas():
-    from telezapp.nucleo import codigo_secreto as cs
+    from aurora_social.nucleo import codigo_secreto as cs
     dados = cs.criar("246813579024")
     assert "246813579024" not in str(dados)                  # so o resumo
     assert cs.confere("246813579024", dados)
@@ -318,7 +318,7 @@ def test_codigo_secreto_das_trancadas():
 
 
 def test_anuncio_de_sequencia_configuravel():
-    from telezapp.nucleo import modelos as m
+    from aurora_social.nucleo import modelos as m
     x = m.Mensagem("c", "1", "1", autor="Ana", tipo=m.VOZ, segundos=12)
     assert m.anuncio_sequencia(x, "1,5x") == (
         "Próximo áudio. Tocando mensagem de voz de Ana, 12 segundos, a 1,5x.")
@@ -336,7 +336,7 @@ def test_anuncio_de_sequencia_configuravel():
 
 
 def test_privacidade_do_whatsapp_regras():
-    from telezapp.nucleo import privacidade_conta as pw
+    from aurora_social.nucleo import privacidade_conta as pw
     lido = {"last": "contacts", "online": "all", "status": "none",
             "readreceipts": "all", "groupadd": "contact_blacklist"}
     assert not pw.ilegivel(lido) and pw.ilegivel(None) and pw.ilegivel({})
@@ -358,8 +358,8 @@ def test_privacidade_do_whatsapp_regras():
 
 
 def test_privacidade_do_telegram_regras():
-    from telezapp.nucleo import privacidade_conta as pw
-    from telezapp.provedores.telegram import valor_das_regras
+    from aurora_social.nucleo import privacidade_conta as pw
+    from aurora_social.provedores.telegram import valor_das_regras
 
     def regra(nome):
         return type(nome, (), {})()
@@ -383,8 +383,8 @@ def test_privacidade_do_telegram_regras():
 
 
 def test_nova_mensagem_tipo_de_destino_e_candidatos():
-    from telezapp.nucleo import modelos as m
-    from telezapp.nucleo import nova_mensagem as nm
+    from aurora_social.nucleo import modelos as m
+    from aurora_social.nucleo import nova_mensagem as nm
     assert nm.tipo_de_destino("@ana_99") == nm.USUARIO
     assert nm.tipo_de_destino("(51) 99999-8888") == nm.TELEFONE
     assert nm.tipo_de_destino("+55 51 99999 8888") == nm.TELEFONE
@@ -448,7 +448,7 @@ def test_copiar_sem_nada_cai_no_texto_falado():
 # --------------------------------------------------- salvar a conversa (zip)
 def test_salvar_conversa_grava_texto_e_midias(tmp_path):
     import zipfile
-    from telezapp.nucleo import exportar
+    from aurora_social.nucleo import exportar
     foto = tmp_path / "f.jpg"
     foto.write_bytes(b"JPG")
     conv = m.Conversa("t1", "10", "Ana/Silva", "whatsapp")
@@ -473,7 +473,7 @@ def test_salvar_conversa_grava_texto_e_midias(tmp_path):
 
 def test_salvar_conversa_com_erro_nao_deixa_arquivo(tmp_path):
     import pytest
-    from telezapp.nucleo import exportar
+    from aurora_social.nucleo import exportar
     conv = m.Conversa("t1", "10", "Ana")
     destino = tmp_path / "x.zip"
 
@@ -486,7 +486,7 @@ def test_salvar_conversa_com_erro_nao_deixa_arquivo(tmp_path):
 
 
 def test_salvar_conversa_identifica_quem_enviou():
-    from telezapp.nucleo import exportar as ex
+    from aurora_social.nucleo import exportar as ex
     priv = m.Conversa("t1", "10", "Ana Souza", "whatsapp", "privada")
     grupo = m.Conversa("t1", "g", "Turma", "whatsapp", "grupo")
     sem_autor = msg(autor="", remetente="5551999998888@s.whatsapp.net")
@@ -520,7 +520,7 @@ def test_conversa_privada_mostra_o_mesmo_autor_em_todas_as_mensagens():
 
 
 def test_sem_duplicados_junta_a_mesma_pessoa_e_mantem_quem_so_tem_o_nome():
-    from telezapp.nucleo import nova_mensagem as nm
+    from aurora_social.nucleo import nova_mensagem as nm
     c = [("t1", "5551999998888@s.whatsapp.net", "Ana Souza", ""),
          ("t1", "123@lid", "Ana Souza", ""),         # mesmo nome, sem telefone
          ("t1", "5551888887777@s.whatsapp.net", "Ana Souza", ""),   # outra
@@ -534,7 +534,7 @@ def test_sem_duplicados_junta_a_mesma_pessoa_e_mantem_quem_so_tem_o_nome():
     assert todas == [c[0], c[2], c[3]]
 
 
-def test_mensagem_que_o_telezapp_entende_nao_diz_sem_suporte():
+def test_mensagem_que_o_aurora_social_entende_nao_diz_sem_suporte():
     assert m.conteudo(msg(tipo=m.OUTRO, texto="contato: Ana, +5551")) == \
         "contato: Ana, +5551"
     assert m.conteudo(msg(tipo=m.OUTRO, texto="localização")) == "localização"
@@ -547,7 +547,7 @@ def test_mensagem_que_o_telezapp_entende_nao_diz_sem_suporte():
 # ------------------------------------------------------------- encaminhar
 def test_encaminhar_leva_a_descricao_da_ia_so_sem_legenda_e_se_ligado(tmp_path):
     import json
-    from telezapp.nucleo import encaminhar as enc
+    from aurora_social.nucleo import encaminhar as enc
     arq = tmp_path / "f.jpg"
     arq.write_bytes(b"JPG")
     ia = json.dumps({"ia": {"texto": "um gato\nno sofa", "genero": "imagem"}})
@@ -570,7 +570,7 @@ def test_encaminhar_leva_a_descricao_da_ia_so_sem_legenda_e_se_ligado(tmp_path):
 
 
 def test_encaminhar_prepara_texto_midia_baixada_e_explica_o_resto(tmp_path):
-    from telezapp.nucleo import encaminhar as enc
+    from aurora_social.nucleo import encaminhar as enc
     arq = tmp_path / "f.jpg"
     arq.write_bytes(b"JPG")
     item, _ = enc.preparar(msg(texto="oi"), lambda x: None)
@@ -591,7 +591,7 @@ def test_encaminhar_prepara_texto_midia_baixada_e_explica_o_resto(tmp_path):
 
 
 def test_encaminhar_usa_o_nome_original_do_arquivo(tmp_path):
-    from telezapp.nucleo import encaminhar as enc
+    from aurora_social.nucleo import encaminhar as enc
     doc = tmp_path / "1_relatorio.pdf"
     doc.write_bytes(b"PDF")
     item, _ = enc.preparar(
@@ -601,7 +601,7 @@ def test_encaminhar_usa_o_nome_original_do_arquivo(tmp_path):
 
 
 def test_encaminhar_destinos_so_de_contas_conectadas_sem_repetir():
-    from telezapp.nucleo import encaminhar as enc
+    from aurora_social.nucleo import encaminhar as enc
     conversas = [m.Conversa("a", "1", "Bia"), m.Conversa("a", "2", "Ana"),
                  m.Conversa("b", "3", "Caio"),
                  m.Conversa("a", "9", "Secreta", trancada=True)]
@@ -639,7 +639,7 @@ def test_texto_do_status_da_pessoa():
 
 
 def test_busca_de_emoji_por_nome_em_portugues():
-    from telezapp.nucleo import emojis
+    from aurora_social.nucleo import emojis
     assert emojis.buscar("joinha")[0].simbolo == "👍"
     assert emojis.buscar("coração vermelho")[0].simbolo == "❤️"
     assert emojis.buscar("CORACAO verm")[0].simbolo == "❤️"      # sem acento
@@ -660,7 +660,7 @@ def test_busca_de_emoji_por_nome_em_portugues():
 
 
 def test_textos_das_chamadas_do_whatsapp():
-    from telezapp.nucleo import chamadas as ch
+    from aurora_social.nucleo import chamadas as ch
     assert ch.texto_na_conversa(False, "tocando") == \
         "Chamada de voz recebida, tocando"
     assert ch.texto_na_conversa(True, "perdida") == "Chamada de vídeo perdida"
@@ -681,12 +681,12 @@ def test_textos_das_chamadas_do_whatsapp():
 
 def test_quem_ja_falava_mensagens_novas_continua_ouvindo_tudo(tmp_path):
     import json
-    from telezapp import config
+    from aurora_social import config
     caminho = tmp_path / "config.json"
     caminho.write_text(json.dumps({"falar_novas": True}), encoding="utf-8")
     cfg = config.Config(str(caminho))
     assert cfg.get("falar_novas_outras_conversas") is True
-    assert cfg.get("falar_novas_fora_do_telezapp") is True
+    assert cfg.get("falar_novas_fora_do_aurora_social") is True
     caminho.write_text(json.dumps({"falar_novas": True,
                                    "falar_novas_outras_conversas": False}),
                        encoding="utf-8")
@@ -694,7 +694,7 @@ def test_quem_ja_falava_mensagens_novas_continua_ouvindo_tudo(tmp_path):
         "falar_novas_outras_conversas") is False        # escolha respeitada
     caminho.write_text("{}", encoding="utf-8")
     novo = config.Config(str(caminho))
-    assert novo.get("falar_novas_fora_do_telezapp") is False
+    assert novo.get("falar_novas_fora_do_aurora_social") is False
 
 
 def test_tamanho_do_texto_da_ia_na_linha_da_mensagem():
@@ -792,7 +792,7 @@ def test_mensagem_com_link_fala_a_previa_antes_do_texto():
 
 
 def test_conferir_o_que_vai_ser_publicado_como_status(tmp_path):
-    from telezapp.nucleo import publicar_status as ps
+    from aurora_social.nucleo import publicar_status as ps
     foto = tmp_path / "f.jpg"
     foto.write_bytes(b"\xff\xd8\xff" + b"0" * 50)
     doc = tmp_path / "a.pdf"
@@ -852,7 +852,7 @@ def test_mensagem_temporaria_na_linha_e_nos_detalhes():
 
 # ------------------------------------------------ registro sem telefones
 def test_mascarar_texto_troca_telefones_e_enderecos_pelo_fim():
-    from telezapp import config
+    from aurora_social import config
     mt = config.mascarar_texto
     assert mt("conversa=556136863608@s.whatsapp.net remetente="
               "119975851360270@lid") == \
@@ -875,7 +875,7 @@ def test_mascarar_texto_troca_telefones_e_enderecos_pelo_fim():
 def test_formatador_do_registro_mascara_ate_a_excecao():
     import io
     import logging
-    from telezapp import config
+    from aurora_social import config
     saida = io.StringIO()
     h = logging.StreamHandler(saida)
     h.setFormatter(config.FormatadorSemTelefones("%(levelname)s %(message)s"))
@@ -899,7 +899,7 @@ def test_formatador_do_registro_mascara_ate_a_excecao():
 
 def test_credenciais_embutidas_no_programa_valem_antes_das_outras(
         tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     c = config.Config()
     monkeypatch.setattr(config, "credenciais_embutidas",
                         lambda: (777, "0123456789abcdef0123456789abcdef"))
@@ -912,11 +912,11 @@ def test_credenciais_embutidas_no_programa_valem_antes_das_outras(
 def test_modulo_de_credenciais_embutidas_e_lido(monkeypatch):
     import sys
     import types
-    falso = types.ModuleType("telezapp._credenciais")
+    falso = types.ModuleType("aurora_social._credenciais")
     falso.API_ID, falso.API_HASH = 42, "0123456789abcdef0123456789abcdef"
-    monkeypatch.setitem(sys.modules, "telezapp._credenciais", falso)
-    import telezapp
-    monkeypatch.setattr(telezapp, "_credenciais", falso, raising=False)
+    monkeypatch.setitem(sys.modules, "aurora_social._credenciais", falso)
+    import aurora_social
+    monkeypatch.setattr(aurora_social, "_credenciais", falso, raising=False)
     assert config.credenciais_embutidas() == (42, "0123456789abcdef0123456789abcdef")
     falso.API_HASH = "curto"
     assert config.credenciais_embutidas() is None
@@ -941,7 +941,7 @@ def test_tipo_nos_dados_so_diz_sem_suporte_do_que_nao_foi_reconhecido():
 
 
 def test_acompanhamento_fala_o_movimento_e_o_fim():
-    from telezapp.nucleo import localizacao as loc
+    from aurora_social.nucleo import localizacao as loc
     agora = [1000.0]
     a = loc.Acompanhamento("Ana", {"lat": -30.0, "lon": -51.0, "ate": 2000.0,
                                    "quando": 1000.0}, lambda: agora[0])
@@ -961,7 +961,7 @@ def test_acompanhamento_fala_o_movimento_e_o_fim():
 
 
 def test_acompanhamento_encerrada_pelo_telegram_guarda_a_posicao():
-    from telezapp.nucleo import localizacao as loc
+    from aurora_social.nucleo import localizacao as loc
     a = loc.Acompanhamento("Ana", {"lat": 1.0, "lon": 2.0})
     assert "sem prazo" in a.texto()
     assert "parou de compartilhar" in a.atualizar({"encerrada": True})
@@ -969,7 +969,7 @@ def test_acompanhamento_encerrada_pelo_telegram_guarda_a_posicao():
 
 
 def test_limpeza_so_manda_ao_celular_o_que_apagou_aqui():
-    from telezapp.nucleo import limpeza
+    from aurora_social.nucleo import limpeza
     sel = limpeza.Selecao(limpeza.MENSAGENS, itens=[
         ("w", "c", "1", "texto", 0, 5.0, 1, ""),
         ("w", "c", "2", "texto", 0, 6.0, 0, "r@lid"),
@@ -1008,7 +1008,7 @@ def test_filtro_mencoes_e_respostas_so_de_grupo_com_citacao_nao_lida():
 
 
 def test_citacoes_da_conversa_voltam_do_banco(tmp_path):
-    from telezapp.armazenamento.banco import Banco
+    from aurora_social.armazenamento.banco import Banco
     banco = Banco(str(tmp_path / "t.db"))
     banco.salvar_conversas([m.Conversa("c", "g1", "Time", "whatsapp",
                                        "grupo", nao_lidas=3, citacoes=2)])
@@ -1017,7 +1017,7 @@ def test_citacoes_da_conversa_voltam_do_banco(tmp_path):
 
 
 def test_acao_do_link_de_grupo_comunidade_ou_canal():
-    from telezapp.nucleo import grupo as ng
+    from aurora_social.nucleo import grupo as ng
     assert ng.acao_do_link("https://chat.whatsapp.com/AbCdEfGhIjKl") == {
         "codigo": "AbCdEfGhIjKl"}
     assert ng.acao_do_link("whatsapp.com/channel/0029VaAbCd_Ef-Gh") == {
@@ -1043,7 +1043,7 @@ def test_link_so_na_previa_pode_ser_copiado():
 
 
 def test_estilos_da_janela_em_segundo_plano():
-    from telezapp.interface import segundo_plano as sp
+    from aurora_social.interface import segundo_plano as sp
     base = 0x00040100
     fora = sp.estilo_fora_do_alttab(base)
     assert fora & sp.WS_EX_TOOLWINDOW and not fora & sp.WS_EX_APPWINDOW
@@ -1052,7 +1052,7 @@ def test_estilos_da_janela_em_segundo_plano():
 
 
 def test_encaminhar_destinos_inclui_grupos_da_conta_e_filtra_por_modo():
-    from telezapp.nucleo import encaminhar as enc
+    from aurora_social.nucleo import encaminhar as enc
     conversas = [m.Conversa("a", "1", "Bia"),
                  m.Conversa("a", "g1", "Time", tipo="grupo")]
     contatos = [("a", "1", "Bia", ""), ("a", "7", "Dora", "+55")]
@@ -1070,7 +1070,7 @@ def test_encaminhar_destinos_inclui_grupos_da_conta_e_filtra_por_modo():
 
 
 def test_encaminhar_meu_status_no_topo_sem_status_de_outros_e_regras():
-    from telezapp.nucleo import encaminhar as enc
+    from aurora_social.nucleo import encaminhar as enc
     conversas = [m.Conversa("a", "1", "Bia"),
                  m.Conversa("a", "status@x", "Ana", tipo="status")]
     d = enc.destinos(conversas, [], lambda c: c in ("a", "b"),
@@ -1094,7 +1094,7 @@ def test_encaminhar_meu_status_no_topo_sem_status_de_outros_e_regras():
 
 
 def test_nova_mensagem_grupos_candidatos_com_e_sem_conversa():
-    from telezapp.nucleo import nova_mensagem as nm
+    from aurora_social.nucleo import nova_mensagem as nm
     conversas = [m.Conversa("a", "g1", "Time", tipo="grupo"),
                  m.Conversa("a", "1", "Bia")]
     grupos = [("g1", "Time"), ("g2", "Família")]
@@ -1108,7 +1108,7 @@ def test_nova_mensagem_grupos_candidatos_com_e_sem_conversa():
 
 
 def test_trazer_contatos_so_entram_os_que_faltam():
-    from telezapp.nucleo import trazer_contatos as tc
+    from aurora_social.nucleo import trazer_contatos as tc
 
     class Banco:
         def __init__(self):
@@ -1142,24 +1142,24 @@ def test_trazer_contatos_so_entram_os_que_faltam():
 def test_ortografia_nao_atrapalha_sair_do_alttab():
     """A ortografia configurava CoCreateInstance para o programa inteiro; depois
     dela, tirar a janela do Alt+Tab dava erro e ela continuava aparecendo."""
-    from telezapp.interface import segundo_plano
-    from telezapp.nucleo import ortografia
+    from aurora_social.interface import segundo_plano
+    from aurora_social.nucleo import ortografia
     ortografia.Corretor()
     assert segundo_plano._adicionar_botao(0) in (True, False)
 
 
 def test_exportar_logs_compacta_e_guarda_so_o_ultimo(tmp_path):
     import zipfile
-    from telezapp.nucleo import exportar_logs as el
+    from aurora_social.nucleo import exportar_logs as el
     logs, destino = tmp_path / "logs", tmp_path / "saida"
     logs.mkdir()
     destino.mkdir()
-    (logs / "telezapp.log").write_text("linha", encoding="utf-8")
+    (logs / "aurora_social.log").write_text("linha", encoding="utf-8")
     (logs / "falha-nativa.log").write_text("falha", encoding="utf-8")
     primeiro = el.compactar(str(logs), str(destino), agora=1000000)
     with zipfile.ZipFile(primeiro) as z:
-        assert sorted(z.namelist()) == ["falha-nativa.log", "telezapp.log"]
-        assert z.read("telezapp.log") == b"linha"
+        assert sorted(z.namelist()) == sorted(["falha-nativa.log", "aurora_social.log"])
+        assert z.read("aurora_social.log") == b"linha"
     segundo = el.compactar(str(logs), str(destino), agora=2000000)
     assert primeiro != segundo
     assert [p.name for p in destino.iterdir()] == [
@@ -1169,7 +1169,7 @@ def test_exportar_logs_compacta_e_guarda_so_o_ultimo(tmp_path):
 
 
 def test_resumo_planeja_as_midias_sem_repetir_e_com_limite():
-    from telezapp.nucleo import resumo_midias as rm
+    from aurora_social.nucleo import resumo_midias as rm
 
     def genero(x):
         return x[0]
@@ -1197,7 +1197,7 @@ def test_resumo_planeja_as_midias_sem_repetir_e_com_limite():
 
 
 def test_lote_do_resumo_termina_uma_vez_e_conta_as_falhas():
-    from telezapp.nucleo import resumo_midias as rm
+    from aurora_social.nucleo import resumo_midias as rm
     andou, fim = [], []
     lote = rm.LoteDeResumo(["a", "b"], lambda f, t: andou.append((f, t)),
                            fim.append)
@@ -1214,7 +1214,7 @@ def test_lote_do_resumo_termina_uma_vez_e_conta_as_falhas():
 
 
 def test_opcoes_de_contatos_exigem_telefone_e_nao_repetem():
-    from telezapp.nucleo import enviar_contatos as ec
+    from aurora_social.nucleo import enviar_contatos as ec
     assert ec.opcoes([
         ("w", "1", "bia", "(51) 97777-6666"),
         ("t", "2", "Ana", "+5551999998888"),
@@ -1224,7 +1224,7 @@ def test_opcoes_de_contatos_exigem_telefone_e_nao_repetem():
 
 
 def test_filtrar_contatos_por_nome_ou_digitos():
-    from telezapp.nucleo import enviar_contatos as ec
+    from aurora_social.nucleo import enviar_contatos as ec
     itens = [("Ana", "+5551999998888"), ("Bia", "+5551977776666")]
     assert ec.filtrar(itens, " ") == itens
     assert ec.filtrar(itens, "bi") == [itens[1]]
@@ -1232,15 +1232,15 @@ def test_filtrar_contatos_por_nome_ou_digitos():
 
 
 def test_vcard_protege_os_separadores_e_tira_quebras():
-    from telezapp.nucleo import enviar_contatos as ec
+    from aurora_social.nucleo import enviar_contatos as ec
     cartao = ec.vcard("Ana, a\nSouza", "+5551999998888")
     assert "FN:Ana\\, a Souza\n" in cartao
     assert "waid=5551999998888:+5551999998888" in cartao
 
 
 def test_como_me_chamar_troca_voce_so_na_exibicao(monkeypatch):
-    from telezapp.nucleo import lista_conversas as lc
-    from telezapp.nucleo import modelos as m
+    from aurora_social.nucleo import lista_conversas as lc
+    from aurora_social.nucleo import modelos as m
     monkeypatch.setattr(m, "_meu_nome", m.VOCE)
     x = m.Mensagem("c", "1", "9", minha=True, data=1.0, texto="oi")
     m.atualizar_extras(x, reacoes=[{"id": "eu", "quem": m.VOCE, "emoji": "👍"}])
@@ -1257,8 +1257,8 @@ def test_como_me_chamar_troca_voce_so_na_exibicao(monkeypatch):
 
 
 def test_ocultar_telefone_de_remetente_sem_nome(monkeypatch):
-    from telezapp.nucleo import lista_conversas as lc
-    from telezapp.nucleo import modelos as m
+    from aurora_social.nucleo import lista_conversas as lc
+    from aurora_social.nucleo import modelos as m
     monkeypatch.setattr(m, "_ocultar_telefone", False)
     tel = m.Mensagem("c", "1", "9", data=1.0, texto="oi", autor="+55 51 99999-8888")
     ana = m.Mensagem("c", "1", "8", data=1.0, texto="oi", autor="Ana")
@@ -1278,7 +1278,7 @@ def test_ocultar_telefone_de_remetente_sem_nome(monkeypatch):
 
 
 def test_pasta_salvar_nao_sobrescreve_e_limpa_o_nome(tmp_path):
-    from telezapp.nucleo import pasta_salvar as ps
+    from aurora_social.nucleo import pasta_salvar as ps
     pasta = str(tmp_path / "nova")
     assert ps.direto(pasta, False, "a.pdf") == ""
     assert ps.direto("", True, "a.pdf") == ""
@@ -1293,8 +1293,8 @@ def test_pasta_salvar_nao_sobrescreve_e_limpa_o_nome(tmp_path):
 
 
 def test_fixada_agora_respeita_o_prazo():
-    from telezapp.nucleo import detalhes as det
-    from telezapp.nucleo import modelos as m
+    from aurora_social.nucleo import detalhes as det
+    from aurora_social.nucleo import modelos as m
     x = m.Mensagem("c", "1", "9", data=1.0, texto="oi")
     assert not m.fixada_agora(x)
     m.atualizar_extras(x, fixada=True)
@@ -1307,7 +1307,7 @@ def test_fixada_agora_respeita_o_prazo():
 
 
 def test_silenciados_por_grupo():
-    from telezapp.nucleo import silenciados as s
+    from aurora_social.nucleo import silenciados as s
     d = s.com_participante({}, "c", "g", "a@lid", "Ana", {"55@s.whatsapp.net"})
     assert s.do_grupo(d, "c", "g")["a@lid"]["nome"] == "Ana"
     assert s.formas_do_grupo(d, "c", "g") == {"a@lid", "55@s.whatsapp.net"}
@@ -1319,7 +1319,7 @@ def test_silenciados_por_grupo():
 def test_esperas_com_ping_nao_abrem_janela():
     """DETACHED_PROCESS anula CREATE_NO_WINDOW: o leitor de tela le a janela."""
     import pathlib
-    raiz = pathlib.Path(__file__).parent.parent / "telezapp"
+    raiz = pathlib.Path(__file__).parent.parent / "aurora_social"
     for arquivo in raiz.rglob("*.py"):
         linhas = arquivo.read_text(encoding="utf-8").splitlines()
         usos = [x for x in linhas if "DETACHED_PROCESS" in x
@@ -1339,7 +1339,7 @@ def test_fixada_e_arquivada_aparece_nas_fixadas():
 
 def test_fixar_arquivada_tambem_desarquiva_na_conta():
     from types import SimpleNamespace
-    from telezapp.interface.janela import Janela
+    from aurora_social.interface.janela import Janela
     feitos = []
     prov = SimpleNamespace(
         arquivar_conversa=lambda i, v: feitos.append(("arquivar", v)) or True,
@@ -1361,7 +1361,7 @@ def test_fixar_arquivada_tambem_desarquiva_na_conta():
 
 
 def test_ordenar_destinos_alfabetica_ou_mais_recentes_com_status_na_frente():
-    from telezapp.nucleo import encaminhar as enc
+    from aurora_social.nucleo import encaminhar as enc
     ds = [("c", "2", "Bruno", "privada"), ("c", "1", "ana", "privada"),
           ("c", "3", "Carla", "privada"), ("c", enc.STATUS_ID, "Meu status", "status")]
     datas = {"2": 50, "3": 90}
@@ -1373,7 +1373,7 @@ def test_ordenar_destinos_alfabetica_ou_mais_recentes_com_status_na_frente():
 
 
 def test_ordenar_nova_mensagem_sem_conversa_vai_para_o_fim_em_ordem_alfabetica():
-    from telezapp.nucleo import nova_mensagem as nm
+    from aurora_social.nucleo import nova_mensagem as nm
     itens = [("1", "Zeca", ""), ("2", "Ana", ""), ("3", "Bia", ""), ("4", "Caio", "")]
     datas = {"1": 10, "3": 20}
     assert [t[1] for t in nm.ordenar(itens, "alfabetica", datas.get)] == [
@@ -1383,7 +1383,7 @@ def test_ordenar_nova_mensagem_sem_conversa_vai_para_o_fim_em_ordem_alfabetica()
 
 
 def test_tamanho_da_mensagem_citada_vem_da_opcao():
-    from telezapp.nucleo import modelos as mm
+    from aurora_social.nucleo import modelos as mm
     msg = mm.Mensagem(id="1", conversa_id="c", conta_id="a", autor="Ana",
                       texto=("palavra " * 100).strip())
     try:

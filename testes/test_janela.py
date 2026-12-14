@@ -11,12 +11,12 @@ from testes import wx_falso
 
 sys.modules["wx"] = wx_falso
 
-from telezapp import config  # noqa: E402
-from telezapp.armazenamento.banco import Banco  # noqa: E402
-from telezapp.interface import janela as jm  # noqa: E402
-from telezapp.nucleo import detalhes as det_nucleo  # noqa: E402
-from telezapp.nucleo import eventos as ev  # noqa: E402
-from telezapp.nucleo import modelos as m  # noqa: E402
+from aurora_social import config  # noqa: E402
+from aurora_social.armazenamento.banco import Banco  # noqa: E402
+from aurora_social.interface import janela as jm  # noqa: E402
+from aurora_social.nucleo import detalhes as det_nucleo  # noqa: E402
+from aurora_social.nucleo import eventos as ev  # noqa: E402
+from aurora_social.nucleo import modelos as m  # noqa: E402
 
 AGORA = time.time()
 
@@ -164,12 +164,12 @@ def msg(id, texto, minha=False, conversa="10", data=None):
 
 @pytest.fixture
 def j(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     cfg = config.Config()
     cfg.salvar_conta({"id": "t1", "servico": "telegram", "nome": "Fábio"})
     # o padrao e falar pouco; os testes olham o que se fala, entao ligam
     for chave in ("falar_novas", "falar_novas_outras_conversas",
-                  "falar_novas_fora_do_telezapp", "confirmar_envio",
+                  "falar_novas_fora_do_aurora_social", "confirmar_envio",
                   "falar_reacoes"):
         cfg.set(chave, True)
     banco = Banco(str(tmp_path / "t.db"))
@@ -453,7 +453,7 @@ def test_pedir_login_da_thread_do_provedor(j, monkeypatch):
 
 
 def test_primeira_vez_sem_contas(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "vazio"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "vazio"))
     cfg = config.Config()
     banco = Banco(str(tmp_path / "v.db"))
     janela = jm.Janela(cfg, banco, ev.Barramento())
@@ -596,7 +596,7 @@ def test_excluir_conta_pede_confirmacao(j):
 def test_qr_gerado_e_lido_por_um_leitor_de_qr():
     cv2 = pytest.importorskip("cv2")
     import numpy as np
-    from telezapp.interface import dialogos
+    from aurora_social.interface import dialogos
     # do tamanho de um QR real do WhatsApp
     codigo = "2@" + "R" * 80 + "," + "n" * 44 + "," + "i" * 44 + "," + \
         "a" * 44 + ",1"
@@ -1173,7 +1173,7 @@ def test_esc_volta_da_mensagem_respondida(j):
 
 
 def test_rotulo_da_mencao_nome_usuario_e_telefone_por_ultimo():
-    from telezapp.interface import dialogos
+    from aurora_social.interface import dialogos
     assert dialogos.rotulo_mencao(
         {"nome": "Ana Silva", "usuario": "ana", "telefone": "+5551999"}) == \
         "Ana Silva, @ana, +5551999"
@@ -1523,9 +1523,9 @@ def _conversa_com_botoes(j):
 
 
 def test_botao_de_localizacao_abre_a_janela_e_a_atualiza(j, monkeypatch):
-    from telezapp.interface import janela as modulo
-    from telezapp.nucleo import eventos as ev2
-    from telezapp.nucleo import localizacao as loc
+    from aurora_social.interface import janela as modulo
+    from aurora_social.nucleo import eventos as ev2
+    from aurora_social.nucleo import localizacao as loc
     abertas = []
 
     class Dialogo:
@@ -1654,12 +1654,12 @@ def test_depurar_mensagem_abre_a_janela_com_o_texto(j, monkeypatch):
 
 def test_modo_de_depuracao_liga_desliga_e_salva_em_arquivo(j, tmp_path,
                                                            monkeypatch):
-    monkeypatch.setenv("TELEZAPP_PASTA_DEPURACAO", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_PASTA_DEPURACAO", str(tmp_path))
     j._modo_depuracao(True)
     assert j.banco.depuracao is True and j.cfg.get("depuracao") is True
     j.banco.guardar_depuracao("t1", "10", "9", "{}")
     j._salvar_depuracao("conteudo de teste")
-    arquivos = list(tmp_path.glob("telezapp_depuracao_*.txt"))
+    arquivos = list(tmp_path.glob("aurora_social_depuracao_*.txt"))
     assert len(arquivos) == 1 and \
         arquivos[0].read_text(encoding="utf-8") == "conteudo de teste"
     j._modo_depuracao(False)
@@ -1785,7 +1785,7 @@ def test_arquivo_invalido_e_falado(j, tmp_path):
 
 def test_gravar_envia_nota_de_voz_sem_legenda(j, tmp_path, monkeypatch):
     import os
-    from telezapp.midia.gravador import MICROFONE, Gravacao
+    from aurora_social.midia.gravador import MICROFONE, Gravacao
     _abrir_com_caixa(j)
     ogg = tmp_path / "voz-1.ogg"
     with open(os.path.join(os.path.dirname(__file__), "amostras",
@@ -1817,7 +1817,7 @@ def test_gravar_envia_nota_de_voz_sem_legenda(j, tmp_path, monkeypatch):
 
 
 def test_gravar_descartado_nao_envia(j, monkeypatch):
-    from telezapp.midia.gravador import SOM_INTERNO
+    from aurora_social.midia.gravador import SOM_INTERNO
     _abrir_com_caixa(j)
     origens = []
 
@@ -1833,7 +1833,7 @@ def test_gravar_descartado_nao_envia(j, monkeypatch):
 
 
 def test_janela_do_som_respeita_a_opcao_do_microfone(j, monkeypatch):
-    from telezapp.midia.gravador import SOM_INTERNO
+    from aurora_social.midia.gravador import SOM_INTERNO
     _abrir_com_caixa(j)
     vistos = []
     monkeypatch.setattr(
@@ -1846,7 +1846,7 @@ def test_janela_do_som_respeita_a_opcao_do_microfone(j, monkeypatch):
 
 def test_janela_de_gravacao_segue_a_opcao_de_falar_preparando(
         j, monkeypatch):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _abrir_com_caixa(j)
     vistos = []
     monkeypatch.setattr(
@@ -1860,7 +1860,7 @@ def test_janela_de_gravacao_segue_a_opcao_de_falar_preparando(
 
 
 def test_anuncio_de_voz_enviada_pode_ser_desligado(j, tmp_path):
-    from telezapp.midia import envio
+    from aurora_social.midia import envio
     _abrir_com_caixa(j)
     arquivo = tmp_path / "voz.ogg"
     arquivo.write_bytes(b"OggS" + b"x" * 170)
@@ -2131,7 +2131,7 @@ class DialogoFalso:
 
 @pytest.fixture
 def chamadas(j, monkeypatch):
-    from telezapp.nucleo import chamadas as ch
+    from aurora_social.nucleo import chamadas as ch
     DialogoFalso.abertos = []
     monkeypatch.setattr(jm, "DialogoChamada", DialogoFalso)
     falas, sons = [], []
@@ -2576,7 +2576,7 @@ def test_contato_da_agenda_renomeia_conversa_privada(j):
 
 
 def test_salvar_pessoa_da_conversa(j, monkeypatch):
-    from telezapp.interface import contatos
+    from aurora_social.interface import contatos
     j.lista_conv.SetSelection(1)
     monkeypatch.setattr(contatos, "dialogo_salvar_pessoa",
                         lambda pai, contas, nome, tel="", com_agenda=False: (
@@ -2589,7 +2589,7 @@ def test_salvar_pessoa_da_conversa(j, monkeypatch):
 
 
 def test_bloquear_pessoa_da_conversa_so_onde_o_servico_sabe(j, monkeypatch):
-    from telezapp.interface import bloqueados
+    from aurora_social.interface import bloqueados
     conv = j.indice[("t1", "10")]
     ditas = []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
@@ -2610,7 +2610,7 @@ def _perfil_falso(j, monkeypatch, valores, foto=None):
     """Poe um provedor que edita o perfil e uma janela de edicao que devolve
     `valores`; devolve (provedor, lista do que a janela falou)."""
     import threading
-    from telezapp.interface import perfil as janela_perfil
+    from aurora_social.interface import perfil as janela_perfil
     p = j.contas.p
     p.PODE_EDITAR_PERFIL, p.PERFIL_SOBRENOME = True, True
     p.meu_perfil = lambda: {"nome": "Fábio", "sobrenome": "S.",
@@ -2666,7 +2666,7 @@ def test_editar_perfil_sem_mudanca_nao_grava(j, monkeypatch):
 def test_editar_perfil_nome_vazio_avisa_e_reabre_a_janela(j, monkeypatch):
     p, ditas = _perfil_falso(j, monkeypatch, {
         "nome": "", "sobrenome": "S.", "recado": "Oi"})
-    from telezapp.interface import perfil as janela_perfil
+    from aurora_social.interface import perfil as janela_perfil
     aberturas = []
     original = janela_perfil.DialogoPerfil
 
@@ -2695,7 +2695,7 @@ def test_editar_perfil_sem_conta_que_edite_ou_com_erro_de_leitura(j):
 
 
 def test_lista_de_conversas_muda_a_ordem_e_os_itens(j):
-    from telezapp.nucleo import lista_conversas as lc
+    from aurora_social.nucleo import lista_conversas as lc
     j.b.publicar(ev.ConversasAtualizadas("t1", [
         conv("10", "Ana", nao_lidas=2, data=AGORA)]))
     assert j.lista_conv.itens[0] == "Ana, Telegram, 2 não lidas"
@@ -2733,7 +2733,7 @@ def test_item_do_menu_da_lista_nao_deixa_tirar_o_ultimo(j):
 
 
 def test_lista_de_mensagens_muda_os_itens_da_linha_e_o_menu(j):
-    from telezapp.nucleo import lista_mensagens as lmn
+    from aurora_social.nucleo import lista_mensagens as lmn
     _abrir_com_caixa(j)
     x = m.Mensagem("t1", "20", "7", autor="Ana", texto="oi", data=AGORA + 100)
     j.b.publicar(ev.MensagensCarregadas("t1", "20", [x]))
@@ -2759,7 +2759,7 @@ def test_lista_de_mensagens_muda_os_itens_da_linha_e_o_menu(j):
 
 
 def test_menu_nome_so_quando_muda_e_migracao_do_estilo_antigo(j):
-    from telezapp.nucleo import lista_mensagens as lmn
+    from aurora_social.nucleo import lista_mensagens as lmn
     _abrir_com_caixa(j)
     a = m.Mensagem("t1", "20", "7", autor="Ana", texto="oi", data=AGORA + 100)
     b = m.Mensagem("t1", "20", "8", autor="Ana", texto="tudo bem?",
@@ -3140,7 +3140,7 @@ def test_arquivar_e_desarquivar_conversa(j):
 
 # ------------------------------------------- busca e trancadas com codigo
 def _com_trancada(j, codigo="2468"):
-    from telezapp.nucleo import codigo_secreto
+    from aurora_social.nucleo import codigo_secreto
     if codigo:
         j.cfg.set("codigo_trancadas", codigo_secreto.criar(codigo))
     j.b.publicar(ev.ConversasAtualizadas("t1", [
@@ -3214,7 +3214,7 @@ def test_arquivada_e_trancada_nao_avisam_mensagem_nova(j):
     j.indice[("t1", "20")].arquivada = True
     ditas, bipes = [], []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
-    monkey = __import__("telezapp.interface.janela", fromlist=["bipe"])
+    monkey = __import__("aurora_social.interface.janela", fromlist=["bipe"])
     antigo = monkey.bipe
     monkey.bipe = lambda *a, **k: bipes.append(a)
     try:
@@ -3232,7 +3232,7 @@ def test_arquivada_e_trancada_nao_avisam_mensagem_nova(j):
 
 
 def test_aplicar_codigo_vindo_das_configuracoes_e_novo_pareamento_apaga(j):
-    from telezapp.nucleo import codigo_secreto
+    from aurora_social.nucleo import codigo_secreto
     ditas = []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
     j._aplicar_opcao("codigo_trancadas", "2468")
@@ -3443,7 +3443,7 @@ def test_aplicar_privacidade_do_whatsapp_confere_pela_releitura(j):
 # ------------------------------------------------------- nova mensagem
 def test_nova_mensagem_escolhe_a_pessoa_e_abre_a_conversa_sem_enviar(
         j, monkeypatch):
-    from telezapp.interface import contatos
+    from aurora_social.interface import contatos
     vistas = []
     monkeypatch.setattr(contatos, "dialogo_nova_mensagem",
                         lambda pai, contas, buscar, **k: vistas.append(contas) or
@@ -3458,7 +3458,7 @@ def test_nova_mensagem_escolhe_a_pessoa_e_abre_a_conversa_sem_enviar(
 
 
 def test_nova_mensagem_para_telefone_cria_conversa_no_whatsapp(j, monkeypatch):
-    from telezapp.interface import contatos
+    from aurora_social.interface import contatos
     j.cfg.salvar_conta({"id": "w1", "servico": "whatsapp", "nome": "Zap"})
 
     class Zap:
@@ -3492,7 +3492,7 @@ def test_nova_mensagem_para_telefone_cria_conversa_no_whatsapp(j, monkeypatch):
 
 def test_nova_mensagem_sem_conta_conectada_ou_destino_desconhecido(j,
                                                                      monkeypatch):
-    from telezapp.interface import contatos
+    from aurora_social.interface import contatos
     ditas = []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
     j.estados["t1"] = ev.DESCONECTADA
@@ -3507,7 +3507,7 @@ def test_nova_mensagem_sem_conta_conectada_ou_destino_desconhecido(j,
 
 def test_nova_mensagem_com_pessoa_escolhida_na_lista_nao_resolve_o_texto(
         j, monkeypatch):
-    from telezapp.interface import contatos
+    from aurora_social.interface import contatos
     monkeypatch.setattr(contatos, "dialogo_nova_mensagem",
                         lambda pai, contas, buscar, **k: (
                             "t1", "br", ("20", "Bruno")))
@@ -3563,7 +3563,7 @@ def test_favoritar_mensagem_marca_na_linha_e_fica_no_banco(j):
     assert j.banco.favoritas() == set()
 
 
-def test_resposta_cujo_original_foi_tirado_pelo_telezapp_diz_isso(j):
+def test_resposta_cujo_original_foi_tirado_pelo_aurora_social_diz_isso(j):
     j.lista_conv.SetSelection(0)
     j._char_hook(Tecla(wx_falso.WXK_RETURN))
     r = msg("4", "concordo", conversa="10")
@@ -3699,7 +3699,7 @@ def test_salvar_conversa_avisa_que_esta_preparando(j, monkeypatch, tmp_path):
             self.target = target
 
         def start(self):
-            if getattr(self.target, "__module__", "") ==                     "telezapp.acessibilidade.fala":
+            if getattr(self.target, "__module__", "") ==                     "aurora_social.acessibilidade.fala":
                 return          # o som toca em thread propria: aqui, mudo
             threads.append(self.target)
     monkeypatch.setattr(jm.threading, "Thread", Fio)
@@ -4048,7 +4048,7 @@ def test_linha_de_botoes_reserva_a_altura_com_ou_sem_botoes(j):
 
 
 def test_encaminhar_envia_para_as_conversas_escolhidas(j, monkeypatch):
-    from telezapp.interface import encaminhar as je
+    from aurora_social.interface import encaminhar as je
     _abrir_com_caixa(j)
 
     class Dialogo:
@@ -4073,7 +4073,7 @@ def test_encaminhar_envia_para_as_conversas_escolhidas(j, monkeypatch):
 
 def test_encaminhar_midia_nao_baixada_avisa_e_nao_abre_o_dialogo(
         j, monkeypatch):
-    from telezapp.interface import encaminhar as je
+    from aurora_social.interface import encaminhar as je
     _abrir_com_caixa(j)
     j.b.publicar(ev.MensagensCarregadas("t1", "20", [m.Mensagem(
         "t1", "20", "6", tipo=m.FOTO, data=AGORA + 100)]))
@@ -4276,8 +4276,8 @@ def test_nao_edita_fora_do_prazo_nem_mensagem_dos_outros_nem_vazia(j):
 
 # ------------------------------------------------ detalhes da conversa
 def _controle(j, tipo="privada", dados=None):
-    from telezapp.interface.detalhes import ControleDetalhes
-    from telezapp.nucleo import detalhes as det
+    from aurora_social.interface.detalhes import ControleDetalhes
+    from aurora_social.nucleo import detalhes as det
     conv = j.indice[("t1", "20")]
     conv.tipo = tipo
     c = ControleDetalhes(j, conv)
@@ -4429,8 +4429,8 @@ def test_botao_entrar_no_grupo_consulta_confirma_e_entra(j, monkeypatch):
 
 
 def _ia_pronta(j, monkeypatch, tmp_path, tipo=m.VOZ, nome=""):
-    from telezapp.nucleo.ia import cofre as cofre_ia
-    from telezapp.nucleo.ia import servico as servico_ia
+    from aurora_social.nucleo.ia import cofre as cofre_ia
+    from aurora_social.nucleo.ia import servico as servico_ia
     arquivo = tmp_path / "voz.ogg"
     arquivo.write_bytes(b"OggS" + b"0" * 30)
 
@@ -4852,7 +4852,7 @@ def test_status_da_pessoa_no_titulo_da_janela(j):
 
 
 def test_reagir_a_mensagem_e_inserir_emoji(j, monkeypatch):
-    from telezapp.interface import emojis as ui
+    from aurora_social.interface import emojis as ui
     j._abrir_conversa(j.indice[("t1", "20")])
     j.b.publicar(ev.MensagensCarregadas("t1", "20", [
         msg("1", "oi", conversa="20")]))
@@ -4898,7 +4898,7 @@ def test_reagir_a_mensagem_e_inserir_emoji(j, monkeypatch):
 
 def test_detalhes_de_mensagem_de_grupo_tem_botoes_de_quem_recebeu(
         j, monkeypatch):
-    from telezapp.interface import detalhes as dt
+    from aurora_social.interface import detalhes as dt
     j._abrir_conversa(j.indice[("t1", "20")])
     j.indice[("t1", "20")].tipo = "grupo"
     j.contas.servico = lambda cid: "whatsapp"
@@ -4987,7 +4987,7 @@ def test_falar_mensagens_novas_por_lugar_e_sem_depender_do_som(j, monkeypatch):
         chega(id_, conversa, data)
         return any("oi" in t for t in ditas)
     for k in ("falar_novas", "falar_novas_outras_conversas",
-              "falar_novas_fora_do_telezapp"):
+              "falar_novas_fora_do_aurora_social"):
         j.cfg.set(k, False)
     assert not falou("a1", "20", AGORA + 400)        # aberta, tudo desligado
     j.cfg.set("falar_novas", True)
@@ -4999,7 +4999,7 @@ def test_falar_mensagens_novas_por_lugar_e_sem_depender_do_som(j, monkeypatch):
     ativa[0] = False
     assert not falou("a5", "20", AGORA + 404)
     assert not falou("a6", "10", AGORA + 405)
-    j.cfg.set("falar_novas_fora_do_telezapp", True)
+    j.cfg.set("falar_novas_fora_do_aurora_social", True)
     j.cfg.set("falar_novas", False)
     j.cfg.set("falar_novas_outras_conversas", False)
     assert falou("a7", "20", AGORA + 406) and falou("a8", "10", AGORA + 407)
@@ -5030,7 +5030,7 @@ def test_transcricao_e_falada_inteira_manual_e_automatica(
         j, monkeypatch, tmp_path):
     x, chamadas = _ia_pronta(j, monkeypatch, tmp_path)
     longo = "palavra " * 600                       # bem acima de 1500 letras
-    from telezapp.nucleo.ia import servico as servico_ia
+    from aurora_social.nucleo.ia import servico as servico_ia
     monkeypatch.setattr(servico_ia, "executar", lambda *a, **k: servico_ia
                         .Resultado(longo.strip(), "OpenAI", "gpt"))
     ditas = []
@@ -5050,16 +5050,16 @@ def test_transcricao_e_falada_inteira_manual_e_automatica(
 
 
 def test_aplicar_pacote_de_sons_troca_os_sons_dos_eventos(j):
-    from telezapp.acessibilidade import fala
-    from telezapp.nucleo import pacotes_de_som as pk
+    from aurora_social.acessibilidade import fala
+    from aurora_social.nucleo import pacotes_de_som as pk
     assert j.cfg.get("pacote_de_sons") == "diversos"   # padrao de fabrica
     j._aplicar_opcao("sons_pacotes", {"ativo": "padrao", "desativados": {},
                                       "erros": []})
     assert fala.acao_do_som("nova") == ("padrao", "")
-    j._aplicar_opcao("sons_pacotes", {"ativo": "telezapp",
-                                      "desativados": {"telezapp": ["erro"]},
+    j._aplicar_opcao("sons_pacotes", {"ativo": "aurora_social",
+                                      "desativados": {"aurora_social": ["erro"]},
                                       "erros": []})
-    assert j.cfg.get("pacote_de_sons") == "telezapp"
+    assert j.cfg.get("pacote_de_sons") == "aurora_social"
     assert fala.acao_do_som("nova")[0] == "arquivo"
     assert fala.acao_do_som("erro") == ("nenhum", "")
     ditas = []
@@ -5068,7 +5068,7 @@ def test_aplicar_pacote_de_sons_troca_os_sons_dos_eventos(j):
                                       "erros": ["Não consegui importar x."]})
     assert fala.acao_do_som("nova") == ("padrao", "")
     assert ditas == ["Não consegui importar x."]
-    assert "Sons" in __import__("telezapp.nucleo.configuracoes",
+    assert "Sons" in __import__("aurora_social.nucleo.configuracoes",
                                 fromlist=["x"]).categorias()
     fala.definir_sons({})
 
@@ -5108,7 +5108,7 @@ def test_status_aparece_so_no_filtro_e_responde_em_particular(j):
 
 
 def test_previa_de_link_recebido_so_com_a_opcao_ligada(j, monkeypatch):
-    from telezapp.nucleo import previa_links as pl
+    from aurora_social.nucleo import previa_links as pl
 
     class Sincrono:
         def __init__(self, target=None, args=(), **k):
@@ -5151,7 +5151,7 @@ def test_previa_de_link_recebido_so_com_a_opcao_ligada(j, monkeypatch):
 
 
 def test_postar_status_escolhe_conta_e_chama_o_provedor(j, monkeypatch):
-    from telezapp.interface import publicar_status as ui
+    from aurora_social.interface import publicar_status as ui
     publicados = []
     j.contas.p.PODE_PUBLICAR_STATUS = True
     j.contas.p.publicar_status = lambda texto, anexo, publico: \
@@ -5565,7 +5565,7 @@ class _DialogoFalso:
 
 
 def _ortografia_pronta(j, monkeypatch, resposta):
-    from telezapp.interface import janela as modulo
+    from aurora_social.interface import janela as modulo
     from testes.test_ortografia import CorretorFalso
     _DialogoFalso.resposta = resposta
     monkeypatch.setattr(modulo.wx, "MessageDialog", _DialogoFalso,
@@ -5656,7 +5656,7 @@ class GravadorFalso:
         pass
 
     def parar(self):
-        from telezapp.midia.gravador import Gravacao
+        from aurora_social.midia.gravador import Gravacao
         return Gravacao(self.arquivo, 3.0, -6.0)
 
     def cancelar(self):
@@ -5678,7 +5678,7 @@ def _preparar_gravacao_rapida(j, monkeypatch, tmp_path):
 
 def test_atalho_de_gravar_inicia_e_o_segundo_aperto_envia(j, monkeypatch,
                                                            tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     j.caixa.SetValue("rascunho que fica")
     j._gravar_rapido(MICROFONE)
@@ -5692,7 +5692,7 @@ def test_atalho_de_gravar_inicia_e_o_segundo_aperto_envia(j, monkeypatch,
 
 
 def test_comecar_a_gravar_pelo_atalho_nao_fala_nada(j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE, SOM_E_MICROFONE
+    from aurora_social.midia.gravador import MICROFONE, SOM_E_MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     ditas = []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
@@ -5708,7 +5708,7 @@ def test_comecar_a_gravar_pelo_atalho_nao_fala_nada(j, monkeypatch, tmp_path):
 
 
 def test_esc_descarta_a_gravacao_do_atalho(j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     j._gravar_rapido(MICROFONE)
     j.caixa.SetFocus()
@@ -5720,7 +5720,7 @@ def test_esc_descarta_a_gravacao_do_atalho(j, monkeypatch, tmp_path):
 
 def test_shift_esc_descarta_quando_a_opcao_pede_e_esc_nao_faz_nada(
         j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     j.cfg.set("gravar_comando_descartar", "shift_esc")
     j._gravar_rapido(MICROFONE)
@@ -5734,7 +5734,7 @@ def test_shift_esc_descarta_quando_a_opcao_pede_e_esc_nao_faz_nada(
 
 
 def test_com_a_opcao_esc_o_shift_esc_nao_descarta(j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     j._gravar_rapido(MICROFONE)
     j.caixa.SetFocus()
@@ -5746,7 +5746,7 @@ def test_com_a_opcao_esc_o_shift_esc_nao_descarta(j, monkeypatch, tmp_path):
 
 def test_fechar_a_conversa_descarta_a_gravacao_do_atalho(j, monkeypatch,
                                                           tmp_path):
-    from telezapp.midia.gravador import SOM_INTERNO
+    from aurora_social.midia.gravador import SOM_INTERNO
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     j._gravar_rapido(SOM_INTERNO)
     j._fechar_conversa()
@@ -5776,7 +5776,7 @@ class BandejaFalsa:
 
 
 def test_fechar_com_segundo_plano_so_minimiza_a_janela(j, monkeypatch):
-    from telezapp.interface import bandeja
+    from aurora_social.interface import bandeja
     monkeypatch.setattr(bandeja, "criar", lambda janela: BandejaFalsa())
     j._aplicar_opcao("segundo_plano", True)
     assert isinstance(j._bandeja, BandejaFalsa)
@@ -5791,7 +5791,7 @@ def test_fechar_com_segundo_plano_so_minimiza_a_janela(j, monkeypatch):
 
 
 def test_sair_encerra_mesmo_com_segundo_plano(j, monkeypatch):
-    from telezapp.interface import bandeja
+    from aurora_social.interface import bandeja
     monkeypatch.setattr(bandeja, "criar", lambda janela: BandejaFalsa())
     j._aplicar_opcao("segundo_plano", True)
     j._sair()
@@ -5812,7 +5812,7 @@ def test_fechar_sem_a_opcao_encerra(j):
 
 
 def test_fechamento_do_windows_nao_pode_ser_vetado(j, monkeypatch):
-    from telezapp.interface import bandeja
+    from aurora_social.interface import bandeja
     monkeypatch.setattr(bandeja, "criar", lambda janela: BandejaFalsa())
     j._aplicar_opcao("segundo_plano", True)
     j.Hide = lambda: None
@@ -5846,7 +5846,7 @@ def test_atalho_global_e_registrado_e_avisa_se_estiver_ocupado(j):
 
 
 def test_atalhos_globais_de_atender_e_recusar_a_chamada(j, monkeypatch):
-    from telezapp.nucleo import chamadas as ch
+    from aurora_social.nucleo import chamadas as ch
     registros = {}
     j.RegisterHotKey = lambda id_, mods, tecla: registros.update(
         {id_: (mods, tecla)}) or True
@@ -5894,7 +5894,7 @@ def test_atalhos_globais_de_atender_e_recusar_a_chamada(j, monkeypatch):
 
 
 def test_atalho_global_de_atender_e_gravar(j, monkeypatch):
-    from telezapp.nucleo import chamadas as ch
+    from aurora_social.nucleo import chamadas as ch
     registros = {}
     j.RegisterHotKey = lambda id_, mods, tecla: registros.update(
         {id_: (mods, tecla)}) or True
@@ -6111,7 +6111,7 @@ def test_sons_de_esconder_e_voltar_da_bandeja(j, monkeypatch):
 
 def test_gravar_por_atalho_toca_o_som_de_gravando_e_o_de_parada(
         j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     sons = []
     monkeypatch.setattr(jm, "bipe", lambda tipo, *a, **k: sons.append(tipo))
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
@@ -6143,7 +6143,7 @@ def test_atalho_de_tempo_sem_gravacao_avisa(j):
 
 
 def test_atalho_de_tempo_da_gravacao_rapida(j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     ditas = []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
@@ -6180,7 +6180,7 @@ def test_atalho_de_tempo_da_gravacao_em_janela(j):
 
 
 def test_pausar_e_descartar_a_gravacao_por_atalho(j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     ditas = []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
@@ -6219,14 +6219,14 @@ def test_restaurar_conversas_sem_as_contas_avisa_no_fim(j, monkeypatch):
 
 
 def test_enter_envia_vem_ligado_de_fabrica(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path))
     assert config.Config().get("enter_envia") is True
     assert config.PADROES["enter_envia"] is True
 
 
 # --------------------------------------- novo grupo, canal, chamada, contato
 def test_novo_grupo_cria_na_conta_e_abre_a_conversa(j, monkeypatch):
-    from telezapp.interface import criar_conversa as ui
+    from aurora_social.interface import criar_conversa as ui
     criados = []
     j.contas.p.CRIA = ("grupo", "canal")
     j.contas.p.criar_conversa = lambda tipo, nome, desc, gente, topicos: \
@@ -6269,7 +6269,7 @@ def test_novo_grupo_cria_na_conta_e_abre_a_conversa(j, monkeypatch):
 
 
 def test_novo_grupo_que_falha_avisa_o_motivo(j, monkeypatch):
-    from telezapp.interface import criar_conversa as ui
+    from aurora_social.interface import criar_conversa as ui
     j.contas.p.CRIA = ("grupo",)
     j.contas.p.criar_conversa = lambda *a: (False, "O Telegram recusou.", "")
     j.estados["t1"] = ev.CONECTADA
@@ -6303,7 +6303,7 @@ def test_novo_grupo_que_falha_avisa_o_motivo(j, monkeypatch):
 
 
 def test_nova_chamada_escolhe_a_pessoa_e_liga(j, monkeypatch):
-    from telezapp.interface import contatos
+    from aurora_social.interface import contatos
     vistas = []
     ligou = []
     j._provedor_de_chamada = lambda conta_id: j.contas.p
@@ -6333,7 +6333,7 @@ def test_nova_chamada_escolhe_a_pessoa_e_liga(j, monkeypatch):
 
 
 def test_novo_contato_guarda_e_avisa(j, monkeypatch):
-    from telezapp.interface import contatos
+    from aurora_social.interface import contatos
     ditas = []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
     monkeypatch.setattr(contatos, "adicionar_contato",
@@ -6400,7 +6400,7 @@ def test_esc_no_topico_volta_para_a_lista_de_topicos_do_grupo(j):
 
 
 def test_gerenciar_contatos_busca_por_nome_e_telefone(monkeypatch):
-    from telezapp.interface import contatos
+    from aurora_social.interface import contatos
 
     class Banco:
         def contatos(self, conta_id=None):
@@ -6472,7 +6472,7 @@ def test_trancar_so_vale_para_o_whatsapp(j, monkeypatch):
 
 
 def test_atalho_do_som_com_microfone_grava_os_dois(j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import SOM_E_MICROFONE
+    from aurora_social.midia.gravador import SOM_E_MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     assert "gravar_som_mic" in j.atalhos.acoes
     assert j.atalhos.efetivo("gravar_som_mic") == "Ctrl+Shift+B"
@@ -6486,7 +6486,7 @@ def test_atalho_do_som_com_microfone_grava_os_dois(j, monkeypatch, tmp_path):
 
 def test_atalho_do_som_com_microfone_avisa_se_nao_ha_microfone(
         j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import SOM_E_MICROFONE
+    from aurora_social.midia.gravador import SOM_E_MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     GravadorFalso.microfone_disponivel = False
     try:
@@ -6519,7 +6519,7 @@ def _oferecer_atualizacao(j, monkeypatch, manual, nao_avisar=None):
     """Mostra a versao nova; `nao_avisar` e o que a pessoa escolhe na pergunta
     que vem depois do Nao (True: "Nao me avise mais sobre essa versao";
     False: "Talvez mais tarde"). Devolve as versoes perguntadas."""
-    import telezapp.interface.atualizacao as janela_atualizacao
+    import aurora_social.interface.atualizacao as janela_atualizacao
     monkeypatch.setattr(janela_atualizacao, "DialogoAtualizacao",
                         _DialogoDeAtualizacao)
     perguntadas = []
@@ -6574,7 +6574,7 @@ def test_slot_de_atalho_dos_dispositivos_de_som_nasce_sem_atalho(j):
 
 def test_escolher_dispositivos_guarda_e_vale_para_tocar_e_gravar(
         j, monkeypatch):
-    from telezapp.midia import dispositivos
+    from aurora_social.midia import dispositivos
     monkeypatch.setattr(
         jm.ui_dispositivos, "escolher",
         lambda pai, mic, saida, aviso: ("Fone (USB)", "Alto-falantes",
@@ -6596,7 +6596,7 @@ def test_escolher_dispositivos_guarda_e_vale_para_tocar_e_gravar(
 
 
 def test_escolher_dispositivos_cancelado_nao_muda_nada(j, monkeypatch):
-    from telezapp.midia import dispositivos
+    from aurora_social.midia import dispositivos
     monkeypatch.setattr(jm.ui_dispositivos, "escolher",
                         lambda pai, mic, saida, aviso: None)
     j._escolher_dispositivos()
@@ -6673,7 +6673,7 @@ class CofreFalso:
 def ia_texto(j, monkeypatch):
     """Janela com um provedor de texto ligado e a rede trocada por um
     resultado na hora."""
-    from telezapp.nucleo.ia import servico as servico_ia
+    from aurora_social.nucleo.ia import servico as servico_ia
     j.cofre_ia = CofreFalso()
     j.cfg.set("ia_ordem", {"texto": ["gemini"], "traducao": ["gemini"]})
     j.cfg.set("ia_consentimento_texto", ["gemini"])
@@ -6720,7 +6720,7 @@ def test_corrigir_nao_troca_se_a_pessoa_mexeu_na_caixa(j, ia_texto,
     mostrados = []
     monkeypatch.setattr(jm.dialogos, "mostrar_texto",
                         lambda *a, **k: mostrados.append(a))
-    from telezapp.nucleo.ia import servico as servico_ia
+    from aurora_social.nucleo.ia import servico as servico_ia
 
     def mexe(operacao, texto, *a, **k):
         j.caixa.SetValue("ola, e mais coisa")
@@ -6966,7 +6966,7 @@ def test_selecao_em_massa_marca_como_lidas(j):
 
 
 def test_menu_ajuda_abre_a_pagina_do_projeto_e_o_feedback(j, monkeypatch):
-    from telezapp import PAGINA_DO_PROJETO
+    from aurora_social import PAGINA_DO_PROJETO
     abertos = []
     monkeypatch.setattr(jm.webbrowser, "open", lambda url: abertos.append(url) or True)
     assert "pagina_projeto" in j.itens and "feedback" in j.itens
@@ -6979,7 +6979,7 @@ def test_menu_ajuda_abre_a_pagina_do_projeto_e_o_feedback(j, monkeypatch):
 
 
 def test_grupo_de_suporte_entra_pela_conta_ou_abre_o_navegador(j, monkeypatch):
-    from telezapp import GRUPO_DE_SUPORTE
+    from aurora_social import GRUPO_DE_SUPORTE
     abertos, entradas = [], []
     monkeypatch.setattr(jm.webbrowser, "open",
                         lambda url: abertos.append(url) or True)
@@ -7091,7 +7091,7 @@ def test_apagar_para_todos_para_o_audio_e_tira_o_arquivo(jm_midia,
 
 
 def test_botao_limpar_a_conversa_abre_a_limpeza_so_dela(j, monkeypatch):
-    from telezapp.interface import limpeza as ui_limpeza
+    from aurora_social.interface import limpeza as ui_limpeza
     c = _controle(j, "privada", {})
     assert ("&Limpar a conversa...", c.limpar) in [
         (r, f) for r, f in c._botoes()] or any(
@@ -7105,7 +7105,7 @@ def test_botao_limpar_a_conversa_abre_a_limpeza_so_dela(j, monkeypatch):
             self.ao_limpar = ao_limpar
 
         def ShowModal(self):
-            from telezapp.nucleo import limpeza as nl
+            from aurora_social.nucleo import limpeza as nl
             self.ao_limpar(nl.Selecao(nl.MIDIAS))
 
         def Destroy(self):
@@ -7120,7 +7120,7 @@ def test_botao_limpar_a_conversa_abre_a_limpeza_so_dela(j, monkeypatch):
 
 def test_encaminhar_mostra_grupo_sem_conversa_e_cria_a_conversa_de_grupo(
         j, monkeypatch):
-    from telezapp.interface import encaminhar as je
+    from aurora_social.interface import encaminhar as je
     _abrir_com_caixa(j)
     j.contas.p.grupos = [("g9@g.us", "Grupo novo")]
     vistos = {}
@@ -7148,7 +7148,7 @@ def test_encaminhar_mostra_grupo_sem_conversa_e_cria_a_conversa_de_grupo(
 
 def test_nova_mensagem_escolhe_grupo_sem_conversa_e_abre_como_grupo(
         j, monkeypatch):
-    from telezapp.interface import contatos
+    from aurora_social.interface import contatos
     j.contas.p.grupos = [("g9@g.us", "Grupo novo")]
     achados = {}
 
@@ -7297,7 +7297,7 @@ def test_busca_por_criterios_abre_a_janela_com_as_contas(j, monkeypatch):
 
 
 def test_resultado_escolhido_abre_a_conversa_na_mensagem(j, monkeypatch):
-    from telezapp.nucleo import busca as nb
+    from aurora_social.nucleo import busca as nb
     vistos = []
     monkeypatch.setattr(j, "_ver_na_conversa", lambda x: vistos.append(x))
 
@@ -7318,7 +7318,7 @@ def test_resultado_escolhido_abre_a_conversa_na_mensagem(j, monkeypatch):
 
 def test_windows_encerrando_nao_esconde_nem_pergunta_nem_espera_demais(
         j, monkeypatch):
-    from telezapp.interface import bandeja
+    from aurora_social.interface import bandeja
     monkeypatch.setattr(bandeja, "criar", lambda janela: BandejaFalsa())
     j._aplicar_opcao("segundo_plano", True)
     j.Hide = lambda: None
@@ -7375,7 +7375,7 @@ def test_baixar_faltantes_explica_antes_e_nao_comeca_se_a_pessoa_recusar(j):
     jm.wx.MessageBox = lambda texto, *a, **k: perguntas.append(texto) or \
         wx_falso.NO
     try:
-        import telezapp.interface.detalhes as dd
+        import aurora_social.interface.detalhes as dd
         dd.wx.MessageBox = jm.wx.MessageBox
         c.baixar_faltantes()
     finally:
@@ -7389,7 +7389,7 @@ def test_baixar_faltantes_explica_antes_e_nao_comeca_se_a_pessoa_recusar(j):
 
 
 def test_resumo_do_lote_separa_o_que_nao_voltou():
-    import telezapp.interface.detalhes as dd
+    import aurora_social.interface.detalhes as dd
     lote = types.SimpleNamespace(baixadas=2, indisponiveis=0, canceladas=0,
                                  fora_do_celular=3, sem_resposta=1)
     texto = dd.resumo_do_lote(lote)
@@ -7400,7 +7400,7 @@ def test_resumo_do_lote_separa_o_que_nao_voltou():
 
 
 def test_aviso_de_faltantes_diz_de_onde_vem_a_midia():
-    import telezapp.interface.detalhes as dd
+    import aurora_social.interface.detalhes as dd
     whats = dd._onde_buscar_midias(
         m.Conversa("w1", "1", "A", "whatsapp", "privada"))
     assert "também no celular" in whats
@@ -7416,8 +7416,8 @@ def test_aviso_de_faltantes_diz_de_onde_vem_a_midia():
 
 
 def test_baixar_faltantes_baixa_e_diz_o_resumo(j, monkeypatch):
-    import telezapp.interface.detalhes as dd
-    from telezapp.interface import progresso
+    import aurora_social.interface.detalhes as dd
+    from aurora_social.interface import progresso
     _BarraFalsa.criadas.clear()
     monkeypatch.setattr(progresso, "JanelaDeProgresso", _BarraFalsa)
     c = _controle(j)
@@ -7443,7 +7443,7 @@ def test_baixar_faltantes_baixa_e_diz_o_resumo(j, monkeypatch):
 
 
 def test_baixar_faltantes_sem_nada_a_baixar_avisa(j):
-    import telezapp.interface.detalhes as dd
+    import aurora_social.interface.detalhes as dd
     c = _controle(j)
     j.midias = MidiasDeLote([])
     ditas = []
@@ -7458,7 +7458,7 @@ def test_baixar_faltantes_sem_nada_a_baixar_avisa(j):
 
 
 def test_resumo_do_lote_conta_no_singular_e_no_plural():
-    from telezapp.interface.detalhes import resumo_do_lote
+    from aurora_social.interface.detalhes import resumo_do_lote
     l = types.SimpleNamespace(baixadas=0, indisponiveis=1, canceladas=1)
     assert resumo_do_lote(l) == (
         "Não baixei nenhuma mídia. 1 mídia não está mais disponível para "
@@ -7709,7 +7709,7 @@ def test_lote_do_resumo_processa_em_silencio_e_resume_no_fim(j, monkeypatch):
 
         def fechar(self):
             pass
-    from telezapp.interface import progresso
+    from aurora_social.interface import progresso
     monkeypatch.setattr(progresso, "JanelaDeProgresso", Barra)
 
     def processar(x, auto):
@@ -7736,7 +7736,7 @@ def test_enviar_contatos_sem_servico_avisa(j):
 
 
 def _dialogo_de_contatos(monkeypatch, escolhidos, resposta):
-    from telezapp.interface import contatos as jc
+    from aurora_social.interface import contatos as jc
 
     class Dialogo:
         def __init__(self, pai, itens, destino):
@@ -7853,7 +7853,7 @@ def test_foto_baixada_segue_abrindo_direto(j, monkeypatch):
 
 
 def test_salvar_direto_na_pasta_nao_abre_a_janela(j, monkeypatch, tmp_path):
-    from telezapp.interface import salvar
+    from aurora_social.interface import salvar
     monkeypatch.setattr(jm.wx, "FileDialog", lambda *a, **k: 1 / 0,
                         raising=False)
     j.cfg.set("pasta_salvar", str(tmp_path))
@@ -7932,7 +7932,7 @@ def test_silenciar_esconde_e_voltar_mostra(j):
     assert "Ana silenciado" in ditas[-1]
     assert [x.id for x in j._mensagens_atuais()] == ["5", "7"]
     assert not any("da Ana" in t for t in j._itens_msgs)
-    from telezapp.nucleo import silenciados as s
+    from aurora_social.nucleo import silenciados as s
     j.cfg.set("participantes_silenciados", s.sem_participante(
         j.cfg.get("participantes_silenciados"), "t1", "20", "ana@lid"))
     j._silenciados_mudaram(("t1", "20"))
@@ -7966,7 +7966,7 @@ def test_nova_de_silenciado_nao_avisa_nem_conta(j, monkeypatch):
 
 
 def test_gravando_voz_cala_aviso_de_mensagem_nova(j, monkeypatch):
-    from telezapp.midia import gravador as gr
+    from aurora_social.midia import gravador as gr
     j._fechar_conversa()
     conv = j.indice[("t1", "20")]
     sons, ditas = [], []
@@ -8072,7 +8072,7 @@ def test_so_mensagem_de_outro_em_grupo_pode_silenciar(j):
 
 
 def test_detalhes_listam_e_tiram_o_silencio(j, monkeypatch):
-    from telezapp.interface import detalhes as jd
+    from aurora_social.interface import detalhes as jd
     ana, _ = _grupo_com_silenciado(j)
     j._silenciar_participante(ana)
     c = jd.ControleDetalhes(j, j.indice[("t1", "20")])
@@ -8170,7 +8170,7 @@ def test_digitar_vale_para_cada_lista_em_separado(j):
 
 def test_som_da_nova_segue_o_tipo_e_o_proprio_da_conversa(j, monkeypatch,
                                                           tmp_path):
-    from telezapp.nucleo import pacotes_de_som as pk
+    from aurora_social.nucleo import pacotes_de_som as pk
     sons = []
     monkeypatch.setattr(jm, "bipe", lambda tipo, valor=None, servico="": sons.append(
         (tipo, valor)))
@@ -8474,7 +8474,7 @@ def test_exclusoes_no_celular_viram_um_aviso_so(j, monkeypatch):
 
 
 def test_opcoes_que_so_valem_ao_reabrir_e_item_reiniciar(j):
-    from telezapp import config as cfgmod
+    from aurora_social import config as cfgmod
     assert cfgmod.precisa_reabrir("prioridade_abertura")
     assert cfgmod.precisa_reabrir("modo_exibicao")
     assert not cfgmod.precisa_reabrir("tamanho_letra")
@@ -8514,7 +8514,7 @@ class _TeclaLista:
 def test_lista_de_detalhes_tem_selecao_multipla(j):
     """Pedido do responsavel: selecao multipla nas listas, principalmente
     a de midias, com acoes para todas as marcadas."""
-    from telezapp.interface.detalhes import DialogoLista
+    from aurora_social.interface.detalhes import DialogoLista
     falas, pedidas = [], []
     dados = ["a", "b", "c"]
     dlg = DialogoLista(j, "Mídias", "Mídias", (), lambda c: [
@@ -8552,7 +8552,7 @@ def test_lista_de_detalhes_tem_selecao_multipla(j):
 def test_marcas_na_lista_de_contatos_e_bloqueados(j):
     """O ajudante comum de selecao: Control Espaco, Espaco no modo,
     Control A, Esc, e as acoes valem para os marcados ou so para o foco."""
-    from telezapp.interface.marcas import Marcas
+    from aurora_social.interface.marcas import Marcas
     falas = []
     dono = wx_falso.Dialog(j)
     lista = wx_falso.ListBox(dono)
@@ -8673,7 +8673,7 @@ def test_gravacao_vai_para_a_conversa_em_que_comecou(j, tmp_path):
     """Com a janela da gravacao sem travar o programa, a pessoa pode trocar de
     conversa antes de enviar: a gravacao segue para a de origem."""
     import os
-    from telezapp.midia.gravador import Gravacao
+    from aurora_social.midia.gravador import Gravacao
     _abrir_com_caixa(j)
     origem = j.atual
     ogg = tmp_path / "voz-2.ogg"
@@ -8741,7 +8741,7 @@ def test_novo_topico_pede_o_nome_cria_e_abre_o_topico(j, monkeypatch):
             self.alvo, self.args = target, args
 
         def start(self):
-            if getattr(self.alvo, "__module__", "") == "telezapp.acessibilidade.fala":
+            if getattr(self.alvo, "__module__", "") == "aurora_social.acessibilidade.fala":
                 return          # o som toca em thread propria: aqui, mudo
             self.alvo(*self.args)
     monkeypatch.setattr(jm.wx, "TextEntryDialog", Pergunta, raising=False)
@@ -8807,7 +8807,7 @@ def test_toque_espera_o_fim_do_som_e_nao_repete_duas_cadeias(j, monkeypatch):
 
 
 def test_telefone_fora_do_whatsapp_diz_o_motivo_certo(j):
-    from telezapp.nucleo import nova_mensagem as nm
+    from aurora_social.nucleo import nova_mensagem as nm
     j.cfg.salvar_conta({"id": "w1", "servico": "whatsapp", "nome": "Zap"})
 
     class Zap:
@@ -8829,7 +8829,7 @@ def test_telefone_fora_do_whatsapp_diz_o_motivo_certo(j):
     assert ditas[-1].startswith("Não encontrei Fulano")
 
 
-from telezapp.nucleo import lista_conversas as _lc_nucleo  # noqa: E402
+from aurora_social.nucleo import lista_conversas as _lc_nucleo  # noqa: E402
 
 
 def test_estado_da_ultima_mensagem_acompanha_na_lista_de_conversas(j):
@@ -9098,7 +9098,7 @@ def _rotulos_do_menu_de_chamadas(j):
 ])
 def test_menu_de_chamadas_so_tem_o_dos_modulos_instalados(
         j, instalados, tem_link, tem_voz, tem_ligar):
-    from telezapp.nucleo import modulos
+    from aurora_social.nucleo import modulos
     todos = {c: j.itens[c] for c in j.ITENS_POR_MODULO}
     for c, it in todos.items():            # volta tudo antes de esconder
         menu = j._menu_do_item[c]
@@ -9118,7 +9118,7 @@ def test_menu_de_chamadas_so_tem_o_dos_modulos_instalados(
 
 
 def test_meta_ai_volta_ao_menu_mesmo_sem_a_chamada_de_video(j):
-    from telezapp.nucleo import modulos
+    from aurora_social.nucleo import modulos
     menu = j._menu_do_item["meta_ai"]
     menu.Remove(j.itens["nova_chamada_video"])
     if menu.FindItemById(j.itens["meta_ai"].GetId()) is not None:
@@ -9170,7 +9170,7 @@ def test_meta_ai_some_do_menu_com_a_conta_do_whatsapp_desativada(j):
 
 def test_busca_global_aparece_com_conta_do_telegram_e_abre_o_resultado(
         j, monkeypatch):
-    from telezapp.nucleo import busca as busca_nucleo
+    from aurora_social.nucleo import busca as busca_nucleo
     menu = j._menu_do_item["busca_global"]
     assert any(i.rotulo.replace("&", "") == "Busca global no Telegram..."
                for i in menu.itens)                 # o `j` tem conta do Telegram
@@ -9194,7 +9194,7 @@ def test_busca_global_aparece_com_conta_do_telegram_e_abre_o_resultado(
 
 
 def test_busca_global_abre_chat_achado_e_cria_a_conversa(j):
-    from telezapp.nucleo import busca_global as bg
+    from aurora_social.nucleo import busca_global as bg
     conv = m.Conversa("t1", "555", "Canal de notícias", "telegram", "canal",
                       somente_leitura=True)
     adotadas, abertas = [], []
@@ -9377,7 +9377,7 @@ def test_mesclar_mantem_a_transcricao_quando_a_mensagem_chega_de_novo(j):
 
 def test_esc_na_conversa_aberta_pela_busca_global_volta_aos_resultados(
         j, monkeypatch):
-    from telezapp.nucleo import busca_global as bg
+    from aurora_social.nucleo import busca_global as bg
     conv = j.indice[("t1", "20")]
     achado = bg.ResultadoChat(conv, "canal", 10, True)
     janelas = []
@@ -9414,8 +9414,8 @@ def test_esc_na_conversa_aberta_pela_busca_global_volta_aos_resultados(
 
 
 def test_dialogo_da_busca_global_guarda_e_restaura_o_estado():
-    from telezapp.interface.busca_global import DialogoBuscaGlobal
-    from telezapp.nucleo import busca_global as bg
+    from aurora_social.interface.busca_global import DialogoBuscaGlobal
+    from aurora_social.nucleo import busca_global as bg
     conv = m.Conversa("t1", "9", "Canal", "telegram", "canal")
     linhas = [("chat", bg.ResultadoChat(conv, "canal", 10, True), "Canal")]
     d = DialogoBuscaGlobal(None, [("t1", "Tele")], lambda *a: ([], []))
@@ -9491,7 +9491,7 @@ def test_buscar_canais_sem_conta_conectada_avisa(j, monkeypatch):
 
 def test_buscar_canais_abre_a_janela_com_as_funcoes_do_provedor(
         j, monkeypatch):
-    from telezapp.nucleo import canais_whatsapp as cw
+    from aurora_social.nucleo import canais_whatsapp as cw
     criadas = []
 
     class Falsa:
@@ -9540,7 +9540,7 @@ def test_voz_com_legenda_mostra_e_deixa_copiar_a_legenda():
 
 
 def test_link_de_robo_que_nao_existe_diz_o_motivo(j, monkeypatch):
-    from telezapp.nucleo import links_externos as le
+    from aurora_social.nucleo import links_externos as le
     ditas = []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
     monkeypatch.setattr(jm, "bipe", lambda *a, **k: None)
@@ -9554,7 +9554,7 @@ def test_link_de_robo_que_nao_existe_diz_o_motivo(j, monkeypatch):
 
 
 def test_motivos_de_nao_achar_o_usuario_de_um_link():
-    from telezapp.nucleo import links_externos as le
+    from aurora_social.nucleo import links_externos as le
 
     class UsernameInvalidError(Exception):
         pass
@@ -9584,7 +9584,7 @@ def test_botao_entrar_de_robo_abre_a_conversa_em_vez_de_recusar(
 
 
 def test_robo_sem_conversa_oferece_iniciar_e_manda_o_start(j, monkeypatch):
-    from telezapp.nucleo import links_externos as le
+    from aurora_social.nucleo import links_externos as le
     iniciados, perguntas = [], []
 
     class Prov:
@@ -9616,7 +9616,7 @@ editaveis = []
 
 
 def _dialogo_de_agendar(monkeypatch, resultado, resposta):
-    from telezapp.interface import agendadas as ja
+    from aurora_social.interface import agendadas as ja
     criados = []
     del editaveis[:]
 
@@ -9710,7 +9710,7 @@ def test_agendar_cancelado_nao_agenda(j, monkeypatch):
 
 def test_ver_agendadas_abre_a_lista_com_as_funcoes_do_provedor(j, monkeypatch):
     from datetime import datetime
-    from telezapp.interface import agendadas as ja
+    from aurora_social.interface import agendadas as ja
     _abrir_com_caixa(j)
     j.estados["t1"] = ev.CONECTADA
     j.contas.p.PODE_AGENDAR = True
@@ -9840,14 +9840,14 @@ def test_agenda_propria_nao_age_sem_conexao(j):
     assert chamou == []
 
 
-def test_agendar_no_whatsapp_avisa_que_o_telezapp_precisa_estar_aberto(
+def test_agendar_no_whatsapp_avisa_que_o_aurora_social_precisa_estar_aberto(
         j, monkeypatch):
     from datetime import datetime, timedelta
     p = _provedor_de_agenda_local(j)
     _abrir_com_caixa(j)
     p.agendar_texto = lambda *a, **k: (True, "")
     abertas = []
-    from telezapp.interface import agendadas as ja
+    from aurora_social.interface import agendadas as ja
 
     class Dialogo:
         def __init__(self, pai, destino, texto="", local=False, **k):
@@ -9907,8 +9907,8 @@ def test_esc_num_botao_depois_da_lista_vale_o_mesmo_que_na_lista(jm_midia):
 
 def _pacotes_falsos(monkeypatch, tmp_path, j):
     """Dois pacotes (Cristal, Marimba) com um som de nova e um de reacao."""
-    from telezapp.nucleo import pacotes_de_som as pk
-    from telezapp.interface import detalhes as jd
+    from aurora_social.nucleo import pacotes_de_som as pk
+    from aurora_social.interface import detalhes as jd
 
     for nome, conteudo in (("cristal", b"C"), ("marimba", b"M")):
         pasta = tmp_path / nome
@@ -10021,7 +10021,7 @@ def test_grupo_tem_o_evento_de_mencao_na_lista(j, monkeypatch, tmp_path):
 
 def test_reacao_e_voto_usam_o_som_proprio_da_conversa(j, monkeypatch,
                                                       tmp_path):
-    from telezapp.nucleo import pacotes_de_som as pk
+    from aurora_social.nucleo import pacotes_de_som as pk
     origem = tmp_path / "meu.ogg"
     origem.write_bytes(b"som")
     conv = j.indice[("t1", "20")]
@@ -10042,7 +10042,7 @@ def test_reacao_e_voto_usam_o_som_proprio_da_conversa(j, monkeypatch,
 def test_agendar_com_anexos_agenda_cada_arquivo_e_a_legenda_na_primeira(
         j, monkeypatch, tmp_path):
     from datetime import datetime, timedelta
-    from telezapp.midia.envio import Anexo
+    from aurora_social.midia.envio import Anexo
     _abrir_com_caixa(j)
     j.estados["t1"] = ev.CONECTADA
     j.contas.p.PODE_AGENDAR = True
@@ -10073,7 +10073,7 @@ def test_agendar_com_anexos_agenda_cada_arquivo_e_a_legenda_na_primeira(
 def test_agendar_so_audio_no_whatsapp_manda_o_texto_depois(
         j, monkeypatch, tmp_path):
     from datetime import datetime, timedelta
-    from telezapp.midia.envio import Anexo
+    from aurora_social.midia.envio import Anexo
     _abrir_com_caixa(j)
     j.estados["t1"] = ev.CONECTADA
     j.contas.p.PODE_AGENDAR = True
@@ -10098,7 +10098,7 @@ def test_agendar_so_audio_no_whatsapp_manda_o_texto_depois(
 def test_agendar_com_anexos_que_falha_no_segundo_deixa_o_resto(
         j, monkeypatch, tmp_path):
     from datetime import datetime, timedelta
-    from telezapp.midia.envio import Anexo
+    from aurora_social.midia.envio import Anexo
     _abrir_com_caixa(j)
     j.estados["t1"] = ev.CONECTADA
     j.contas.p.PODE_AGENDAR = True
@@ -10437,8 +10437,8 @@ def test_dados_das_contas_em_gerenciar_contas(j, monkeypatch, tmp_path):
 
 
 def test_dialogos_de_backup_tem_a_lista_de_contas():
-    from telezapp.interface import backup as jb
-    from telezapp.nucleo import backup as bk
+    from aurora_social.interface import backup as jb
+    from aurora_social.nucleo import backup as bk
     d = jb.DialogoBackup(None, [("t1", "Um, Telegram"), ("t2", "Dois")])
     d.tipo.SetSelection(jb.SELETIVO)
     assert d.contas() is None                        # todas marcadas
@@ -10504,7 +10504,7 @@ def test_alt4_e_alt5_com_filtros_personalizados(j):
 
 
 def test_filtro_personalizado_vem_de_configuracoes(j):
-    from telezapp.nucleo.configuracoes import ModeloConfiguracoes
+    from aurora_social.nucleo.configuracoes import ModeloConfiguracoes
     mod = ModeloConfiguracoes(j.cfg)
     assert mod.filtros_em_uso() == {"ativo": False, "lista": []}
     mod.filtros_definir({"ativo": True, "lista": [
@@ -10552,7 +10552,7 @@ def _condicoes_falsas(monkeypatch, jf, respostas):
 
 def test_formulario_do_filtro_sugere_o_nome_e_respeita_o_que_a_pessoa_escreve(
         monkeypatch):
-    from telezapp.interface import filtros as jf
+    from aurora_social.interface import filtros as jf
     abertas = _condicoes_falsas(monkeypatch, jf, [
         (["whatsapp"], ["nao_lidas", "grupos", "arquivadas"]),
         ([], ["silenciadas"])])
@@ -10587,7 +10587,7 @@ def m_todas_fora(contas):
 
 def test_formulario_do_filtro_nao_salva_vazio_nem_repetido_e_nao_repete_nome(
         monkeypatch):
-    from telezapp.interface import filtros as jf
+    from aurora_social.interface import filtros as jf
     wx_falso.mensagens.clear()
     _condicoes_falsas(monkeypatch, jf, [([], ["grupos"]), ([], ["grupos"])])
     d = jf.DialogoNovoFiltro(None, _contas_para_filtros(), [
@@ -10616,7 +10616,7 @@ def test_formulario_do_filtro_nao_salva_vazio_nem_repetido_e_nao_repete_nome(
 
 def test_editar_filtro_comeca_com_o_que_ele_ja_tem_e_guarda_o_id(
         monkeypatch):
-    from telezapp.interface import filtros as jf
+    from aurora_social.interface import filtros as jf
     abertas = _condicoes_falsas(monkeypatch, jf, [(["whatsapp"], ["grupos"])])
     velho = {"id": "f1", "nome": "Meu filtro", "contas": ["telegram"],
              "tipos": ["canais"], "nao_tipos": ["silenciadas"]}
@@ -10634,7 +10634,7 @@ def test_editar_filtro_comeca_com_o_que_ele_ja_tem_e_guarda_o_id(
 
 
 def test_janela_de_filtros_cria_edita_renomeia_e_exclui(monkeypatch):
-    from telezapp.interface import filtros as jf
+    from aurora_social.interface import filtros as jf
     guardado = [{"ativo": False, "lista": []}]
     dita = []
     fala = types.SimpleNamespace(falar=lambda t, interromper=False:
@@ -10691,8 +10691,8 @@ def test_janela_de_filtros_cria_edita_renomeia_e_exclui(monkeypatch):
 
 
 def test_backup_completo_leva_tudo_e_o_seletivo_mostra_as_partes():
-    from telezapp.interface import backup as jb
-    from telezapp.nucleo import backup as bk
+    from aurora_social.interface import backup as jb
+    from aurora_social.nucleo import backup as bk
     d = jb.DialogoBackup(None, [("t1", "Um"), ("t2", "Dois")])
     assert d.tipo.GetSelection() == jb.COMPLETO      # o primeiro item
     assert d.tipo.itens == ["Backup completo", "Backup seletivo"]
@@ -10818,7 +10818,7 @@ def test_caixa_do_som_junto_com_a_tela_age_na_hora(chamadas):
 
 # --------------------------------------- o foco nao volta ao inicio
 def test_detalhes_devolvem_o_foco_ao_botao_depois_de_refazer_os_botoes():
-    from telezapp.interface.detalhes import DialogoTexto
+    from aurora_social.interface.detalhes import DialogoTexto
     d = DialogoTexto(None, "Detalhes")
     d.definir(["a"], [("Mensagens fi&xadas", lambda: None),
                       ("Tra&ncar a conversa", lambda: None),
@@ -10843,8 +10843,8 @@ def test_detalhes_devolvem_o_foco_ao_botao_depois_de_refazer_os_botoes():
 
 
 def test_janela_da_chamada_so_move_o_foco_quando_o_estado_muda():
-    from telezapp.interface.chamada import DialogoChamada
-    from telezapp.nucleo import chamadas as ch
+    from aurora_social.interface.chamada import DialogoChamada
+    from aurora_social.nucleo import chamadas as ch
     c = ch.Chamada("t1", "10", "Ana", estado=ch.EM_CHAMADA,
                    suporta_video=True, suporta_tela=True, suporta_som_pc=True)
     d = DialogoChamada(None, c, {k: (lambda *a: None) for k in (
@@ -11081,7 +11081,7 @@ def test_ligar_em_grupo_com_a_caixa_marcada_entra_no_chat_de_voz(j):
 
 
 def test_evento_do_chat_de_voz_abre_fala_e_encerra(j, monkeypatch):
-    from telezapp.nucleo import chat_de_voz as cv
+    from aurora_social.nucleo import chat_de_voz as cv
     monkeypatch.setattr(jm.prioridade, "chamada_em_curso", lambda *a: None)
     monkeypatch.setattr(jm, "bipe", lambda *a, **k: None)
     atualizados = []
@@ -11142,7 +11142,7 @@ def test_sem_a_caixa_dos_avisos_nada_muda_na_lista_nem_fala(j):
 
 
 def test_quem_esta_falando_fala_os_nomes(j):
-    from telezapp.nucleo import chat_de_voz as cv
+    from aurora_social.nucleo import chat_de_voz as cv
     ditas = []
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
     j._quem_fala_no_chat_de_voz()
@@ -11156,7 +11156,7 @@ def test_quem_esta_falando_fala_os_nomes(j):
 
 
 def _com_chat_de_voz_dentro(j, ouvinte=False):
-    from telezapp.nucleo import chat_de_voz as cv
+    from aurora_social.nucleo import chat_de_voz as cv
     c = cv.ChatDeVoz("t1", "-100123", "Amigos", estado=cv.DENTRO,
                      ouvinte=ouvinte, suporta_video=True, suporta_tela=True,
                      suporta_som_pc=True)
@@ -11221,7 +11221,7 @@ def test_em_live_camera_tela_e_som_nao_fazem_nada(j):
 
 
 def test_mudanca_do_que_mandamos_e_falada(j, monkeypatch):
-    from telezapp.nucleo import chat_de_voz as cv
+    from aurora_social.nucleo import chat_de_voz as cv
     monkeypatch.setattr(jm.prioridade, "chamada_em_curso", lambda *a: None)
     monkeypatch.setattr(jm, "bipe", lambda *a, **k: None)
     j._atualizar_dialogo_chat_voz = lambda c: None
@@ -11238,7 +11238,7 @@ def test_mudanca_do_que_mandamos_e_falada(j, monkeypatch):
         "Câmera desligada." in ditas[-1]
 
 
-from telezapp.nucleo import chamadas as ch  # noqa: E402
+from aurora_social.nucleo import chamadas as ch  # noqa: E402
 
 # --------------------- chamadas em grupo do WhatsApp (experimental)
 GRUPO_WA = "120363000000000001@g.us"
@@ -11491,7 +11491,7 @@ def test_nova_enquete_avancada_so_com_a_caixa_experimental(j, monkeypatch):
 def _dialogo_que_escolhe(monkeypatch, *rodadas):
     """Um DialogoEncaminhar falso que escolhe, a cada abertura, a proxima
     lista de destinos de `rodadas`."""
-    from telezapp.interface import encaminhar as je
+    from aurora_social.interface import encaminhar as je
     abertas = []
 
     class Dialogo:
@@ -11615,7 +11615,7 @@ def test_fechar_com_fila_de_encaminhamento_pergunta_e_o_nao_segura(
 # ----------------------------- voz longa: converter em segundo plano
 def test_gravacao_rapida_longa_e_preparada_fora_da_janela_e_sai_sozinha(
         j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     monkeypatch.setattr(GravadorFalso, "decorrido", 460.0)
     ditas = []
@@ -11636,7 +11636,7 @@ def test_gravacao_rapida_longa_e_preparada_fora_da_janela_e_sai_sozinha(
 
 def test_gravacao_rapida_longa_pode_ser_preparada_em_silencio(
         j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     monkeypatch.setattr(GravadorFalso, "decorrido", 460.0)
     ditas = []
@@ -11653,7 +11653,7 @@ def test_gravacao_rapida_longa_pode_ser_preparada_em_silencio(
 
 def test_gravacao_rapida_longa_que_falha_ao_converter_avisa(
         j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE, ErroGravacao
+    from aurora_social.midia.gravador import MICROFONE, ErroGravacao
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     monkeypatch.setattr(GravadorFalso, "decorrido", 300.0)
     ditas = []
@@ -11670,7 +11670,7 @@ def test_gravacao_rapida_longa_que_falha_ao_converter_avisa(
 
 def test_gravacao_rapida_longa_vai_para_a_conversa_onde_foi_parada(
         j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)
     monkeypatch.setattr(GravadorFalso, "decorrido", 200.0)
     guardado = {}
@@ -11687,7 +11687,7 @@ def test_gravacao_rapida_longa_vai_para_a_conversa_onde_foi_parada(
 
 
 def test_gravacao_curta_continua_saindo_na_hora(j, monkeypatch, tmp_path):
-    from telezapp.midia.gravador import MICROFONE
+    from aurora_social.midia.gravador import MICROFONE
     _preparar_gravacao_rapida(j, monkeypatch, tmp_path)           # 4 s
     monkeypatch.setattr(jm, "parar_em_segundo_plano", lambda *a: (_ for _ in (
     )).throw(AssertionError("nao devia ir para segundo plano")))
@@ -11697,7 +11697,7 @@ def test_gravacao_curta_continua_saindo_na_hora(j, monkeypatch, tmp_path):
 
 
 def test_terceira_caixa_so_com_uma_conta_do_servico():
-    from telezapp.nucleo import pastas as pn
+    from aurora_social.nucleo import pastas as pn
     contas = [("t1", "telegram"), ("t2", "telegram"), ("w1", "whatsapp")]
     assert pn.conta_unica("telegram", contas) is None
     assert pn.conta_unica("conta:t2", contas) == "t2"
@@ -11838,7 +11838,7 @@ def test_qr_vencido_na_tela_do_codigo_refaz_em_silencio(j, monkeypatch):
 
 
 def test_em_chamada_cala_aviso_de_mensagem_nova_so_com_a_opcao(j, monkeypatch):
-    from telezapp.nucleo import chamadas as ch_
+    from aurora_social.nucleo import chamadas as ch_
     j._fechar_conversa()
     conv = j.indice[("t1", "20")]
     sons, ditas = [], []
@@ -11886,7 +11886,7 @@ def test_rotulo_encaminhada_e_opcao_ligada_de_fabrica(j):
 
 
 def test_encaminhar_no_telegram_da_mesma_conta_usa_o_encaminhamento_do_servico(j):
-    from telezapp.nucleo import encaminhar as enc
+    from aurora_social.nucleo import encaminhar as enc
     p = _ProvedorQueEncaminha("t1")
     item = enc.Item("texto", "oi", origem=("t1", "50", "7"))
     assert j._enviar_um_item(p, "60", item) == ("ok", None)
@@ -11898,7 +11898,7 @@ def test_encaminhar_no_telegram_da_mesma_conta_usa_o_encaminhamento_do_servico(j
 
 
 def test_encaminhar_sem_a_opcao_reenvia_sem_rotulo(j):
-    from telezapp.nucleo import encaminhar as enc
+    from aurora_social.nucleo import encaminhar as enc
     j.cfg.set("rotulo_encaminhada", False)
     p = _ProvedorQueEncaminha("t1")
     j._enviar_um_item(p, "60", enc.Item("texto", "oi", origem=("t1", "50", "7")))

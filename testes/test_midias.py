@@ -8,20 +8,20 @@ import types
 
 import pytest
 
-from telezapp import config
-from telezapp.armazenamento.banco import Banco
-from telezapp.midia import armazem
-from telezapp.nucleo import eventos as ev
-from telezapp.nucleo import midias
-from telezapp.nucleo import modelos as m
-from telezapp.nucleo.midias import (EM_ANDAMENTO, INICIADO, PRONTA,
+from aurora_social import config
+from aurora_social.armazenamento.banco import Banco
+from aurora_social.midia import armazem
+from aurora_social.nucleo import eventos as ev
+from aurora_social.nucleo import midias
+from aurora_social.nucleo import modelos as m
+from aurora_social.nucleo.midias import (EM_ANDAMENTO, INICIADO, PRONTA,
                                     GerenteMidias)
-from telezapp.provedores import base
+from aurora_social.provedores import base
 
 
 @pytest.fixture(autouse=True)
 def dados(tmp_path, monkeypatch):
-    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    monkeypatch.setenv("AURORA_SOCIAL_DADOS", str(tmp_path / "dados"))
     return tmp_path / "dados"
 
 
