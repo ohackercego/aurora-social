@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Sincroniza o fork Aurora Social com o upstream Aurora Social.
 
-- Busca o upstream (reffehcsoibaf/Aurora Social) e compara com HEAD.
+- Busca o upstream (reffehcsoibaf/TeleZapp) e compara com HEAD.
 - Se houver commit novo: merge; em conflito, pega a versao do upstream e
   re-aplica o rebrand "Aurora Social" sobre ela (modulo Signal e preservado
   com --ours).

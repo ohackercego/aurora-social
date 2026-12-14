@@ -1,6 +1,6 @@
 name: sync-aurora-social
 
-# Detecta atualizacao do original (reffehcsoibaf/Aurora Social) 4x por dia,
+# Detecta atualizacao do original (reffehcsoibaf/TeleZapp) 4x por dia,
 # faz merge preservando o modulo Signal e re-aplica o rebrand Aurora Social.
 
 on:
