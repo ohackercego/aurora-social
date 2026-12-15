@@ -6043,12 +6043,14 @@ class Janela(wx.Frame):
                          "Não consegui mudar o silêncio do membro."),
                         interromper=True)
 
-    def _menu_membro_discord(self, dados):
+    def _menu_membro_discord(self, dados, pai=None):
         """O menu do membro: conversa direta, perfil, menção e — só com a
-        permissão do servidor — expulsar e banir."""
+        permissão do servidor — expulsar e banir. O popup aparece na
+        janela ativa (a lista de membros, quando é dela que veio)."""
         cid, prov = self._conta_discord_da_vista()
         if prov is None:
             return
+        pai = pai or self
         permissoes = prov.permissoes_do_servidor(dados["guild_id"])
         menu = wx.Menu()
         it = menu.Append(wx.ID_ANY, "Conversa direta")
@@ -6089,7 +6091,7 @@ class Janela(wx.Frame):
             self.Bind(wx.EVT_MENU, seguro(lambda e:
                                           self._desconectar_da_sala_discord(
                                               dados)), it)
-        self.PopupMenu(menu)
+        pai.PopupMenu(menu)
         menu.Destroy()
 
     def _desconectar_da_sala_discord(self, dados):
@@ -6098,7 +6100,7 @@ class Janela(wx.Frame):
             return
         if wx.MessageBox("Desconectar %s da sala de voz?" % dados["nome"],
                          "Discord", wx.YES_NO | wx.ICON_QUESTION,
-                         self) != wx.YES:
+                         None) != wx.YES:
             return
         ok = prov.desconectar_da_sala(dados["guild_id"], dados["user_id"])
         self.fala.falar("Desconectei %s da sala." % dados["nome"] if ok
@@ -6344,20 +6346,41 @@ class Janela(wx.Frame):
         dlg = wx.Dialog(None, title="Membros de %s (%d)"
                         % (dados["nome"], len(membros)),
                         style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
-                        size=(480, 520))
+                        size=(480, 560))
         lay = wx.BoxSizer(wx.VERTICAL)
         lay.Add(wx.StaticText(dlg, label="Setas navegam, Enter abre a "
                               "conversa direta, aplicações abre as ações "
                               "do membro, Escape fecha."), 0, wx.ALL, 10)
+        botoes = wx.BoxSizer(wx.HORIZONTAL)
+
+        def refiltrar(modo):
+            caixa.Clear()
+            for mem in membros:
+                online = mem.get("status", "") in ("online", "dnd", "idle")
+                if modo == "online" and not online:
+                    continue
+                if modo == "offline" and online:
+                    continue
+                rotulo_m = mem["nome"]
+                if mem.get("cargo"):
+                    rotulo_m = "%s: %s" % (mem["cargo"], rotulo_m)
+                if mem.get("bot"):
+                    rotulo_m += " [bot]"
+                caixa.Append(rotulo_m)
+            caixa.SetSelection(0)
+
+        for rotulo_b, modo in (("Todos", "todos"), ("Somente online",
+                                                    "online"),
+                               ("Somente offline", "offline")):
+            b = wx.Button(dlg, label=rotulo_b)
+            botoes.Add(b, 0, wx.RIGHT, 6)
+            b.Bind(wx.EVT_BUTTON, lambda e, m=modo: refiltrar(m))
+        b_fechar = wx.Button(dlg, label="Fechar")
+        b_fechar.Bind(wx.EVT_BUTTON, lambda e: dlg.Close())
+        botoes.Add(b_fechar, 0, wx.RIGHT, 6)
+        lay.Add(botoes, 0, wx.LEFT | wx.BOTTOM, 10)
         caixa = wx.ListBox(dlg, choices=[], style=wx.LB_NEEDED_SB,
                            name="Membros do servidor")
-        for mem in membros:
-            rotulo_m = mem["nome"]
-            if mem.get("cargo"):
-                rotulo_m = "%s: %s" % (mem["cargo"], rotulo_m)
-            if mem.get("bot"):
-                rotulo_m += " [bot]"
-            caixa.Append(rotulo_m)
         lay.Add(caixa, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         dlg.SetSizer(lay)
         self._janela_membros_discord = dlg
@@ -6366,24 +6389,36 @@ class Janela(wx.Frame):
             k = caixa.GetSelection()
             if k == wx.NOT_FOUND:
                 return None
-            mem = membros[k]
-            return {"conta_id": cid, "tipo": "membro",
-                    "user_id": mem["id"], "guild_id": dados["guild_id"],
-                    "nome": mem["nome"]}
+            rotulo_s = caixa.GetString(k)
+            for mem in membros:
+                if rotulo_s.startswith(mem["nome"]):
+                    return {"conta_id": cid, "tipo": "membro",
+                            "user_id": mem["id"],
+                            "guild_id": dados["guild_id"],
+                            "nome": mem["nome"]}
+            return None
 
         def abrir_dm(e=None):
             m = membro_selecionado()
-            if m is not None:
-                self._abrir_dm_discord(m)
+            if m is None:
+                self.fala.falar("Escolha um membro primeiro.",
+                                interromper=True)
+                return
+            self.fala.falar("Abrindo a conversa direta com %s." % m["nome"],
+                            interromper=True)
+            self._abrir_dm_discord(m)
         dlg.Bind(wx.EVT_CHAR_HOOK,
                  lambda e: (abrir_dm() if e.GetKeyCode() == wx.WXK_RETURN
                             else (dlg.Close() if e.GetKeyCode() ==
                                   wx.WXK_ESCAPE else e.Skip())))
         caixa.Bind(wx.EVT_LISTBOX_DCLICK, abrir_dm)
         caixa.Bind(wx.EVT_CONTEXT_MENU,
-                   lambda e: (lambda m: self._menu_membro_discord(m)
-                              if m is not None else None)(
+                   lambda e: (lambda m: self._menu_membro_discord(m, pai=caixa)
+                              if m is not None else
+                              self.fala.falar("Escolha um membro primeiro.",
+                                              interromper=True))(
                                   membro_selecionado()))
+        refiltrar("todos")
         dlg.Show()
         caixa.SetFocus()
 
@@ -6605,7 +6640,7 @@ class Janela(wx.Frame):
                                                           dados.get("guild",
                                                                     "")),
                          "Discord", wx.YES_NO | wx.ICON_WARNING,
-                         self) != wx.YES:
+                         None) != wx.YES:
             return
         ok = prov.expulsar_do_servidor(dados["guild_id"], dados["user_id"])
         self.fala.falar("Expulsei %s." % dados["nome"] if ok else
@@ -6618,7 +6653,7 @@ class Janela(wx.Frame):
             return
         if wx.MessageBox("Banir %s do servidor? Esta ação é permanente."
                          % dados["nome"], "Discord", wx.YES_NO
-                         | wx.ICON_WARNING, self) != wx.YES:
+                         | wx.ICON_WARNING, None) != wx.YES:
             return
         ok = prov.banir_do_servidor(dados["guild_id"], dados["user_id"])
         self.fala.falar("Bani %s." % dados["nome"] if ok else
@@ -14219,6 +14254,10 @@ class Janela(wx.Frame):
         if self._pode_recompartilhar(sel):
             opcoes.append(("Recompartilhar o status...",
                            self._recompartilhar_status))
+        opcoes += [("Copiar a transcrição ou descrição",
+                    lambda: self._ia_ver(self._mensagem_selecionada())),
+                   ("Transcrever o áudio ou descrever a mídia",
+                    self._transcrever_descrever)]
         opcoes += [("Encaminhar...", self._encaminhar),
                    ("Detalhes", self._detalhes),
                    ("Apagar mensagem...", self._apagar_mensagem)]

@@ -78,6 +78,7 @@ class ProvedorDiscord(Provedor):
         self._loop = None
         self._pronto = threading.Event()
         self._guilds = {}          # id -> {"nome", "canais": [...]}
+        self._canal_guild = {}     # id do canal -> id do servidor (todos)
         self._conversas = {}       # id da conversa -> Conversa (cache)
         self._trava = threading.Lock()
         self._enviadas = deque(maxlen=200)   # ids publicados naqui (eco vira)
@@ -247,9 +248,17 @@ class ProvedorDiscord(Provedor):
         if self._client is None:
             return
         self._guilds = {}
+        self._canal_guild = {}
         for guild in self._client.guilds:
             canais = []
             eu = getattr(guild, "me", None)
+            for canal in list(guild.text_channels) + \
+                    list(guild.voice_channels):
+                # o mapa canal->servidor vale para TODOS os canais (visíveis
+                # e ocultos): o mute do servidor e as fixadas consultam por
+                # qualquer canal da conta
+                with self._trava:
+                    self._canal_guild[str(canal.id)] = str(guild.id)
             for canal in guild.text_channels:
                 if not self._canal_visivel(canal, eu):
                     continue        # canal que a conta não vê: nem aparece
@@ -553,6 +562,12 @@ class ProvedorDiscord(Provedor):
         self._publicar_conversas()
 
     def _guild_do_canal(self, cid):
+        # o mapa completo (canal -> servidor) cobre também os canais
+        # ocultos, que não estão na árvore
+        with self._trava:
+            gid = self._canal_guild.get(str(cid))
+        if gid:
+            return gid
         for gid, g in self._guilds.items():
             if any(c["id"] == cid for c in g["canais"]):
                 return gid
@@ -594,10 +609,11 @@ class ProvedorDiscord(Provedor):
                 except Exception:
                     cargo = ""
                 nome = getattr(membro, "display_name", "") or ""
+                status = str(getattr(membro, "status", "") or "")
                 with self._trava:
                     self._nomes[str(membro.id)] = nome
                 membros.append({"id": str(membro.id), "nome": nome,
-                                "cargo": cargo,
+                                "cargo": cargo, "status": status,
                                 "bot": bool(getattr(membro, "bot", False))})
             self._membros[gid] = membros
         # NOTA: a lista completa de membros não é alcançável por conta de
@@ -1720,7 +1736,8 @@ class ProvedorDiscord(Provedor):
             except Exception:
                 log.exception("erro ao salvar a fixada")
             self.barramento.publicar(ev.MensagemAtualizada(
-                self.conta.id, msg.conversa_id, msg, "fixada"))
+                self.conta.id, msg.conversa_id, msg, "fixada",
+                quem="Você"))
 
         threading.Thread(target=trabalho, daemon=True,
                          name="discord-fixar").start()
