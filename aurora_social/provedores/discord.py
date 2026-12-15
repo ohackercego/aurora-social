@@ -255,20 +255,33 @@ class ProvedorDiscord(Provedor):
         self._publicar_conversas()
 
     def _sincronizar_dms(self):
-        """As DMs da conta (private_channels) viram conversas privadas."""
-        if self._client is None:
+        """As DMs da conta, pela rota REST de canais privados (o READY da
+        biblioteca não traz a lista completa)."""
+        if not self._pronto.is_set():
             return
-        try:
-            privadas = dict(self._client.private_channels)
-        except Exception:
-            privadas = {}
+        resposta = self._rest("GET", "/users/@me/channels")
+        if resposta is None:
+            return
         novas = []
         with self._trava:
-            for canal in privadas.values():
-                cid = str(canal.id)
-                nome = (getattr(getattr(canal, "recipient", None),
-                                "display_name", None)
-                        or "Conversa direta")
+            for canal in resposta or []:
+                if canal.get("type") not in (1, 3):
+                    continue
+                cid = str(canal.get("id") or "")
+                if not cid:
+                    continue
+                destinatarios = canal.get("recipients") or []
+                nome = ""
+                if destinatarios:
+                    nome = (destinatarios[0].get("global_name")
+                            or destinatarios[0].get("username") or "")
+                if canal.get("type") == 3 and len(destinatarios) > 1:
+                    nomes = ", ".join(
+                        d.get("global_name") or d.get("username", "")
+                        for d in destinatarios[:3])
+                    nome = "Grupo: %s" % nomes
+                if not nome:
+                    nome = "Conversa direta"
                 conv = self._conversas.get(cid)
                 if conv is None:
                     try:
@@ -932,25 +945,50 @@ class ProvedorDiscord(Provedor):
 
     # -------------------------------------------------------- mensagens
     def carregar_mensagens(self, conversa_id, limite=50):
-        if not self._pronto.is_set():
-            return []
-        canal = self._canal(int(conversa_id))
-        if canal is None:
-            return []
+        """As mensagens guardadas na hora; a leitura do canal roda em
+        segundo plano e chega como ev.MensagensCarregadas (o gateway segue
+        ouvindo em tempo real durante isso)."""
+        guardadas = []
+        try:
+            guardadas = self.banco.mensagens(self.conta.id, conversa_id,
+                                             limite)
+        except Exception:
+            log.exception("erro ao ler as mensagens guardadas")
+        if self._pronto.is_set():
+            canal = self._canal(int(conversa_id))
+            if canal is not None:
+                threading.Thread(
+                    target=self._historico_em_segundo_plano,
+                    args=(canal, conversa_id, limite), daemon=True,
+                    name="discord-historico").start()
+        return guardadas
+
+    def _historico_em_segundo_plano(self, canal, conversa_id, limite):
+        """A leitura do histórico fora da interface; o resultado chega como
+        ev.MensagensCarregadas (sem 403 silencioso: avisa a pessoa)."""
         futuro = asyncio.run_coroutine_threadsafe(
             self._ler_historico(canal, limite), self._loop)
         try:
-            brutas = futuro.result(20)
+            brutas = futuro.result(30)
+        except discord.errors.Forbidden:
+            log.warning("sem acesso ao histórico do canal %s", conversa_id)
+            self.barramento.publicar(ev.Aviso(
+                self.conta.id, "A conta não pode ler o histórico deste "
+                "canal no Discord."))
+            return
         except Exception:
             log.exception("erro ao ler o histórico do canal")
-            return []
+            self.barramento.publicar(ev.Aviso(
+                self.conta.id, "Não consegui ler o histórico deste canal."))
+            return
         msgs = [self._mensagem_do_discord(conversa_id, m)
                 for m in reversed(brutas)]
         try:
             self.banco.salvar_mensagens(msgs)
         except Exception:
             log.exception("erro ao salvar o histórico")
-        return msgs
+        self.barramento.publicar(ev.MensagensCarregadas(
+            self.conta.id, conversa_id, msgs))
 
     async def _ler_historico(self, canal, limite):
         return [m async for m in canal.history(limit=limite)]

@@ -2046,6 +2046,7 @@ class Janela(wx.Frame):
                              seguro(lambda e: self._abrir_selecionada_na_lista()))
         self.lista_conv.Bind(wx.EVT_KEY_DOWN,
                              seguro(self._tecla_conversas_discord))
+        self._aberta_da_arvore = False
         self.lista_conv.Bind(wx.EVT_CONTEXT_MENU, seguro(self._menu_conversa))
         self.lista_msgs.Bind(wx.EVT_CONTEXT_MENU, seguro(self._menu_mensagem))
         self.lista_msgs.Bind(wx.EVT_KEY_DOWN, self._tecla_mensagens)
@@ -3667,7 +3668,7 @@ class Janela(wx.Frame):
             self.fala.falar("Não achei o ponto em que você parou; abri no "
                             "%s." % ("marcador de não lidas"
                                      if self.marcador_id else "fim"))
-        if primeira:
+        if primeira and not getattr(self, "_aberta_da_arvore", False):
             self._dar_foco_as_mensagens()
 
     @staticmethod
@@ -5749,6 +5750,7 @@ class Janela(wx.Frame):
         if dados["tipo"] != "texto":
             self.fala.falar(dados["nome"], interromper=True)
             return
+        self._aberta_da_arvore = True
         conv = self.indice.get((dados["conta_id"], dados["canal"]))
         if conv is None:
             try:
@@ -5827,6 +5829,7 @@ class Janela(wx.Frame):
                             if c.id == dados["canal"])
             except StopIteration:
                 return
+        self._aberta_da_arvore = True
         self._abrir_conversa(conv)
 
     # ----------------- aplicações do servidor, membros e perfil ----------
@@ -9043,6 +9046,7 @@ class Janela(wx.Frame):
 
     @seguro
     def _abrir_selecionada_na_lista(self):
+        self._aberta_da_arvore = False
         conv = self._conversa_selecionada()
         if conv is None:
             i = self.lista_conv.GetSelection()
