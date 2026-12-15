@@ -2111,6 +2111,17 @@ class ProvedorDiscord(Provedor):
         if not conversa_id or self._voz is None:
             return
         gente = self._lista_dos_participantes(conversa_id)
+        try:
+            gid_d = self._guild_do_canal(conversa_id)
+            g_d = self._guild_obj(gid_d) if gid_d else None
+            vs = getattr(g_d, "_voice_states", {}) if g_d else {}
+            log.info("Discord: sala %s — gente=%d, voice_states=%d %s",
+                     conversa_id, len(gente), len(vs or {}),
+                     {str(k): str(v.channel.id if getattr(v, "channel", None)
+                                     else None)
+                      for k, v in (vs or {}).items()})
+        except Exception:
+            log.exception("diagnóstico dos participantes")
         lista = tuple((uid, nome_g, _CH_CONECTADO) for uid, nome_g in gente)
         if lista == self._ultimos_participantes:
             return

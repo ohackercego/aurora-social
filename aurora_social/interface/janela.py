@@ -9281,11 +9281,22 @@ class Janela(wx.Frame):
         c = self.chamada
         p = self._provedor_de_chamada(c.conta_id) if c else None
         if c is None or p is None or c.estado != ch.EM_CHAMADA:
+            log.info("chamada: silenciar %s ignorado (estado=%s, prov=%s)",
+                     silenciar, getattr(c, "estado", "?"), p is not None)
             return
-        p.silenciar_chamada(c.conversa_id, silenciar)
+        ok = p.silenciar_chamada(c.conversa_id, silenciar)
+        log.info("chamada: silenciar=%s ok=%s dlg=%s", silenciar, ok,
+                 self.dlg_chamada is not None)
         c.mudo = bool(silenciar)
         self.fala.falar(ch.fala_mudo(c.mudo), interromper=True)
         self._atualizar_dialogo_chamada(c)
+        # o botão sempre acompanha (mesmo se o objeto do diálogo mudou)
+        if self.dlg_chamada is not None:
+            try:
+                self.dlg_chamada.chamada.mudo = c.mudo
+                self.dlg_chamada.mostrar()
+            except Exception:
+                pass
 
     @seguro
     def _alternar_mudo(self):
@@ -9385,6 +9396,8 @@ class Janela(wx.Frame):
         g = (getattr(prov, "_guilds", {}) or {}).get(gid) or {}
         salas = [canal for canal in g.get("canais") or []
                  if canal["tipo"] == "voz"]
+        log.info("mover membro %s: conversa=%s gid=%r salas=%s",
+                 nome, c.conversa_id, gid, [s["nome"] for s in salas])
         if not salas:
             self.fala.falar("Este servidor não tem salas de voz.",
                             interromper=True)
