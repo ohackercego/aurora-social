@@ -84,6 +84,8 @@ class ProvedorDiscord(Provedor):
         self._membros = {}         # id do servidor -> [{id, nome, cargo, bot}]
         self._admin = {}           # id do servidor -> bool
         self._servidor_mudo = {}   # id do servidor -> bool (mute do servidor)
+        self._nivel_servidor = {}  # id do servidor -> nível de notificação
+        self._nivel_canal = {}     # id do canal -> nível (override)
         self._voz_tarefa = None    # o FFmpegOpusAudio do microfone em jogo
 
     # ------------------------------------------------------------ ciclo
@@ -292,8 +294,9 @@ class ProvedorDiscord(Provedor):
                 log.exception("erro ao salvar as DMs")
 
     def _sincronizar_lidas(self):
-        """As não lidas do read-state do Discord (last_acked_id) sobre as
-        guardadas aqui: conta as mensagens dos outros depois do último ack."""
+        """As não lidas do read-state do Discord (last_acked_id): o canal
+        só tem novidade quando o last_message_id dele passou do ack; a
+        contagem no banco roda só nesses."""
         if not config_global.Config().get("discord_sincronizar_lidas"):
             return
         if self._client is None:
@@ -319,15 +322,19 @@ class ProvedorDiscord(Provedor):
             ultimo = int(getattr(leitura, "last_acked_id", 0) or 0)
             if ultimo <= 0:
                 continue
-            try:
+            nova = 0
+            canal = self._canal(int(conv.id))
+            ultima = int(getattr(canal, "last_message_id", 0) or 0) \
+                if canal is not None else 0
+            if ultima > ultimo:
                 contar = getattr(self.banco, "nao_lidas_apos", None)
-                if contar is None:
-                    continue
-                qtd = contar(self.conta.id, conv.id, ultimo)
-            except Exception:
-                continue
-            if qtd != conv.nao_lidas:
-                conv.nao_lidas = qtd
+                if contar is not None:
+                    try:
+                        nova = contar(self.conta.id, conv.id, ultimo)
+                    except Exception:
+                        continue
+            if nova != conv.nao_lidas:
+                conv.nao_lidas = nova
                 mudaram.append(conv)
         if mudaram:
             try:
@@ -378,34 +385,71 @@ class ProvedorDiscord(Provedor):
         if not config_global.Config().get("discord_sincronizar_silenciados"):
             return
         mudaram = []
+        mutados = 0
         for gid, convs in self._guilds_com_conversas().items():
             gs = self._ajustes_do_servidor(gid)
             if gs is None:
                 continue
+            mudo_g = bool(getattr(gs, "muted", False))
+            mutados += 1 if mudo_g else 0
             mudaram.extend(self._aplicar_silenciados(gid, gs, convs))
+        try:
+            ajustes_todos = dict(getattr(self._client._connection,
+                                         "guild_settings", {}) or {})
+            mutados = sum(1 for gs in ajustes_todos.values()
+                          if bool(getattr(gs, "muted", False)))
+            overrides = sum(len(getattr(gs, "channel_overrides", []) or [])
+                            for gs in ajustes_todos.values())
+            log.info("Discord: silenciados do gateway: %d servidores com "
+                     "mute, %d overrides de canal; %d conversas mudaram",
+                     mutados, overrides, len(mudaram))
+        except Exception:
+            log.info("Discord: %d conversas mudaram de estado de silêncio",
+                     len(mudaram))
         self._salvar_silenciados(mudaram)
 
     def _aplicar_silenciados(self, gid, gs, convs):
         """Aplica o mute lido das configurações nas conversas do servidor;
         devolve as que mudaram. O mute do SERVIDOR inteiro fica em
-        `_servidor_mudo` e vale para a chegada de mensagem em todos."""
+        `_servidor_mudo`; os níveis (todas/menções/nenhuma) do servidor e
+        dos overrides ficam em `_nivel_canal` para a chegada decidir o
+        aviso (level none silencia; only_mentions silencia sem menção)."""
         servidor_mudo = bool(getattr(gs, "muted", False))
         self._servidor_mudo[gid] = servidor_mudo
+        with self._trava:
+            self._nivel_servidor[gid] = int(getattr(
+                getattr(gs, "level", None), "value", 3))
         overrides = {}
         for override in getattr(gs, "channel_overrides", []) or []:
             cid_o = str(getattr(override, "_channel_id", "") or "")
             if cid_o:
                 overrides[cid_o] = override
+                with self._trava:
+                    self._nivel_canal[cid_o] = int(getattr(
+                        getattr(override, "level", None), "value", 3))
         mudaram = []
         for conv in convs:
             por_canal = overrides.get(conv.id)
             mudo = servidor_mudo or bool(por_canal.muted) \
                 if por_canal is not None else servidor_mudo
+            if por_canal is not None and int(getattr(
+                    getattr(por_canal, "level", None), "value", 3)) == 2:
+                mudo = True
             ate = -1.0 if mudo else 0.0
             if ate != conv.silenciada_ate:
                 conv.silenciada_ate = ate
                 mudaram.append(conv)
         return mudaram
+
+    def _nivel_efetivo(self, cid, gid):
+        """O nível de notificação efetivo do canal: 0 = todas, 1 = só
+        menções, 2 = nenhuma, 3 = sem informação."""
+        with self._trava:
+            nivel = self._nivel_canal.get(cid)
+        if nivel is not None and nivel != 3:
+            return nivel
+        with self._trava:
+            return self._nivel_servidor.get(gid, 3)
 
     def _guilds_com_conversas(self):
         """{id do servidor: [conversas de canal]} dos canais de texto."""
@@ -419,26 +463,6 @@ class ProvedorDiscord(Provedor):
             if gid:
                 com_canal.setdefault(gid, []).append(conv)
         return com_canal
-
-    def _aplicar_silenciados(self, gid, ajustes, convs):
-        """Aplica o mute lido das configurações nas conversas do servidor;
-        devolve as que mudaram. O mute do SERVIDOR inteiro fica em
-        `_servidor_mudo` e vale para a chegada de mensagem em todos."""
-        overrides = (ajustes or {}).get("channel_overrides") or {}
-        servidor_mudo = bool((ajustes or {}).get("muted"))
-        self._servidor_mudo[gid] = servidor_mudo
-        mudaram = []
-        for conv in convs:
-            por_canal = overrides.get(conv.id) or {}
-            mudo = bool(por_canal.get("muted")) or servidor_mudo
-            ate = -1.0 if mudo else 0.0
-            if not mudo and (por_canal.get("mute_config") or {}).get(
-                    "end_time"):
-                ate = float(por_canal["mute_config"]["end_time"])
-            if ate != conv.silenciada_ate:
-                conv.silenciada_ate = ate
-                mudaram.append(conv)
-        return mudaram
 
     def _salvar_silenciados(self, mudaram):
         if not mudaram:
@@ -1025,6 +1049,15 @@ class ProvedorDiscord(Provedor):
             log.exception("erro ao guardar a mensagem")
         mudo = (conv.silenciada()
                 or self._servidor_mudo.get(self._guild_do_canal(cid), False))
+        nivel = self._nivel_efetivo(cid, self._guild_do_canal(cid))
+        menciona = bool(getattr(m, "mention_everyone", False)) or (
+            self._client.user in (getattr(m, "mentions", None) or [])
+            if self._client is not None and getattr(self._client, "user",
+                                                    None) else False)
+        if nivel == 2:
+            mudo = True
+        elif nivel == 1 and not menciona and not msg.minha:
+            mudo = True
         self.barramento.publicar(ev.MensagemNova(
             msg, conversa=conv, enviada_daqui=False,
             silenciosa=bool(mudo)))
