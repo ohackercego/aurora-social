@@ -223,17 +223,61 @@ class LoginQrDiscord:
 
     async def _trocar_ticket_por_token(self, sessao, ticket, chave):
         self.ao_status("Obtendo o acesso da conta...")
+        # Cabecalhos do cliente web de login: sem eles o motor de risco do
+        # Discord pede captcha no login remoto (captcha_key/sitekey/rqdata).
+        propriedades = json.dumps({
+            "os": "Windows",
+            "browser": "Chrome",
+            "device": "",
+            "system_locale": "pt-BR",
+            "browser_version": "131.0.0.0",
+            "browser_user_agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                                   "AppleWebKit/537.36 (KHTML, like Gecko) "
+                                   "Chrome/131.0.0.0 Safari/537.36"),
+            "os_version": "10.0.0",
+            "referrer": "https://discord.com/",
+            "referring_domain": "discord.com",
+            "referrer_current": "",
+            "referring_domain_current": "",
+            "release_channel": "stable",
+            "client_build_number": 0,
+            "client_event_source": None,
+        }, separators=(",", ":"))
+        cabecalhos = {
+            "X-Super-Properties": base64.b64encode(
+                propriedades.encode("utf-8")).decode("utf-8"),
+            "X-Discord-Locale": "pt-BR",
+            "X-Discord-Timezone": "America/Sao_Paulo",
+            "Origin": "https://discord.com",
+            "Referer": "https://discord.com/",
+        }
         dados = {}
         token_cifrado = ""
         for base in ("https://discord.com/api/v9",
                      "https://discord.com/api/v10"):
             async with sessao.post(base + "/users/@me/remote-auth/login",
-                                   json={"ticket": ticket}) as resposta:
+                                   json={"ticket": ticket},
+                                   headers=cabecalhos) as resposta:
                 dados = await resposta.json(content_type=None)
-            token_cifrado = (dados or {}).get("encrypted_token") or ""
-            if token_cifrado:
-                break
+                if resposta.status != 200:
+                    log.warning("QR: POST %s -> HTTP %s: %s", base,
+                                resposta.status, str(dados)[:300])
+            if isinstance(dados, dict):
+                token_cifrado = dados.get("encrypted_token") or ""
+                if token_cifrado:
+                    break
+                if "captcha_key" in dados:
+                    log.warning("QR: o Discord pediu captcha na troca do "
+                                "ticket (servico %s, sitekey %s, sessao %s, "
+                                "rqdata %d bytes)",
+                                dados.get("captcha_service"),
+                                dados.get("captcha_sitekey"),
+                                dados.get("captcha_session_id"),
+                                len(str(dados.get("captcha_rqdata") or "")))
         if not token_cifrado:
+            if isinstance(dados, dict) and "captcha_key" in dados:
+                self.ao_status("O Discord pediu um captcha para liberar o "
+                               "acesso. Cole o token na outra aba.")
             log.warning("QR: login sem token cifrado: %s", list(dados or {}))
             self.ao_status("O Discord nao devolveu o acesso. Cole o "
                            "token na outra aba.")
