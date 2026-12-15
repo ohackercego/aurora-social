@@ -462,6 +462,7 @@ class ProvedorDiscord(Provedor):
             log.info("Discord: %d conversas mudaram de estado de silêncio",
                      len(mudaram))
         self._salvar_silenciados(mudaram)
+        self._silenciar_padrao()
 
     def _aplicar_silenciados(self, gid, gs, convs):
         """Aplica o mute lido das configurações nas conversas do servidor;
@@ -727,8 +728,11 @@ class ProvedorDiscord(Provedor):
             type=tipos.get(tipo, "text"))
         return ok
 
-    def criar_cargo_no_servidor(self, gid, nome):
-        ok, _ = self._lib_http("create_role", guild_id=int(gid), name=nome)
+    def criar_cargo_no_servidor(self, gid, nome, cor=None):
+        campos = {"name": nome}
+        if cor:
+            campos["colour"] = int(cor.lstrip("#"), 16)
+        ok, _ = self._lib_http("create_role", guild_id=int(gid), **campos)
         return ok
 
     def editar_servidor(self, gid, nome="", descricao=""):
@@ -771,7 +775,7 @@ class ProvedorDiscord(Provedor):
 
     def auditoria_do_servidor(self, gid):
         ok, resposta = self._lib_http("get_audit_logs", guild_id=int(gid),
-                                      limit=20)
+                                      limit=100)
         if not ok:
             return None
         nomes = {u.get("id"): (u.get("global_name") or
@@ -782,7 +786,7 @@ class ProvedorDiscord(Provedor):
             for canal in g["canais"]:
                 nomes_canais[canal["id"]] = canal["nome"]
         saida = []
-        for e in (resposta or {}).get("audit_log_entries", [])[:20]:
+        for e in (resposta or {}).get("audit_log_entries", [])[:100]:
             acao = self.ACOES_AUDITORIA.get(
                 e.get("action_type"), "ação %s" % e.get("action_type"))
             alvo = str(e.get("target_id", "") or "")
@@ -835,6 +839,31 @@ class ProvedorDiscord(Provedor):
             return None
         return [(str(m.id), getattr(m.author, "display_name", ""),
                  m.content or "") for m in brutas]
+
+    def timeout_do_membro(self, gid, user_id, minutos=10):
+        """Silencia o membro (timeout) por `minutos` (0 = remover)."""
+        guild = self._guild_obj(gid)
+        if guild is None:
+            return False
+        membro = guild.get_member(int(user_id))
+        if membro is None:
+            return False
+
+        async def trabalho():
+            from datetime import datetime, timedelta, timezone
+            if minutos:
+                await membro.timeout(datetime.now(timezone.utc) +
+                                     timedelta(minutes=int(minutos)))
+            else:
+                await membro.timeout(None)
+
+        futuro = asyncio.run_coroutine_threadsafe(trabalho(), self._loop)
+        try:
+            futuro.result(15)
+            return True
+        except Exception as e:
+            log.warning("Discord: timeout do membro falhou: %s", str(e)[:120])
+            return False
 
     def perfil_do_membro(self, gid, user_id):
         guild = self._guild_obj(gid)
@@ -910,6 +939,29 @@ class ProvedorDiscord(Provedor):
                    if silenciar else None},
             guild_id=int(gid))
         return resposta is not None
+
+    def silenciar_todos_os_servidores(self):
+        """Silencia na conta TODOS os servidores que ainda não estão
+        (a opção 'silenciar todos por padrão' e o item do menu)."""
+        ok = 0
+        for gid in list(self._guilds.keys()):
+            try:
+                if not self.silenciado_servidor(gid):
+                    if self.silenciar_servidor(gid, True):
+                        ok += 1
+            except Exception:
+                log.exception("erro ao silenciar o servidor %s", gid)
+        log.info("Discord: silenciados %d servidores de uma vez", ok)
+        return ok
+
+    def _silenciar_padrao(self):
+        """A opção 'silenciar todos os servidores por padrão' ligada:
+        aplica ao conectar."""
+        try:
+            if config_global.Config().get("discord_silenciar_todos_padrao"):
+                self.silenciar_todos_os_servidores()
+        except Exception:
+            log.exception("erro no silenciar por padrão")
 
     def estatisticas_do_servidor(self, gid):
         """As contagens do servidor, para a caixa de estatísticas."""

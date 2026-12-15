@@ -5697,25 +5697,10 @@ class Janela(wx.Frame):
                                        "pode_falar":
                                            canal.get("pode_falar", False)})
             if self.cfg.get("discord_mostrar_membros"):
-                membros = []
-                try:
-                    membros = prov.membros_do_servidor(gid) or []
-                except Exception:
-                    membros = []
-                if membros:
-                    ramo_m = arv.AppendItem(servidor, "Membros (%d)"
-                                            % len(membros))
-                    for mem in membros:
-                        rotulo_m = mem["nome"]
-                        if mem.get("cargo"):
-                            rotulo_m = "%s: %s" % (mem["cargo"], rotulo_m)
-                        if mem.get("bot"):
-                            rotulo_m += " [bot]"
-                        item_m = arv.AppendItem(ramo_m, rotulo_m)
-                        arv.SetItemData(item_m, {
-                            "conta_id": cid, "tipo": "membro",
-                            "user_id": mem["id"], "guild_id": gid,
-                            "nome": mem["nome"]})
+                # a lista de membros NÃO fica na árvore (o dono pediu para
+                # tirar): abre pelo menu de aplicações do servidor, numa
+                # janela própria com o menu de ações do membro
+                pass
         dms = []
         try:
             dms = [c for c in self.banco.conversas(cid)
@@ -5834,6 +5819,17 @@ class Janela(wx.Frame):
         if dados.get("tipo") == "membro":
             self._abrir_dm_discord(dados)
             return
+        if dados.get("tipo") == "servidor" or \
+                dados.get("tipo") == "categoria":
+            try:
+                arv = self.arvore_discord
+                arv.Expand(dados.get("_item") or arv.GetSelection())
+            except Exception:
+                pass
+            self.fala.falar(dados["nome"], interromper=True)
+            return
+        if dados.get("canal") is None:
+            return
         conta_id = dados["conta_id"]
         if dados["tipo"] == "voz":
             try:
@@ -5876,8 +5872,25 @@ class Janela(wx.Frame):
             self._menu_servidor_discord(dados)
         elif tipo == "membro":
             self._menu_membro_discord(dados)
-        elif tipo == "texto":
+        elif tipo in ("texto", "dm", "categoria"):
             self._menu_canal_discord(dados)
+
+    def _silenciar_todos_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        self.fala.falar("Silenciando todos os servidores...", interromper=True)
+
+        def trabalho():
+            try:
+                feitos = prov.silenciar_todos_os_servidores()
+            except Exception:
+                log.error("silenciar todos:\n%s", traceback.format_exc())
+                feitos = 0
+            wx.CallAfter(self.fala.falar, "%d servidores silenciados." % feitos,
+                         interromper=True)
+        threading.Thread(target=trabalho, daemon=True,
+                         name="discord-silenciar-todos").start()
 
     def _menu_servidor_discord(self, dados):
         """As aplicações do servidor: TODAS as ações permitidas pela conta
@@ -5903,6 +5916,10 @@ class Janela(wx.Frame):
         self.Bind(wx.EVT_MENU, seguro(lambda e, s=not mudo:
                                       self._silenciar_servidor_discord(
                                           dados, s)), it)
+        it = menu.Append(wx.ID_ANY, "Silenciar todos os servidores agora")
+        self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                      self._silenciar_todos_discord(dados)),
+                  it)
         sub = wx.Menu()
         try:
             atual = prov.notificacao_servidor(gid)
@@ -5959,10 +5976,11 @@ class Janela(wx.Frame):
                                           self._auditoria_do_servidor_discord(
                                               dados)), it)
         menu.AppendSeparator()
-        it = menu.Append(wx.ID_ANY, "Membros do servidor...")
-        self.Bind(wx.EVT_MENU, seguro(lambda e:
-                                      self._membros_do_servidor_discord(
-                                          dados)), it)
+        if self.cfg.get("discord_mostrar_membros"):
+            it = menu.Append(wx.ID_ANY, "Membros do servidor...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._membros_do_servidor_discord(
+                                              dados)), it)
         it = menu.Append(wx.ID_ANY, "Estatísticas do servidor...")
         self.Bind(wx.EVT_MENU, seguro(lambda e:
                                       self._estatisticas_do_servidor_discord(
@@ -6014,6 +6032,21 @@ class Janela(wx.Frame):
         self.PopupMenu(menu)
         menu.Destroy()
 
+    def _timeout_membro_discord(self, dados, minutos):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        if minutos and not wx.MessageBox(
+                "Silenciar %s por %d minutos?" % (dados["nome"], minutos),
+                "Discord", wx.YES_NO | wx.ICON_QUESTION, self) == wx.YES:
+            return
+        ok = prov.timeout_do_membro(dados["guild_id"], dados["user_id"],
+                                    minutos)
+        self.fala.falar("Silêncio aplicado." if ok and minutos else
+                        ("Silêncio removido." if ok else
+                         "Não consegui mudar o silêncio do membro."),
+                        interromper=True)
+
     def _menu_membro_discord(self, dados):
         """O menu do membro: conversa direta, perfil, menção e — só com a
         permissão do servidor — expulsar e banir."""
@@ -6032,6 +6065,19 @@ class Janela(wx.Frame):
         self.Bind(wx.EVT_MENU, seguro(lambda e:
                                       self._mencionar_membro_discord(dados)),
                   it)
+        if permissoes.get("moderate_members"):
+            it = menu.Append(wx.ID_ANY, "Silenciar por 10 minutos...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._timeout_membro_discord(
+                                              dados, 10)), it)
+            it = menu.Append(wx.ID_ANY, "Silenciar por 1 hora...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._timeout_membro_discord(
+                                              dados, 60)), it)
+            it = menu.Append(wx.ID_ANY, "Remover o silêncio do membro")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._timeout_membro_discord(
+                                              dados, 0)), it)
         if permissoes.get("kick_members"):
             it = menu.Append(wx.ID_ANY, "Expulsar do servidor...")
             self.Bind(wx.EVT_MENU, seguro(lambda e:
@@ -6152,9 +6198,19 @@ class Janela(wx.Frame):
         if dialogo.ShowModal() != wx.ID_OK:
             return
         nome = dialogo.GetValue().strip()
+        dialogo.Destroy()
         if not nome:
             return
-        ok = prov.criar_cargo_no_servidor(dados["guild_id"], nome)
+        dlg_cor = wx.SingleChoiceDialog(
+            self, "Cor do cargo %s:" % nome, "Criar cargo",
+            ["Sem cor (cinza)", "Vermelho", "Laranja", "Amarelo", "Verde",
+             "Azul", "Roxo", "Rosa"])
+        if dlg_cor.ShowModal() != wx.ID_OK:
+            return
+        cor = (None, "#ED4245", "#EE7F2D", "#FEE75C", "#57F287", "#5865F2",
+               "#EB459E", "#F47FFF")[dlg_cor.GetSelection()]
+        dlg_cor.Destroy()
+        ok = prov.criar_cargo_no_servidor(dados["guild_id"], nome, cor=cor)
         self.fala.falar("Cargo criado." if ok else
                         "Não consegui criar o cargo.", interromper=True)
 
@@ -6168,9 +6224,20 @@ class Janela(wx.Frame):
         if dialogo.ShowModal() != wx.ID_OK:
             return
         nome = dialogo.GetValue().strip()
-        if not nome:
+        dialogo.Destroy()
+        dialogo = wx.TextEntryDialog(
+            self, "Descrição do servidor (pode deixar vazio):",
+            "Editar o servidor",
+            getattr(prov._guild_obj(dados["guild_id"]), "description", "")
+            or "")
+        if dialogo.ShowModal() != wx.ID_OK:
             return
-        ok = prov.editar_servidor(dados["guild_id"], nome=nome)
+        descricao = dialogo.GetValue().strip()
+        dialogo.Destroy()
+        if not nome and not descricao:
+            return
+        ok = prov.editar_servidor(dados["guild_id"], nome=nome,
+                                  descricao=descricao)
         self.fala.falar("Servidor editado." if ok else
                         "Não consegui editar o servidor.", interromper=True)
         if ok:
@@ -6221,10 +6288,11 @@ class Janela(wx.Frame):
             wx.MessageBox("Não consegui ler a auditoria.", "Discord",
                           wx.OK | wx.ICON_WARNING, self)
             return
-        linhas = ["Auditoria de %s (as 20 mais recentes)" % dados["nome"],
-                  ""]
         if not eventos:
-            linhas.append("(sem eventos)")
+            wx.MessageBox("(sem eventos na auditoria)", "Discord",
+                          wx.OK | wx.ICON_INFORMATION, self)
+            return
+        itens = []
         for e in eventos:
             linha_e = "%s — por %s" % (e["acao"], e["quem"] or "?")
             if e["alvo"] and e["alvo"] != "None":
@@ -6233,30 +6301,95 @@ class Janela(wx.Frame):
                 linha_e += " (%s)" % e["mudancas"]
             if e.get("motivo"):
                 linha_e += " — motivo: %s" % e["motivo"]
-            linhas.append(linha_e)
-        self._caixa_de_leitura_discord("Auditoria do servidor", linhas)
+            itens.append(linha_e)
+        self._lista_de_leitura_discord(
+            "Auditoria de %s (%d mais recentes)" % (dados["nome"],
+                                                    len(itens)), itens)
+
+    def _lista_de_leitura_discord(self, titulo, itens):
+        """Uma LISTA navegável (setas falam cada item, Escape fecha) para
+        as leituras longas do Discord: auditoria, banidos, convites."""
+        dlg = wx.Dialog(None, title=titulo,
+                        style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+                        size=(560, 540))
+        lay = wx.BoxSizer(wx.VERTICAL)
+        lay.Add(wx.StaticText(dlg, label="Setas navegam a lista, Escape "
+                              "fecha."), 0, wx.ALL, 10)
+        caixa = wx.ListBox(dlg, choices=[], style=wx.LB_NEEDED_SB,
+                           name=titulo)
+        for item in itens:
+            caixa.Append(item)
+        lay.Add(caixa, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
+        dlg.SetSizer(lay)
+        dlg.Bind(wx.EVT_CHAR_HOOK,
+                 lambda e: (dlg.Close() if e.GetKeyCode() == wx.WXK_ESCAPE
+                            else e.Skip()))
+        dlg.Show()
+        caixa.SetFocus()
 
     def _membros_do_servidor_discord(self, dados):
+        """A lista de membros do servidor numa janela PRÓPRIA e interativa:
+        setas navegam, Enter abre a conversa direta e aplicações (ou o
+        botão direito) abre o menu de ações do membro."""
         cid, prov = self._conta_discord_da_vista()
         if prov is None:
             return
         membros = prov.membros_do_servidor(dados["guild_id"]) or []
-        linhas = ["Membros de %s" % dados["nome"],
-                  "(a lista é o que a conta recebeu do gateway — servidores "
-                  "sem interação podem vir vazios)", ""]
         if not membros:
-            linhas.append("(nenhum membro recebido até agora)")
-        for m in membros:
-            linha_m = m["nome"]
-            partes = []
-            if m.get("cargo"):
-                partes.append(m["cargo"])
-            if m.get("bot"):
-                partes.append("bot")
-            if partes:
-                linha_m += " (%s)" % ", ".join(partes)
-            linhas.append(linha_m)
-        self._caixa_de_leitura_discord("Membros do servidor", linhas)
+            self.fala.falar("Nenhum membro recebido do gateway ainda.",
+                            interromper=True)
+            return
+        existente = getattr(self, "_janela_membros_discord", None)
+        if existente is not None:
+            try:
+                existente.Destroy()
+            except Exception:
+                pass
+        dlg = wx.Dialog(None, title="Membros de %s (%d)"
+                        % (dados["nome"], len(membros)),
+                        style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+                        size=(480, 520))
+        lay = wx.BoxSizer(wx.VERTICAL)
+        lay.Add(wx.StaticText(dlg, label="Setas navegam, Enter abre a "
+                              "conversa direta, aplicações abre as ações "
+                              "do membro, Escape fecha."), 0, wx.ALL, 10)
+        caixa = wx.ListBox(dlg, choices=[], style=wx.LB_NEEDED_SB,
+                           name="Membros do servidor")
+        for mem in membros:
+            rotulo_m = mem["nome"]
+            if mem.get("cargo"):
+                rotulo_m = "%s: %s" % (mem["cargo"], rotulo_m)
+            if mem.get("bot"):
+                rotulo_m += " [bot]"
+            caixa.Append(rotulo_m)
+        lay.Add(caixa, 1, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
+        dlg.SetSizer(lay)
+        self._janela_membros_discord = dlg
+
+        def membro_selecionado():
+            k = caixa.GetSelection()
+            if k == wx.NOT_FOUND:
+                return None
+            mem = membros[k]
+            return {"conta_id": cid, "tipo": "membro",
+                    "user_id": mem["id"], "guild_id": dados["guild_id"],
+                    "nome": mem["nome"]}
+
+        def abrir_dm(e=None):
+            m = membro_selecionado()
+            if m is not None:
+                self._abrir_dm_discord(m)
+        dlg.Bind(wx.EVT_CHAR_HOOK,
+                 lambda e: (abrir_dm() if e.GetKeyCode() == wx.WXK_RETURN
+                            else (dlg.Close() if e.GetKeyCode() ==
+                                  wx.WXK_ESCAPE else e.Skip())))
+        caixa.Bind(wx.EVT_DOUBLECLICK, abrir_dm)
+        caixa.Bind(wx.EVT_CONTEXT_MENU,
+                   lambda e: (lambda m: self._menu_membro_discord(m)
+                              if m is not None else None)(
+                                  membro_selecionado()))
+        dlg.Show()
+        caixa.SetFocus()
 
     def _ler_canal_discord(self, dados):
         cid, prov = self._conta_discord_da_vista()
@@ -15616,6 +15749,15 @@ class Janela(wx.Frame):
                         prov.atualizar_conversas()
                     except Exception:
                         log.exception("erro ao atualizar o Discord")
+                    if chave == "discord_silenciar_todos_padrao" and valor:
+                        def silenciar_todos(p=prov):
+                            try:
+                                p.silenciar_todos_os_servidores()
+                            except Exception:
+                                log.exception("erro ao silenciar todos")
+                        threading.Thread(target=silenciar_todos, daemon=True,
+                                         name="discord-silenciar-todos"
+                                         ).start()
             self._aplicar_filtros(falar=False)
             return
         if chave == "mensagens_por_vez":

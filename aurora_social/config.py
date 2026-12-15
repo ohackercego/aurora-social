@@ -1531,11 +1531,19 @@ OPCOES = (
           "feito aqui. A sincronia roda ao conectar e na atualização das "
           "conversas.",
           servico="discord"),
-    Opcao("discord_mostrar_membros", "Mostrar a lista de membros na árvore",
-          "Discord", False,
-          "Cada servidor ganha um ramo Membros na árvore, com a lista do "
-          "servidor. No menu de um membro: abrir conversa direta; se você "
-          "for administrador do servidor, também expulsar e banir.",
+    Opcao("discord_mostrar_membros", "Disponibilizar a lista de membros",
+          "Discord", True,
+          "A lista de membros abre no menu de aplicações do servidor "
+          "(Membros do servidor...): setas navegam, Enter abre a conversa "
+          "direta e aplicações abre as ações do membro (perfil, menção, "
+          "silêncio; se você tiver permissão, expulsar e banir).",
+          servico="discord"),
+    Opcao("discord_silenciar_todos_padrao",
+          "Silenciar todos os servidores por padrão", "Discord", False,
+          "Ao conectar, todo servidor que ainda não está silenciado é "
+          "silenciado na conta do Discord (vale no Discord também, não só "
+          "aqui). O menu de aplicações de um servidor também tem o item "
+          "\"Silenciar todos os servidores agora\" para aplicar na hora.",
           servico="discord"),
 )
 
