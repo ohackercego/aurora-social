@@ -559,25 +559,9 @@ class ProvedorDiscord(Provedor):
                                 "cargo": cargo,
                                 "bot": bool(getattr(membro, "bot", False))})
             self._membros[gid] = membros
-        # servidores sem a lista completa: o chunk do gateway traz os
-        # membros; quando chegar, a lista se refaz
-        faltando = [g for g in self._client.guilds
-                    if not g.chunked and not g.unavailable]
-        if faltando:
-            log.info("Discord: pedindo a lista de membros de %d servidores",
-                     len(faltando))
-
-            async def trazer():
-                for guild in faltando:
-                    try:
-                        await guild.chunk(cache=True)
-                    except Exception:
-                        log.exception("erro ao pedir os membros de %s",
-                                      guild.name)
-                self._carregar_membros()
-                self._publicar_conversas()
-
-            asyncio.run_coroutine_threadsafe(trazer(), self._loop)
+        # NOTA: a lista completa de membros não é alcançável por conta de
+        # usuário (chunk é do gateway de bot; o REST devolve 403) — a lista
+        # aqui é o que o gateway acumula da conta
 
     def membros_do_servidor(self, gid):
         """[(id, nome, cargo, bot)] dos membros do servidor."""
