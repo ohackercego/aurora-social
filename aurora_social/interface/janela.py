@@ -3186,6 +3186,10 @@ class Janela(wx.Frame):
             if avisar:
                 self.fala.falar("%s conectado." % servico)
             self._trazer_contatos_da_conta(e.conta_id)
+            # as capacidades (chamada etc.) podem ficar prontas depois da
+            # conexão: reavalia o menu daqui a pouco
+            self._menu_capacidade_vista = None
+            wx.CallLater(4000, self._reavaliar_capacidades_do_menu)
             self.online.esquecer_conta(e.conta_id)
             self._online_ultima.pop(e.conta_id, None)
             self._online_ultima_aviso.pop(e.conta_id, None)
@@ -5797,6 +5801,12 @@ class Janela(wx.Frame):
                     pendente = None
         if pendente is not None:
             menu.Remove(pendente)      # separador sobrando no fim
+
+    def _reavaliar_capacidades_do_menu(self):
+        """Recalcula o que fica escondido no menu (chamada logo depois de
+        conectar: as capacidades podem ter ficado prontas nesse meio-tempo)."""
+        self._menu_capacidade_vista = None
+        self._aplicar_capacidades_do_menu()
 
     def _aplicar_capacidades_do_menu(self):
         """Com a conta do Discord ou do Signal em foco, some do menu o que
