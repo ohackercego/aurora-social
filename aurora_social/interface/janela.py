@@ -5645,9 +5645,13 @@ class Janela(wx.Frame):
                 self.lista_conv.Hide()
                 self.arvore_discord.Show()
                 self.botao_perfil_discord.Show()
+                try:
+                    nome_perfil = (prov.meu_perfil() or {}).get("nome", "")
+                except Exception:
+                    nome_perfil = ""
                 self.botao_perfil_discord.SetLabel(
-                    "Perfil: %s" % (prov.meu_perfil() or {}).get("nome", "")
-                    or "Perfil do Discord")
+                    "Perfil: %s" % nome_perfil if nome_perfil
+                    else "Perfil do Discord")
                 self.Layout()
                 self.fala.falar("Árvore do Discord.", interromper=True)
             self._popular_arvore_discord(cid, prov)
@@ -5818,9 +5822,7 @@ class Janela(wx.Frame):
                              self) != wx.YES:
                 return
             microfone, saida = self._dispositivos_da_chamada()[:2]
-            prov._entrar_voz(dados["canal"], microfone)
-            self.fala.falar("Entrando no canal de voz %s." % dados["nome"],
-                            interromper=True)
+            prov.ligar(dados["canal"], microfone, saida)
             return
         conv = self.indice.get((conta_id, dados["canal"]))
         if conv is None:
@@ -6412,7 +6414,10 @@ class Janela(wx.Frame):
         cid, prov = self._conta_discord_da_vista()
         if prov is None:
             return
-        perfil = prov.meu_perfil() or {}
+        try:
+            perfil = prov.meu_perfil() or {}
+        except Exception:
+            perfil = {}
         linhas = ["Perfil da conta do Discord", ""]
         for rotulo, chave in (("Nome", "nome"), ("Usuário", "usuario"),
                               ("Id", "id"), ("Criado em", "criado_em"),
@@ -13961,7 +13966,15 @@ class Janela(wx.Frame):
         opcoes.insert(0, ("Desfavoritar" if m.extras_de(sel)["favorita"]
                           else "Favoritar", self._favoritar_mensagem))
         prov_fixar = self.contas.provedor(sel.conta_id) if self.contas else None
-        if getattr(prov_fixar, "PODE_FIXAR", False):
+        pode_fixar = False
+        try:
+            pode_fixar = (prov_fixar is not None
+                          and getattr(prov_fixar, "PODE_FIXAR", False)
+                          and prov_fixar.pode_fixar_no_canal(
+                              sel.conversa_id))
+        except Exception:
+            pode_fixar = False
+        if pode_fixar:
             opcoes.insert(1, ("Desafixar" if m.fixada_agora(sel) else "Fixar",
                               self._fixar_mensagem))
         if not sel.minha and sel.remetente:
@@ -15459,6 +15472,22 @@ class Janela(wx.Frame):
     def _aplicar_opcao(self, chave, valor):
         """Aplica uma opcao vinda da janela de configuracoes, com os mesmos
         efeitos e avisos dos menus, e mantem os itens de menu em dia."""
+        if chave.startswith("discord_"):
+            # qualquer opção do Discord repinta a árvore (membros, syncs...)
+            self.cfg.set(chave, valor)
+            if hasattr(self, "arvore_discord"):
+                prov = None
+                try:
+                    _, prov = self._conta_discord_da_vista()
+                except Exception:
+                    prov = None
+                if prov is not None and prov._pronto.is_set():
+                    try:
+                        prov.atualizar_conversas()
+                    except Exception:
+                        log.exception("erro ao atualizar o Discord")
+            self._aplicar_filtros(falar=False)
+            return
         if chave == "mensagens_por_vez":
             self.cfg.set(chave, valor)
             self._mudou_mensagens_por_vez()

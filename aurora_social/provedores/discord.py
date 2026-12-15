@@ -56,6 +56,8 @@ class ProvedorDiscord(Provedor):
     PODE_REAGIR = True
     PODE_FIXAR = True
     MENCIONA_TODOS = True
+    # o nome (global_name) e o recado (bio) da conta editam pela API
+    PODE_EDITAR_PERFIL = True
     # a chamada por DM entra na sala de voz da conversa (com transmissão
     # do microfone); os estados chegam como ev.EstadoChamada
     suporta_chamadas = True
@@ -87,6 +89,7 @@ class ProvedorDiscord(Provedor):
         self._nivel_servidor = {}  # id do servidor -> nível de notificação
         self._nivel_canal = {}     # id do canal -> nível (override)
         self._voz_tarefa = None    # o FFmpegOpusAudio do microfone em jogo
+        self._canais_dm = {}       # id -> canal privado buscado (fetch)
 
     # ------------------------------------------------------------ ciclo
     def iniciar(self):
@@ -231,12 +234,16 @@ class ProvedorDiscord(Provedor):
             eu = getattr(guild, "me", None)
             for canal in guild.text_channels:
                 posso = True
+                visivel = True
                 if eu is not None:
                     try:
-                        posso = bool(canal.permissions_for(
-                            eu).send_messages)
+                        permissoes = canal.permissions_for(eu)
+                        posso = bool(permissoes.send_messages)
+                        visivel = bool(permissoes.view_channel)
                     except Exception:
-                        posso = True
+                        pass
+                if not visivel:
+                    continue        # canal que a conta não vê: nem aparece
                 canais.append({"id": str(canal.id), "nome": canal.name,
                                "tipo": "texto", "posso_enviar": posso})
             for canal in guild.voice_channels:
@@ -314,6 +321,7 @@ class ProvedorDiscord(Provedor):
                 self.banco.salvar_conversas(novas)
             except Exception:
                 log.exception("erro ao salvar as DMs")
+            self._publicar_conversas()
 
     def _sincronizar_lidas(self):
         """As não lidas do read-state do Discord (last_acked_id): o canal
@@ -365,7 +373,7 @@ class ProvedorDiscord(Provedor):
                 log.exception("erro ao salvar as não lidas")
             log.info("Discord: não lidas sincronizadas em %d conversas",
                      len(mudaram))
-            self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id))
+            self._publicar_conversas()
 
     def _rest(self, metodo, rota, corpo=None, **params):
         """Uma chamada REST do Discord pela biblioteca, no event loop dela
@@ -501,7 +509,7 @@ class ProvedorDiscord(Provedor):
             self.banco.salvar_conversas(mudaram)
         except Exception:
             log.exception("erro ao salvar os silenciados")
-        self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id))
+        self._publicar_conversas()
 
     def _guild_do_canal(self, cid):
         for gid, g in self._guilds.items():
@@ -611,13 +619,11 @@ class ProvedorDiscord(Provedor):
 
     def definir_notificacao_servidor(self, gid, nivel):
         """O nível de notificação do servidor: 'todas', 'mencoes' ou
-        'nenhuma' (message_notifications do Discord)."""
-        mapa = {"todas": "ALL_MESSAGES", "mencoes": "ONLY_MENTIONS",
-                "nenhuma": "NO_MESSAGES"}
+        'nenhuma' (message_notifications do Discord, por número)."""
+        mapa = {"todas": 0, "mencoes": 1, "nenhuma": 2}
         resposta = self._rest(
             "PATCH", "/users/@me/guilds/{guild_id}/settings",
-            corpo={"message_notifications": mapa.get(nivel,
-                                                     "ONLY_MENTIONS")},
+            corpo={"message_notifications": mapa.get(nivel, 1)},
             guild_id=int(gid))
         return resposta is not None
 
@@ -732,14 +738,14 @@ class ProvedorDiscord(Provedor):
         [(id, autor, texto)]."""
         if not self._pronto.is_set():
             return None
-        canal = self._canal(int(conversa_id))
-        if canal is None:
-            return None
-        futuro = asyncio.run_coroutine_threadsafe(canal.pins(), self._loop)
+        futuro = asyncio.run_coroutine_threadsafe(
+            self._fixadas_async(conversa_id), self._loop)
         try:
-            brutas = futuro.result(15)
+            brutas = futuro.result(20)
         except Exception:
             log.exception("erro ao ler as fixadas do canal")
+            return None
+        if brutas is None:
             return None
         return [(str(m.id), getattr(m.author, "display_name", ""),
                  m.content or "") for m in brutas]
@@ -873,25 +879,49 @@ class ProvedorDiscord(Provedor):
         return True, cid, nome
 
     def meu_perfil(self):
-        """O perfil da conta (nome, id, contagens) para a caixa de leitura."""
+        """O perfil da conta: {'nome', 'recado'} para o editor, mais as
+        contagens para a caixa de leitura."""
         if self._client is None or self._client.user is None:
-            return None
+            raise ErroPerfil("A conta não está conectada.")
         usuario = self._client.user
         perfil = {
-            "nome": getattr(usuario, "display_name", "") or "",
+            "nome": getattr(usuario, "global_name", None)
+            or getattr(usuario, "display_name", "") or "",
+            "recado": getattr(usuario, "bio", "") or "",
             "usuario": getattr(usuario, "name", "") or "",
             "id": str(getattr(usuario, "id", "") or ""),
             "servidores": len(self._client.guilds),
             "canais_texto": sum(len(g["canais"]) for g in
                                 self._guilds.values()),
-            "conversas_diretas": len(self._membros) and sum(
-                len(v) for v in self._membros.values()) or 0,
         }
         try:
             perfil["criado_em"] = usuario.created_at.strftime("%d/%m/%Y")
         except Exception:
             perfil["criado_em"] = ""
         return perfil
+
+    def salvar_perfil(self, mudancas, foto=None):
+        """Grava o nome (global_name) e o recado (bio) na conta. A foto
+        ainda não troca por aqui."""
+        feitos, erros = [], []
+        if "nome" in mudancas:
+            resposta = self._rest("PATCH", "/users/@me",
+                                  corpo={"global_name": mudancas["nome"]})
+            if resposta is None:
+                erros.append(("nome", "o Discord recusou a mudança"))
+            else:
+                feitos.append("nome")
+        if "recado" in mudancas:
+            resposta = self._rest("PATCH", "/users/@me/profile",
+                                  corpo={"bio": mudancas["recado"]})
+            if resposta is None:
+                erros.append(("recado", "o Discord recusou a mudança"))
+            else:
+                feitos.append("recado")
+        if foto:
+            erros.append(("foto", "a foto do Discord ainda não troca por "
+                                  "aqui"))
+        return feitos, erros
 
     def _publicar_conversas(self):
         """Os canais de texto como conversas do Aurora (a lista de conversas
@@ -928,7 +958,12 @@ class ProvedorDiscord(Provedor):
                 self.banco.salvar_conversas(convs)
             except Exception:
                 log.exception("erro ao salvar as conversas do Discord")
-        self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id))
+        try:
+            todas = self.banco.conversas(self.conta.id)
+        except Exception:
+            todas = []
+        self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id,
+                                                         todas))
 
     def _conversa_de(self, cid, nome, tipo, data=None):
         """A conversa do canal (do cache, ou do banco, ou nova)."""
@@ -953,6 +988,25 @@ class ProvedorDiscord(Provedor):
             return conv
 
     # -------------------------------------------------------- mensagens
+    async def _canal_async(self, conversa_id):
+        """O canal da conversa, incluindo DMs (fetch_channel como último
+        recurso e guardado em cache — o READY da lib não traz todos)."""
+        canal = self._canal(int(conversa_id))
+        if canal is not None:
+            return canal
+        try:
+            canal = await self._client.fetch_channel(int(conversa_id))
+        except Exception:
+            log.exception("canal %s não achado no Discord", conversa_id)
+            return None
+        with self._trava:
+            self._canais_dm[int(conversa_id)] = canal
+        return canal
+
+    def _canal_guardado(self, conversa_id):
+        with self._trava:
+            return self._canais_dm.get(int(conversa_id))
+
     def carregar_mensagens(self, conversa_id, limite=50):
         """As mensagens guardadas na hora; a leitura do canal roda em
         segundo plano e chega como ev.MensagensCarregadas (o gateway segue
@@ -964,19 +1018,17 @@ class ProvedorDiscord(Provedor):
         except Exception:
             log.exception("erro ao ler as mensagens guardadas")
         if self._pronto.is_set():
-            canal = self._canal(int(conversa_id))
-            if canal is not None:
-                threading.Thread(
-                    target=self._historico_em_segundo_plano,
-                    args=(canal, conversa_id, limite), daemon=True,
-                    name="discord-historico").start()
+            threading.Thread(
+                target=self._historico_em_segundo_plano,
+                args=(conversa_id, limite), daemon=True,
+                name="discord-historico").start()
         return guardadas
 
-    def _historico_em_segundo_plano(self, canal, conversa_id, limite):
+    def _historico_em_segundo_plano(self, conversa_id, limite):
         """A leitura do histórico fora da interface; o resultado chega como
         ev.MensagensCarregadas (sem 403 silencioso: avisa a pessoa)."""
         futuro = asyncio.run_coroutine_threadsafe(
-            self._ler_historico(canal, limite), self._loop)
+            self._ler_historico_async(conversa_id, limite), self._loop)
         try:
             brutas = futuro.result(30)
         except discord.errors.Forbidden:
@@ -990,6 +1042,8 @@ class ProvedorDiscord(Provedor):
             self.barramento.publicar(ev.Aviso(
                 self.conta.id, "Não consegui ler o histórico deste canal."))
             return
+        if brutas is None:
+            return
         msgs = [self._mensagem_do_discord(conversa_id, m)
                 for m in reversed(brutas)]
         try:
@@ -999,10 +1053,20 @@ class ProvedorDiscord(Provedor):
         self.barramento.publicar(ev.MensagensCarregadas(
             self.conta.id, conversa_id, msgs))
 
+    async def _ler_historico_async(self, conversa_id, limite):
+        canal = await self._canal_async(conversa_id)
+        if canal is None:
+            return None
+        return [m async for m in canal.history(limit=limite)]
+
     async def _ler_historico(self, canal, limite):
         return [m async for m in canal.history(limit=limite)]
 
-    async def _enviar_async(self, canal, texto, anexo=None, resposta_a=""):
+    async def _enviar_async(self, conversa_id, texto, anexo=None,
+                            resposta_a=""):
+        canal = await self._canal_async(conversa_id)
+        if canal is None:
+            return None
         referencia = None
         if resposta_a:
             try:
@@ -1020,20 +1084,22 @@ class ProvedorDiscord(Provedor):
 
     def enviar_texto(self, conversa_id, texto, resposta_a="", mencoes=None,
                      encaminhada=False, anexo=None, **extras):
-        canal = self._canal(int(conversa_id)) if self._pronto.is_set() else None
-        if canal is None:
+        if not self._pronto.is_set():
             self._envio_falhou(conversa_id, texto or "",
-                               "sem conexão ou canal não achado")
+                               "sem conexão com o Discord")
             return
         futuro = asyncio.run_coroutine_threadsafe(
-            self._enviar_async(canal, texto, anexo, resposta_a), self._loop)
+            self._enviar_async(conversa_id, texto, anexo, resposta_a),
+            self._loop)
         try:
-            enviado = futuro.result(30)
+            enviado = futuro.result(60)
         except Exception as e:
             log.exception("erro ao enviar mensagem no Discord")
             self._envio_falhou(conversa_id, texto or "", e)
             return
         if enviado is None:
+            self._envio_falhou(conversa_id, texto or "",
+                               "canal não achado no Discord")
             return
         msg = self._mensagem_do_discord(conversa_id, enviado)
         msg.minha = True
@@ -1244,6 +1310,13 @@ class ProvedorDiscord(Provedor):
         return None
 
     # ------------------------------------------------------------ lidas
+    async def _ack_async(self, conversa_id):
+        canal = await self._canal_async(conversa_id)
+        if canal is None:
+            return False
+        await canal.ack()
+        return True
+
     def marcar_como_lida(self, conversa_id):
         try:
             self.banco.atualizar_conversa(self.conta.id, conversa_id,
@@ -1252,12 +1325,10 @@ class ProvedorDiscord(Provedor):
             log.exception("erro ao zerar não lidas do Discord")
         if not self._pronto.is_set():
             return
-        canal = self._canal(int(conversa_id))
-        if canal is None:
-            return
-        futuro = asyncio.run_coroutine_threadsafe(canal.ack(), self._loop)
+        futuro = asyncio.run_coroutine_threadsafe(
+            self._ack_async(conversa_id), self._loop)
         try:
-            futuro.result(10)
+            futuro.result(15)
         except Exception:
             log.exception("erro ao marcar como lida no Discord")
 
@@ -1491,18 +1562,18 @@ class ProvedorDiscord(Provedor):
                          name="discord-fixar").start()
 
     def fixadas_no_servico(self, conversa_id):
-        """Pergunta ao Discord o que está fixado no canal, atualiza as
-        guardadas e devolve as fixadas que não estão guardadas."""
+        """As mensagens fixadas do canal, prontas para a caixa de leitura:
+        [(id, autor, texto)]."""
         if not self._pronto.is_set():
             return None
-        canal = self._canal(int(conversa_id))
-        if canal is None:
-            return None
-        futuro = asyncio.run_coroutine_threadsafe(canal.pins(), self._loop)
+        futuro = asyncio.run_coroutine_threadsafe(
+            self._fixadas_async(conversa_id), self._loop)
         try:
-            brutas = futuro.result(15)
+            brutas = futuro.result(20)
         except Exception:
             log.exception("erro ao ler as fixadas do canal")
+            return None
+        if brutas is None:
             return None
         ids = {str(m.id) for m in brutas}
         fora = []
@@ -1526,6 +1597,12 @@ class ProvedorDiscord(Provedor):
                 except Exception:
                     log.exception("erro ao desafixar")
         return fora
+
+    async def _fixadas_async(self, conversa_id):
+        canal = await self._canal_async(conversa_id)
+        if canal is None:
+            return None
+        return await canal.pins()
 
     # ---------------------------------------------------------- silenciar
     def silenciar_conversa(self, conversa_id, silenciar, segundos=0):
@@ -1554,6 +1631,19 @@ class ProvedorDiscord(Provedor):
         return resposta is not None
 
     # ---------------------------------------------------------- grupo
+    def pode_fixar_no_canal(self, conversa_id):
+        """Fixar mensagem depende de gerenciar mensagens no canal (só
+        aparece no menu quando a conta tem o cargo com essa permissão)."""
+        canal = self._canal(int(conversa_id)) if self._pronto.is_set() else None
+        guild = getattr(canal, "guild", None) if canal is not None else None
+        eu = getattr(guild, "me", None) if guild is not None else None
+        if eu is None:
+            return False
+        try:
+            return bool(canal.permissions_for(eu).manage_messages)
+        except Exception:
+            return False
+
     def comandos_do_robo(self, conversa_id):
         """Os comandos de barra do servidor (os application commands
         registrados nele). Executar a interação em si a biblioteca 2.1 de
@@ -1652,16 +1742,23 @@ class ProvedorDiscord(Provedor):
         """Chamada de voz pela DM (ou entrada num canal de voz): entra na
         sala com o microfone configurado e transmite de verdade."""
         conversa = self._conversas.get(str(conversa_id))
+        nome = getattr(conversa, "nome", "") if conversa else ""
+        grupo = bool(conversa and conversa.tipo == "grupo")
+        if not nome:
+            canal = self._canal(int(conversa_id)) \
+                if self._pronto.is_set() else None
+            nome = getattr(canal, "name", "") or "Sala de voz"
+            grupo = True
         voz = self._entrar_voz(conversa_id, microfone)
         if voz is None:
             self.barramento.publicar(ev.EstadoChamada(
                 self.conta.id, str(conversa_id), "encerrada",
-                nome=getattr(conversa, "nome", ""), motivo="falha",
+                nome=nome, motivo="falha",
                 erro="não consegui entrar na sala de voz"))
             return None
         self.barramento.publicar(ev.EstadoChamada(
             self.conta.id, str(conversa_id), "em chamada",
-            nome=getattr(conversa, "nome", "")))
+            nome=nome, grupo=grupo))
         return voz
 
     def atender_chamada(self, conversa_id, microfone="", saida=""):
