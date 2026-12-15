@@ -224,6 +224,24 @@ class ProvedorDiscord(Provedor):
         self._sincronizar_lidas()
         self._sincronizar_silenciados()
 
+    def _canal_visivel(self, canal, eu):
+        """O canal respeita as permissões da conta: o view_channel do canal
+        E, quando o canal não tem overwrites próprios (sincronizado), os da
+        categoria — a lib não herda as overwrites da categoria sozinha."""
+        if eu is None:
+            return True
+        try:
+            if not bool(canal.permissions_for(eu).view_channel):
+                return False
+            if not getattr(canal, "overwrites", None):
+                categoria = getattr(canal, "category", None)
+                if categoria is not None and \
+                        not bool(categoria.permissions_for(eu).view_channel):
+                    return False
+            return True
+        except Exception:
+            return True
+
     def _carregar_guilds(self):
         """A árvore servidores -> canais (texto e voz), do estado do bot."""
         if self._client is None:
@@ -233,28 +251,25 @@ class ProvedorDiscord(Provedor):
             canais = []
             eu = getattr(guild, "me", None)
             for canal in guild.text_channels:
-                posso = True
-                visivel = True
-                if eu is not None:
-                    try:
-                        permissoes = canal.permissions_for(eu)
-                        posso = bool(permissoes.send_messages)
-                        visivel = bool(permissoes.view_channel)
-                    except Exception:
-                        pass
-                if not visivel:
+                if not self._canal_visivel(canal, eu):
                     continue        # canal que a conta não vê: nem aparece
+                posso = True
+                try:
+                    posso = bool(canal.permissions_for(eu).send_messages)
+                except Exception:
+                    posso = True
                 canais.append({"id": str(canal.id), "nome": canal.name,
                                "tipo": "texto", "posso_enviar": posso})
             for canal in guild.voice_channels:
+                if not self._canal_visivel(canal, eu):
+                    continue
                 pode_falar = False
-                if eu is not None:
-                    try:
-                        permissoes = canal.permissions_for(eu)
-                        pode_falar = bool(permissoes.connect
-                                          and permissoes.speak)
-                    except Exception:
-                        pode_falar = False
+                try:
+                    permissoes = canal.permissions_for(eu)
+                    pode_falar = bool(permissoes.connect
+                                      and permissoes.speak)
+                except Exception:
+                    pode_falar = False
                 canais.append({"id": str(canal.id), "nome": canal.name,
                                "tipo": "voz", "pode_falar": pode_falar})
             self._guilds[str(guild.id)] = {
@@ -938,6 +953,14 @@ class ProvedorDiscord(Provedor):
                    "mute_config": {"selected_time_window": 0}
                    if silenciar else None},
             guild_id=int(gid))
+        if resposta is not None:
+            # aplica AGORA no estado local (o gateway pode demorar a
+            # espelhar) — as notificações deste servidor param na hora
+            with self._trava:
+                if silenciar:
+                    self._servidor_mudo[str(gid)] = True
+                else:
+                    self._servidor_mudo.pop(str(gid), None)
         return resposta is not None
 
     def silenciar_todos_os_servidores(self):

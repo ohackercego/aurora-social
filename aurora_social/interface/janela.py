@@ -5916,10 +5916,6 @@ class Janela(wx.Frame):
         self.Bind(wx.EVT_MENU, seguro(lambda e, s=not mudo:
                                       self._silenciar_servidor_discord(
                                           dados, s)), it)
-        it = menu.Append(wx.ID_ANY, "Silenciar todos os servidores agora")
-        self.Bind(wx.EVT_MENU, seguro(lambda e:
-                                      self._silenciar_todos_discord(dados)),
-                  it)
         sub = wx.Menu()
         try:
             atual = prov.notificacao_servidor(gid)
@@ -6383,7 +6379,7 @@ class Janela(wx.Frame):
                  lambda e: (abrir_dm() if e.GetKeyCode() == wx.WXK_RETURN
                             else (dlg.Close() if e.GetKeyCode() ==
                                   wx.WXK_ESCAPE else e.Skip())))
-        caixa.Bind(wx.EVT_DOUBLECLICK, abrir_dm)
+        caixa.Bind(wx.EVT_LISTBOX_DCLICK, abrir_dm)
         caixa.Bind(wx.EVT_CONTEXT_MENU,
                    lambda e: (lambda m: self._menu_membro_discord(m)
                               if m is not None else None)(
