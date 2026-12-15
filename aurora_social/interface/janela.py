@@ -1914,7 +1914,7 @@ class Janela(wx.Frame):
                                  seguro(self._abrir_do_arvore_discord))
         self.arvore_discord.Bind(wx.EVT_TREE_SEL_CHANGED,
                                  seguro(self._selecionado_do_arvore_discord))
-        self.arvore_discord.Bind(wx.EVT_TREE_ITEM_CONTEXT_MENU,
+        self.arvore_discord.Bind(wx.EVT_TREE_ITEM_MENU,
                                  seguro(self._menu_do_arvore_discord))
         self.rot_msgs = wx.StaticText(painel, label="Mensagens")
         if self.modo_exibicao == aparencia.VISUAL:
@@ -5802,7 +5802,9 @@ class Janela(wx.Frame):
     def _menu_do_arvore_discord(self, evento):
         """O menu de aplicações da árvore: ações do servidor, dos membros
         e (no canal) o silenciamento rápido."""
-        item = self.arvore_discord.GetSelection()
+        item = evento.GetItem() if hasattr(evento, "GetItem") else None
+        if item is None:
+            item = self.arvore_discord.GetSelection()
         if item is None or not item.IsOk():
             return
         dados = self.arvore_discord.GetItemData(item)

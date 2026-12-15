@@ -287,7 +287,7 @@ class ProvedorDiscord(Provedor):
     def _sincronizar_lidas(self):
         """As não lidas do read-state do Discord (last_acked_id) sobre as
         guardadas aqui: conta as mensagens dos outros depois do último ack."""
-        if not config_global.get("discord_sincronizar_lidas"):
+        if not config_global.Config().get("discord_sincronizar_lidas"):
             return
         if self._client is None:
             return
@@ -354,7 +354,7 @@ class ProvedorDiscord(Provedor):
     def _sincronizar_silenciados(self):
         """(thread do provedor) Os silenciados da conta do Discord, via REST
         sincronizada (o atualizar_conversas chama daqui, não do loop)."""
-        if not config_global.get("discord_sincronizar_silenciados"):
+        if not config_global.Config().get("discord_sincronizar_silenciados"):
             return
         mudaram = []
         for gid, convs in self._guilds_com_conversas().items():
