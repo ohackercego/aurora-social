@@ -693,6 +693,81 @@ class FilaDeIA:
         self.atual = None
 
 
+# Itens do menu que dependem do serviço da conta em foco: chave do item ->
+# regra. O que não está aqui é geral (vale para qualquer conta).
+#   ("attr", "NOME")       -> o provedor precisa ter NOME verdadeiro
+#   ("cria", "grupo")      -> "grupo" precisa estar em prov.CRIA
+#   ("servico", ("x",..))  -> só nestes serviços
+CAPACIDADES_DO_MENU = {
+    # Novo
+    "nova_chamada": ("attr", "suporta_chamadas"),
+    "nova_chamada_video": ("attr", "suporta_video"),
+    "meta_ai": ("servico", ("whatsapp",)),
+    "nova_enquete": ("attr", "PODE_CRIAR_ENQUETE"),
+    "postar_status": ("attr", "PODE_PUBLICAR_STATUS"),
+    "novo_grupo": ("cria", "grupo"),
+    "novo_topico": ("attr", "PODE_CRIAR_TOPICO"),
+    "novo_canal": ("cria", "canal"),
+    "nova_comunidade": ("cria", "comunidade"),
+    "entrar_por_link": ("attr", "ENTRA_POR_LINK"),
+    # Contatos
+    "bloqueados": ("attr", "PODE_BLOQUEAR"),
+    "bloquear_pessoa": ("attr", "PODE_BLOQUEAR"),
+    # Conversas
+    "comandos_robo": ("attr", "COMANDOS_DO_ROBO"),
+    # Busca
+    "busca_global": ("attr", "suporta_busca_global"),
+    "busca_canais": ("attr", "suporta_busca_de_canais"),
+    "buscar_faltam": ("servico", ("whatsapp",)),
+    # Mensagens
+    "ver_enquete": ("attr", "PODE_VOTAR"),
+    "comentarios": ("attr", "PODE_COMENTAR"),
+    "enviar_local": ("attr", "PODE_ENVIAR_LOCALIZACAO"),
+    "enviar_contatos": ("attr", "PODE_ENVIAR_CONTATOS"),
+    "agendar": ("attr", "PODE_AGENDAR"),
+    "ver_agendadas": ("attr", "PODE_AGENDAR"),
+    "recompartilhar_status": ("attr", "PODE_RECOMPARTILHAR_STATUS"),
+    "fixar_msg": ("attr", "PODE_FIXAR"),
+    # Chamadas
+    "ligar": ("attr", "suporta_chamadas"),
+    "ligar_video": ("attr", "suporta_video"),
+    "ligar_gravar": ("attr", "suporta_gravar"),
+    "chat_de_voz": ("attr", "suporta_chat_de_voz"),
+    "chat_de_voz_iniciar": ("attr", "suporta_chat_de_voz"),
+    "chat_de_voz_quem": ("attr", "suporta_chat_de_voz"),
+    "chat_de_voz_sair": ("attr", "suporta_chat_de_voz"),
+    "chamada_adicionar": ("attr", "suporta_adicionar_na_chamada"),
+    "chamada_link_criar": ("attr", "suporta_chamada_por_link"),
+    "chamada_link_criar_video": ("attr", "suporta_chamada_por_link"),
+    "chamada_link_entrar": ("attr", "suporta_chamada_por_link"),
+    "chamada_gravar": ("attr", "suporta_gravar"),
+    "chamada_atender_gravar": ("attr", "suporta_gravar"),
+    "chamada_camera": ("attr", "suporta_video"),
+    "chamada_tela": ("attr", "suporta_tela"),
+    "chamada_som_pc": ("attr", "suporta_som_pc"),
+}
+
+
+def item_do_menu_permitido(chave, prov, servico, regras=None):
+    """False quando o serviço da conta em foco não sabe fazer a ação do
+    item do menu (o item some do menu); True quando sabe ou é geral."""
+    regra = (CAPACIDADES_DO_MENU if regras is None else regras).get(chave)
+    if regra is None or prov is None:
+        return True
+    tipo, valor = regra
+    if tipo == "servico":
+        return servico in valor
+    try:
+        if tipo == "cria":
+            return valor in (getattr(prov, "CRIA", ()) or ())
+        v = getattr(prov, valor, False)
+        if callable(v):
+            v = v()
+        return bool(v)
+    except Exception:
+        return False
+
+
 class Janela(wx.Frame):
     def __init__(self, cfg, banco, barramento):
         super().__init__(None, title=NOME, size=(1000, 700))
@@ -1286,6 +1361,14 @@ class Janela(wx.Frame):
             raiz.AppendSubMenu(submenu, rotulo)
         barra.Append(raiz, "Menu")        # Alt sozinho ja abre; Alt M fica livre
         self.SetMenuBar(barra)
+        # guarda a ordem dos itens de cada menu para esconder/reexibir
+        # conforme a conta em foco (Discord/Signal x WhatsApp/Telegram)
+        self._menus_originais = []
+        itens_por_id = {it.GetId(): chave
+                        for chave, it in self.itens.items()}
+        self._menus_originais.append(
+            (raiz, self._registrar_menu_original(raiz, itens_por_id)))
+        self._aplicar_capacidades_do_menu()
         categorias = {m_novo: "Novo", m_ir: "Ir para",
                       m_msg: "Mensagens", m_conv: "Conversas",
                       m_busca: "Busca", m_ctt: "Contatos", m_cham: "Chamadas",
@@ -3070,6 +3153,7 @@ class Janela(wx.Frame):
     def _ev_estado(self, e):
         antes = self.estados.get(e.conta_id)
         self.estados[e.conta_id] = e.estado
+        log.info("conta %s: estado %s -> %s", e.conta_id, antes, e.estado)
         nome = self.contas.nome(e.conta_id) if self.contas else e.conta_id
         self.SetStatusText("%s: %s" % (nome, e.estado))
         if e.estado == ev.CONECTADA and hasattr(self, "arvore_discord") \
@@ -5649,6 +5733,100 @@ class Janela(wx.Frame):
             prov = None
         return cid, prov
 
+    # ------------------------------------------- capacidades do menu por conta
+    def _conta_e_servico_da_vista(self):
+        """(conta_id, serviço) da conta em foco: a única do filtro de conta
+        ou, sem filtro de conta, a da conversa aberta; (None, None) quando
+        não dá para saber (filtro 'todas')."""
+        if self.contas is None:
+            return None, None
+        contas = [(d["id"], d["servico"]) for d in self.cfg.contas()]
+        cid = pastas_nucleo.conta_unica(self.filtro_conta, contas)
+        if not cid and self.atual:
+            cid = self.atual[0]
+        if not cid:
+            return None, None
+        return cid, dict(contas).get(cid)
+
+    def _registrar_menu_original(self, menu, itens_por_id):
+        """A árvore dos itens de um menu, na ordem em que foram montados:
+        [("item", wx.MenuItem, chave) | ("sep", wx.MenuItem, None) |
+         ("sub", wx.MenuItem, [itens])]."""
+        entradas = []
+        for it in menu.GetMenuItems():
+            sub = it.GetSubMenu()
+            if sub is not None:
+                entradas.append(("sub", it,
+                                 self._registrar_menu_original(sub,
+                                                               itens_por_id)))
+            elif it.IsSeparator():
+                entradas.append(("sep", it, None))
+            else:
+                entradas.append(("item", it, itens_por_id.get(it.GetId())))
+        return entradas
+
+    def _menu_tem_visivel(self, entradas, permitido):
+        for tipo, _it, extra in entradas:
+            if tipo == "item" and permitido(extra):
+                return True
+            if tipo == "sub" and self._menu_tem_visivel(extra, permitido):
+                return True
+        return False
+
+    def _aplicar_menu(self, menu, entradas, permitido):
+        """Tira do menu de verdade os itens não permitidos e recoloca os
+        permitidos na ordem original (mesmos objetos: os atalhos e as
+        ligações continuam valendo)."""
+        for it in list(menu.GetMenuItems()):
+            menu.Remove(it)
+        pendente = None            # separador aguardando algo depois
+        for tipo, it, extra in entradas:
+            if tipo == "sub":
+                if not self._menu_tem_visivel(extra, permitido):
+                    continue
+                self._aplicar_menu(it.GetSubMenu(), extra, permitido)
+                menu.Append(it)
+                pendente = None
+            elif tipo == "sep":
+                if pendente is None:
+                    menu.Append(it)
+                    pendente = it
+            else:
+                if permitido(extra):
+                    menu.Append(it)
+                    pendente = None
+        if pendente is not None:
+            menu.Remove(pendente)      # separador sobrando no fim
+
+    def _aplicar_capacidades_do_menu(self):
+        """Com a conta do Discord ou do Signal em foco, some do menu o que
+        esses serviços não fazem (enquete, status, localização, contatos no
+        celular, chamada, busca global etc.); na conta do WhatsApp/Telegram
+        volta tudo. Sem conta única ('todas'), o menu fica completo."""
+        registro = getattr(self, "_menus_originais", None)
+        if not registro:
+            return
+        cid, servico = self._conta_e_servico_da_vista()
+        if getattr(self, "_menu_capacidade_vista", "?") == (cid, servico):
+            return
+        try:
+            prov = self.contas.provedor(cid) if cid and self.contas \
+                else None
+        except Exception:
+            prov = None
+        self._menu_capacidade_vista = (cid, servico)
+        self._conta_dos_menus = cid
+        permitido = lambda chave: item_do_menu_permitido(chave, prov,
+                                                         servico)
+        for menu, entradas in registro:
+            try:
+                self._aplicar_menu(menu, entradas, permitido)
+            except Exception:
+                log.exception("capacidade dos menus")
+        log.info("menus: %d itens especiais fora para %s (%s)",
+                 sum(1 for ch in CAPACIDADES_DO_MENU if not permitido(ch)),
+                 servico or "todas as contas", cid or "-")
+
     def _rotulo_servidor_discord(self, cid, gid, g):
         """A linha do servidor na árvore: 'Nome (3 não lidas, 2 menções em
         2 canais)'."""
@@ -7267,6 +7445,7 @@ class Janela(wx.Frame):
             self.cfg.set("filtro_conta", self.filtro_conta)
             self._aplicar_filtros(
                 falar=bool(self.cfg.get("falar_quantas_no_filtro")))
+            self._aplicar_capacidades_do_menu()
 
     def _ao_filtro_tipo(self, evento=None):
         i = self.cx_tipo.GetSelection()
@@ -7830,6 +8009,15 @@ class Janela(wx.Frame):
             self._posicao_mudou(e.mensagem)
             return                # so a janela de acompanhar precisa saber
         if self._silenciado(e.mensagem):
+            # silenciada: sem som nem fala, mas a conversa aberta na tela
+            # atualiza a linha (ex.: o "(fixada)" ao fixar) e a ação da
+            # própria pessoa (fixar) sempre confirma
+            if chave == self.atual:
+                self._preencher_mensagens()
+            if e.motivo == "fixada" and e.quem == "Você":
+                self.fala.falar(
+                    "Mensagem fixada." if m.fixada_agora(e.mensagem)
+                    else "Mensagem desafixada.", interromper=True)
             return                # editada ou apagada: nada a dizer nem mostrar
         aberta = chave == self.atual
         nova_reacao = e.motivo == "reacao" and e.mensagem.minha and \
@@ -10031,6 +10219,7 @@ class Janela(wx.Frame):
         self._busca_global_volta = None
         self._filtro_autor = None
         self.atual = conv.chave
+        self._aplicar_capacidades_do_menu()
         self.reacoes_novas.pop(conv.chave, None)
         self.quem_reagiu.pop(conv.chave, None)
         self.resposta_a = None
@@ -13113,6 +13302,24 @@ class Janela(wx.Frame):
                 contas.append((dados["id"], "%s, %s" % (
                     dados.get("nome") or dados.get("telefone") or dados["id"],
                     m.SERVICOS.get(servico, servico)), servico))
+        # a conta do filtro (ex.: Discord) manda: não cria em outra conta
+        # (era o que fazia o "Novo grupo" cair no Telegram estando no
+        # Discord); se ela não cria esse tipo, avisa e para
+        if self.contas is not None:
+            todas = [(d["id"], d["servico"]) for d in self.cfg.contas()]
+            do_filtro = pastas_nucleo.conta_unica(self.filtro_conta, todas)
+            if do_filtro:
+                minhas = [c for c in contas if c[0] == do_filtro]
+                if not minhas:
+                    servico = dict(todas).get(do_filtro, "")
+                    nome_servico = m.SERVICOS.get(servico, servico)
+                    bipe("erro")
+                    self.fala.falar(
+                        "%s não cria %s por aqui." % (
+                            nome_servico or "Esta conta",
+                            cc.NOMES[tipo][1]), interromper=True)
+                    return
+                contas = minhas
         if not contas:
             bipe("erro")
             self.fala.falar("Nenhuma conta conectada cria %s." %
