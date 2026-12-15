@@ -878,6 +878,15 @@ class Janela(wx.Frame):
         wx.CallAfter(self._pulso.iniciar)  # só com o laço de eventos rodando
         self._timer_titulo_gravacao = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self._tick_titulo_gravacao)
+        # relógio da árvore do Discord: não lidas/menções e quem está nas
+        # salas de voz, em tempo real, sem refazer a árvore
+        try:
+            self._relogio_arvore = wx.Timer(self)
+            self.Bind(wx.EVT_TIMER, self._tic_arvore_discord,
+                      self._relogio_arvore)
+            self._relogio_arvore.Start(4000)
+        except Exception:
+            self._relogio_arvore = None
         self._busca_global_volta = None   # {"estado", "chave"}: Esc volta a ela
         self._bandeja = None          # icone da area de notificacao
         self._saindo = False          # True: fechar e sair de verdade
@@ -5663,9 +5672,10 @@ class Janela(wx.Frame):
             rotulo += " (%s)" % ", ".join(partes)
         return rotulo
 
-    def _rotulo_canal_discord(self, canal, conv):
+    def _rotulo_canal_discord(self, canal, conv, salas=None):
         """A linha do canal: texto com 'leitura,' quando só leitura, voz com
-        pode falar/só ouvir, e no fim as não lidas e menções."""
+        pode falar/só ouvir + quantos estão na sala agora, e no fim as não
+        lidas e menções."""
         if canal["tipo"] == "texto":
             rotulo = "# %s" % canal["nome"]
             if conv is not None and conv.somente_leitura:
@@ -5674,6 +5684,11 @@ class Janela(wx.Frame):
             rotulo = "🔊 %s, %s" % (
                 canal["nome"],
                 "pode falar" if canal.get("pode_falar") else "só ouvir")
+            gente = (salas or {}).get(canal["id"], [])
+            if gente:
+                rotulo += ", %d %s na sala" % (
+                    len(gente), "pessoa" if len(gente) == 1
+                    else "pessoas")
         if conv is not None:
             if conv.nao_lidas:
                 rotulo += " (%d não lidas" % conv.nao_lidas
@@ -5687,6 +5702,14 @@ class Janela(wx.Frame):
                     conv.citacoes, "menção" if conv.citacoes == 1
                     else "menções")
         return rotulo
+
+    def _tic_arvore_discord(self, evt=None):
+        """Relógio (4 s): atualiza os rótulos da árvore do Discord — não
+        lidas, menções e quem está nas salas de voz."""
+        try:
+            self._atualizar_rotulos_arvore_discord()
+        except Exception:
+            pass
 
     def _atualizar_rotulos_arvore_discord(self):
         """Atualiza NO LUGAR os rótulos da árvore do Discord (não lidas e
@@ -5721,6 +5744,10 @@ class Janela(wx.Frame):
                             cid, gid, g))
                     except Exception:
                         pass
+                    try:
+                        salas = prov.quem_esta_na_sala(gid)
+                    except Exception:
+                        salas = {}
                     canais_por_id = {c["id"]: c for c in g.get("canais") or []}
                     canal_item, c2 = arv.GetFirstChild(servidor)
                     while canal_item and canal_item.IsOk():
@@ -5733,9 +5760,39 @@ class Janela(wx.Frame):
                                         self._rotulo_canal_discord(
                                             canal,
                                             self.indice.get((cid,
-                                                             canal["id"]))))
+                                                             canal["id"])),
+                                            salas))
                                 except Exception:
                                     pass
+                                if canal["tipo"] == "voz":
+                                    alvo = [(uid, nome_m) for uid, nome_m
+                                            in salas.get(canal["id"], [])]
+                                    atuais = []
+                                    filho, cf = arv.GetFirstChild(canal_item)
+                                    while filho and filho.IsOk():
+                                        atuais.append(arv.GetItemText(filho))
+                                        filho, cf = arv.GetNextChild(canal_item,
+                                                                     cf)
+                                    if atuais != [n for _u, n in alvo]:
+                                        filhos = []
+                                        f = None
+                                        cf2 = None
+                                        f, cf2 = arv.GetFirstChild(canal_item)
+                                        while f and f.IsOk():
+                                            filhos.append(f)
+                                            f, cf2 = arv.GetNextChild(
+                                                canal_item, cf2)
+                                        for f in filhos:
+                                            arv.Delete(f)
+                                        for uid, nome_m in alvo:
+                                            novo_f = arv.AppendItem(
+                                                canal_item, nome_m)
+                                            arv.SetItemData(novo_f, {
+                                                "conta_id": cid,
+                                                "tipo": "membro",
+                                                "user_id": uid,
+                                                "guild_id": gid,
+                                                "nome": nome_m})
                         canal_item, c2 = arv.GetNextChild(servidor, c2)
             servidor, cookie = arv.GetNextChild(raiz, cookie)
 
@@ -5789,10 +5846,15 @@ class Janela(wx.Frame):
                                                                     g))
             arv.SetItemData(servidor, {"conta_id": cid, "tipo": "servidor",
                                        "guild_id": gid, "nome": g["nome"]})
+            try:
+                salas = prov.quem_esta_na_sala(gid)
+            except Exception:
+                salas = {}
             for canal in g["canais"]:
                 conv = self.indice.get((cid, canal["id"]))
-                item = arv.AppendItem(servidor,
-                                      self._rotulo_canal_discord(canal, conv))
+                item = arv.AppendItem(
+                    servidor,
+                    self._rotulo_canal_discord(canal, conv, salas))
                 arv.SetItemData(item, {"conta_id": cid,
                                        "canal": canal["id"],
                                        "nome": canal["nome"],
@@ -5800,6 +5862,13 @@ class Janela(wx.Frame):
                                        "guild_id": gid,
                                        "pode_falar":
                                            canal.get("pode_falar", False)})
+                if canal["tipo"] == "voz":
+                    for uid, nome_m in salas.get(canal["id"], []):
+                        filho = arv.AppendItem(item, nome_m)
+                        arv.SetItemData(filho, {
+                            "conta_id": cid, "tipo": "membro",
+                            "user_id": uid, "guild_id": gid,
+                            "nome": nome_m})
             if self.cfg.get("discord_mostrar_membros"):
                 # a lista de membros NÃO fica na árvore (o dono pediu para
                 # tirar): abre pelo menu de aplicações do servidor, numa
@@ -6820,7 +6889,9 @@ class Janela(wx.Frame):
                             interromper=True)
             return
         self._abrir_conversa(conv)
-        self.caixa.AppendText("<@%s> " % dados["user_id"])
+        # o nome como o Discord mostraria ("@fulano"), não o <@id> cru
+        nome_men = (dados.get("nome") or "").strip()
+        self.caixa.AppendText(("@%s " % nome_men) if nome_men else "")
         self.caixa.SetFocus()
         self.fala.falar("Menção de %s na caixa de #%s." % (dados["nome"],
                                                            alvo["nome"]),

@@ -80,6 +80,8 @@ class ProvedorDiscord(Provedor):
         self._voz_tarefa = None
         self._voz_mudo = False
         self._voz_surdo = False
+        self._chamada_canal = ""
+        self._ultimos_participantes = ()
         self._pronto = threading.Event()
         self._guilds = {}          # id -> {"nome", "canais": [...]}
         self._canal_guild = {}     # id do canal -> id do servidor (todos)
@@ -133,6 +135,13 @@ class ProvedorDiscord(Provedor):
                 self._publicar_mensagem(mensagem)
             except Exception:
                 log.exception("erro ao tratar a mensagem do Discord")
+
+        @self._client.event
+        async def on_voice_state_update(membro, antes, depois):
+            try:
+                self._ao_mudar_estado_de_voz(membro, antes, depois)
+            except Exception:
+                log.exception("erro no evento de estado de voz")
 
         @self._client.event
         async def on_raw_message_edit(payload):
@@ -423,7 +432,10 @@ class ProvedorDiscord(Provedor):
 
         futuro = asyncio.run_coroutine_threadsafe(trabalho(), self._loop)
         try:
-            return futuro.result(20)
+            resposta = futuro.result(20)
+            # sucesso com corpo vazio (204 do banir/expulsar) devolve {}:
+            # o "resposta is not None" dos chamadores precisa dele
+            return {} if resposta is None else resposta
         except Exception:
             log.exception("erro na chamada REST %s %s", metodo, rota)
             return None
@@ -869,6 +881,18 @@ class ProvedorDiscord(Provedor):
         60: "emoji criado", 61: "emoji editado", 62: "emoji apagado",
         72: "mensagem apagada", 73: "mensagens apagadas em lote",
         74: "mensagem fixada", 75: "mensagem desafixada",
+        80: "integração criada", 81: "integração editada",
+        82: "integração apagada",
+        83: "palco criado", 84: "palco editado", 85: "palco apagado",
+        90: "figurinha criada", 91: "figurinha editada",
+        92: "figurinha apagada",
+        100: "evento agendado criado", 101: "evento agendado editado",
+        102: "evento agendado apagado",
+        110: "tópico criado", 111: "tópico editado", 112: "tópico apagado",
+        121: "membro de tópico atualizado",
+        130: "permissão de comando atualizada",
+        131: "permissão de comando criada",
+        132: "permissão de comando apagada",
     }
 
     def auditoria_do_servidor(self, gid):
@@ -893,6 +917,8 @@ class ProvedorDiscord(Provedor):
             for c in (e.get("changes") or [])[:2]:
                 chave = c.get("key", "")
                 novo = c.get("new_value")
+                if novo is None:
+                    novo = "(vazio)"
                 mudancas.append("%s→%s" % (chave, str(novo)[:40]))
             motivo = e.get("reason") or ""
             saida.append({
@@ -2059,23 +2085,60 @@ class ProvedorDiscord(Provedor):
                 nome=nome, motivo="falha",
                 erro="não consegui entrar na sala de voz"))
             return None
+        self._chamada_canal = str(conversa_id)
+        self._ultimos_participantes = ()
         # depois de CONECTAR, republica com a lista atualizada da sala
-        # (agora eu também estou nela — antes de conectar a sala vinha vazia)
-        gente = []
+        self._publicar_participantes_da_chamada(conversa_id, nome)
+        return voz
+
+    def _lista_dos_participantes(self, conversa_id):
+        """[(id, nome)] de quem está na sala do canal de voz agora."""
         try:
             gid = self._guild_do_canal(conversa_id)
             if gid:
-                gente = self.quem_esta_na_sala(gid).get(str(conversa_id), [])
+                return self.quem_esta_na_sala(gid).get(str(conversa_id),
+                                                       [])
         except Exception:
-            gente = []
+            pass
+        return []
+
+    def _publicar_participantes_da_chamada(self, conversa_id=None, nome=None):
+        """Republica o EstadoChamada com quem está na sala (inclui a mim
+        assim que o gateway confirma a minha entrada). Só publica quando a
+        lista muda."""
+        conversa_id = str(conversa_id or self._chamada_canal or "")
+        if not conversa_id or self._voz is None:
+            return
+        gente = self._lista_dos_participantes(conversa_id)
+        lista = tuple((uid, nome_g, "conectado") for uid, nome_g in gente)
+        if lista == self._ultimos_participantes:
+            return
+        self._ultimos_participantes = lista
+        if nome is None:
+            canal = self._canal(int(conversa_id))
+            nome = getattr(canal, "name", "") or "Sala de voz"
         self.barramento.publicar(ev.EstadoChamada(
-            self.conta.id, str(conversa_id), "em chamada",
-            nome=nome, grupo=True,
-            participantes=tuple((uid, nome_g, "conectado")
-                                for uid, nome_g in gente),
+            self.conta.id, conversa_id, "em chamada", nome=nome, grupo=True,
+            participantes=lista,
             suporta_video=False, suporta_tela=False, suporta_som_pc=False,
             suporta_adicionar=False, suporta_gravar=False))
-        return voz
+
+    def _ao_mudar_estado_de_voz(self, membro, antes, depois):
+        """Alguém entrou/saiu/mudou de sala: se for na minha sala (ou eu),
+        atualiza a lista de quem está na chamada."""
+        if self._voz is None or not self._chamada_canal:
+            return
+        meu_canal = str(self._chamada_canal)
+        relevantes = set()
+        for estado in (antes, depois):
+            canal = getattr(estado, "channel", None)
+            if canal is not None:
+                relevantes.add(str(getattr(canal, "id", "")))
+        if meu_canal not in relevantes:
+            return
+        log.info("Discord: estado de voz de %s mudou (na sala %s)",
+                 getattr(membro, "display_name", "?"), meu_canal)
+        self._publicar_participantes_da_chamada(meu_canal)
 
     def atender_chamada(self, conversa_id, microfone="", saida=""):
         return self._entrar_voz(conversa_id, microfone)
@@ -2148,6 +2211,8 @@ class ProvedorDiscord(Provedor):
                 log.exception("erro ao sair do canal de voz")
             finally:
                 self._voz = None
+                self._chamada_canal = ""
+                self._ultimos_participantes = ()
             self.barramento.publicar(ev.EstadoChamada(
                 self.conta.id, str(conversa_id), "encerrada",
                 nome=getattr(conversa, "nome", ""), motivo="normal"))
