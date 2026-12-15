@@ -34,6 +34,7 @@ from aurora_social import config as config_global
 from aurora_social.provedores.base import (Provedor, ErroMidia,
                                            DownloadCancelado)
 from aurora_social.nucleo import eventos as ev
+from aurora_social.nucleo.chamadas import CONECTADO as _CH_CONECTADO
 from aurora_social.nucleo import modelos
 
 log = logging.getLogger("aurora_social.discord")
@@ -670,19 +671,19 @@ class ProvedorDiscord(Provedor):
 
     def permissoes_do_servidor(self, gid):
         """O dicionário de permissões da conta no servidor, para os menus
-        mostrarem só o que a conta pode."""
+        mostrarem só o que a conta pode (com administrador, tudo)."""
         guild = self._guild_obj(gid)
         if guild is None or getattr(guild, "me", None) is None:
             return {}
         p = guild.me.guild_permissions
-        return {"manage_guild": bool(p.manage_guild),
-                "manage_channels": bool(p.manage_channels),
-                "manage_roles": bool(p.manage_roles),
-                "kick_members": bool(p.kick_members),
-                "ban_members": bool(p.ban_members),
-                "create_instant_invite": bool(p.create_instant_invite),
-                "change_nickname": bool(p.change_nickname),
-                "view_audit_log": bool(p.view_audit_log)}
+        admin = bool(getattr(p, "administrator", False))
+        chaves = ("manage_guild", "manage_channels", "manage_roles",
+                  "kick_members", "ban_members", "create_instant_invite",
+                  "change_nickname", "view_audit_log", "mute_members",
+                  "move_members", "moderate_members", "manage_messages",
+                  "mention_everyone", "connect", "speak", "view_channel")
+        return {chave: bool(admin or getattr(p, chave, False))
+                for chave in chaves}
 
     def _esquecer_servidor(self, gid):
         """Depois de sair: o servidor sai da árvore, do cache e as
@@ -2074,7 +2075,7 @@ class ProvedorDiscord(Provedor):
         self.barramento.publicar(ev.EstadoChamada(
             self.conta.id, str(conversa_id), "em chamada",
             nome=nome, grupo=True,
-            participantes=tuple((uid, nome_g, "conectado")
+            participantes=tuple((uid, nome_g, _CH_CONECTADO)
                                 for uid, nome_g in gente),
             suporta_video=False, suporta_tela=False, suporta_som_pc=False,
             suporta_adicionar=False, suporta_gravar=False))
@@ -2110,7 +2111,7 @@ class ProvedorDiscord(Provedor):
         if not conversa_id or self._voz is None:
             return
         gente = self._lista_dos_participantes(conversa_id)
-        lista = tuple((uid, nome_g, "conectado") for uid, nome_g in gente)
+        lista = tuple((uid, nome_g, _CH_CONECTADO) for uid, nome_g in gente)
         if lista == self._ultimos_participantes:
             return
         self._ultimos_participantes = lista
@@ -2279,9 +2280,18 @@ class ProvedorDiscord(Provedor):
         return salas
 
     def desconectar_da_sala(self, gid, user_id):
-        """Expulsa o membro DA SALA DE VOZ (precisa de mover membros)."""
-        resposta = self._rest(
-            "PATCH", "/guilds/{guild_id}/voice-states/{user_id}",
-            corpo={"channel_id": None}, guild_id=int(gid),
-            user_id=int(user_id))
+        """Tira o membro DA SALA DE VOZ: eu mesmo pela rota voice-states;
+        outro membro por members/{id} com channel_id nulo (precisa mover
+        membros). A rota voice-states/{id} só aceita o próprio id."""
+        eu = getattr(getattr(self._client, "user", None), "id", None)
+        if eu is not None and str(user_id) == str(eu):
+            resposta = self._rest(
+                "PATCH", "/guilds/{guild_id}/voice-states/{user_id}",
+                corpo={"channel_id": None}, guild_id=int(gid),
+                user_id=int(user_id))
+        else:
+            resposta = self._rest(
+                "PATCH", "/guilds/{guild_id}/members/{user_id}",
+                corpo={"channel_id": None}, guild_id=int(gid),
+                user_id=int(user_id))
         return resposta is not None
