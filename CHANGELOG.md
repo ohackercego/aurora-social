@@ -7,6 +7,17 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.15.1
+
+- **Discord como provedor de primeira classe** — árvore nativa servidores → canais → DMs na janela principal (substitui a lista só quando o filtro aponta para a conta Discord); DMs reordenadas em tempo real pela mensagem mais recente; rótulos com não lidas/menções por canal e servidor; canais ocultos respeitam overwrites de categoria; sala de voz mostra quem está falando; árvore recolhida por padrão.
+- **Voz no Discord** — `ligar` publica EstadoChamada antes do connect (janela imediata) e republica com os participantes; `self_deaf` na lib 2.1 (não `self_deafened`); mute/deaf via `guild.change_voice_state`; `Chamada.__post_init__` seta `inicio_conexao` (tempo não fica mais em 0); `_ao_mudar_estado_de_voz` detecta que EU fui movido para outra sala (troca `_chamada_canal` e republica com o nome novo) e que saí da sala por fora (publica encerrada); `desconectar_da_sala` via `PATCH /guilds/{gid}/members/{uid}` `channel_id: null` (a rota voice-states dava 400 50024); EstadoChamada ganha `mudo`, lido de `self_mute OR mute` do gateway, e a janela atualiza o botão; nomes `voz-*.ogg` suprimidos.
+- **Fixar no Discord** — `_ev_atualizada` redesenha a lista aberta mesmo com a conversa silenciada (era o que escondia o "(fixada)") e confirma "Mensagem fixada."/"desafixada"; mensagens de sistema (tipo != 0) recebem texto legível (tipo 6 = "fixou uma mensagem neste canal") em vez de linha só com a hora.
+- **Menus por serviço** — `CAPACIDADES_DO_MENU` + `item_do_menu_permitido` + `_aplicar_capacidades_do_menu` (wx.Menu.Remove/Append do mesmo objeto, ordem e atalhos preservados); só Discord e Signal escondem itens (`SERVICOS_MENU_REDUZIDO`), Telegram/WhatsApp ficam completos; reavalia 4 s após cada conexão; `_nova_conversa` usa a conta do filtro (não cai mais no Telegram).
+- **Ferramentas** — "Marcar tudo como lido no Discord..." (ack-bulk, lotes de 100) e "Sair de servidores do Discord..." (caixinhas, pausa entre saídas) no menu Ferramentas; provedor ganhou `marcar_tudo_como_lido` e `sair_de_servidores`.
+- **IA pelo Discord** — `_enviar_arquivo(levantar=True)` + `perguntar_meta_ai` reenvia como documento quando a voz é recusada (488) e sobe o erro na hora (fim do "já está sendo processada" por 120 s).
+- **Signal** — estado da conta logado em `_ev_estado`; bridge confirmado registrado (uuid da conta).
+- **Testes** — `testes/test_menu_capacidades.py`: capacidades do menu avaliadas contra os provedores reais (Discord 36/40 ocultos, Signal 40/40, Telegram 0, WhatsApp 0).
+
 ## 2026.12.14.7
 
 - **Discord: QR consertado** — o gateway de login remoto exige o header Origin (https://discord.com) e User-Agent de navegador; o aiohttp não mandava e o Discord devolvia 403. Corrigido e provado com o hello do protocolo.
