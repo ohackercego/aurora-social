@@ -409,6 +409,13 @@ class ProvedorSignal(Provedor):
                 return
             # anexos: foto/voz/audio/documento pelo content_type
             anexos = evento.get("attachments") or []
+            # evento sem conteúdo nem anexo (recibo, digitação, protocolo):
+            # não vira mensagem vazia na conversa (era o que enchia a
+            # conversa fantasma a cada 2 minutos)
+            if not (evento.get("body") or "").strip() and not anexos:
+                log.info("Signal: evento sem conteúdo ignorado (conversa=%s)",
+                         (cid or "")[:16])
+                return
             tipo = modelos.TEXTO
             nome_arquivo = ""
             if anexos:
