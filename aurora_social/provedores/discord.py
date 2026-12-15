@@ -767,7 +767,10 @@ class ProvedorDiscord(Provedor):
     def silenciado_servidor(self, gid):
         """O mute atual do servidor, do estado do gateway."""
         gs = self._ajustes_do_servidor(gid)
-        return bool(getattr(gs, "muted", False)) if gs is not None else False
+        mudo = bool(getattr(gs, "muted", False)) if gs is not None else False
+        log.info("Discord: mute do servidor %s: %s (settings %s)", gid, mudo,
+                 "presente" if gs is not None else "AUSENTE no gateway")
+        return mudo
 
     def notificacao_servidor(self, gid):
         """O nível de notificação do servidor, do estado do gateway:

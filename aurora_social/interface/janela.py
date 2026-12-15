@@ -3055,6 +3055,10 @@ class Janela(wx.Frame):
         self.estados[e.conta_id] = e.estado
         nome = self.contas.nome(e.conta_id) if self.contas else e.conta_id
         self.SetStatusText("%s: %s" % (nome, e.estado))
+        if e.estado == ev.CONECTADA and hasattr(self, "arvore_discord") \
+                and self.arvore_discord.IsShown():
+            # a conta reconectou: a árvore repinta com os servidores novos
+            self._ajustar_vista_discord()
         servico = m.SERVICOS.get(self.contas.servico(e.conta_id), "") \
             if self.contas else ""
         if antes == ev.CONECTADA and e.estado != ev.CONECTADA and \
@@ -5667,6 +5671,7 @@ class Janela(wx.Frame):
             arv.SetItemData(servidor, {"conta_id": cid, "tipo": "servidor",
                                        "guild_id": gid, "nome": g["nome"]})
             for canal in g["canais"]:
+                conv = self.indice.get((cid, canal["id"]))
                 if canal["tipo"] == "texto":
                     rotulo = "# %s" % canal["nome"]
                     if conv is not None and conv.somente_leitura:
@@ -5676,7 +5681,6 @@ class Janela(wx.Frame):
                         canal["nome"],
                         "pode falar" if canal.get("pode_falar")
                         else "só ouvir")
-                conv = self.indice.get((cid, canal["id"]))
                 if conv is not None and conv.nao_lidas:
                     rotulo += " (%d)" % conv.nao_lidas
                 item = arv.AppendItem(servidor, rotulo)
