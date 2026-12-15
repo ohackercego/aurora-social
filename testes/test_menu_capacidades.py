@@ -66,29 +66,11 @@ def test_signal_esconde_tudo_que_depende_de_outro_servico():
     assert escondidos("signal") == set(CAPACIDADES_DO_MENU)
 
 
-def test_telegram_mantem_o_que_e_dele():
-    e = escondidos("telegram")
-    for chave in ("meta_ai", "busca_canais", "buscar_faltam",
-                  "chamada_link_criar", "chamada_link_entrar",
-                  "recompartilhar_status"):
-        assert chave in e, chave
-    for chave in ("nova_enquete", "postar_status", "enviar_local",
-                  "enviar_contatos", "agendar", "busca_global",
-                  "novo_grupo", "novo_canal", "novo_topico",
-                  "bloquear_pessoa", "ver_enquete", "comentarios",
-                  "fixar_msg", "ligar", "chat_de_voz",
-                  "comandos_robo", "nova_chamada"):
-        assert chave not in e, chave
+def test_telegram_nada_escondido():
+    """Telegram mantém o menu completo, igual sempre foi."""
+    assert escondidos("telegram") == set()
 
 
-def test_whatsapp_mantem_o_que_e_dele():
-    e = escondidos("whatsapp")
-    for chave in ("busca_global", "comandos_robo"):
-        assert chave in e, chave
-    for chave in ("nova_enquete", "postar_status", "enviar_local",
-                  "enviar_contatos", "agendar", "meta_ai", "novo_grupo",
-                  "novo_canal", "nova_comunidade", "buscar_faltam",
-                  "bloquear_pessoa", "ver_enquete", "fixar_msg", "ligar",
-                  "ligar_video", "ligar_gravar", "entrar_por_link",
-                  "recompartilhar_status", "chamada_link_criar"):
-        assert chave not in e, chave
+def test_whatsapp_nada_escondido():
+    """WhatsApp mantém o menu completo, igual sempre foi."""
+    assert escondidos("whatsapp") == set()

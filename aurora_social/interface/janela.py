@@ -693,6 +693,10 @@ class FilaDeIA:
         self.atual = None
 
 
+# Serviços em que o menu é reduzido (só Discord e Signal escondem o que não
+# sabem fazer; Telegram e WhatsApp mantêm o menu sempre completo).
+SERVICOS_MENU_REDUZIDO = ("discord", "signal")
+
 # Itens do menu que dependem do serviço da conta em foco: chave do item ->
 # regra. O que não está aqui é geral (vale para qualquer conta).
 #   ("attr", "NOME")       -> o provedor precisa ter NOME verdadeiro
@@ -750,7 +754,11 @@ CAPACIDADES_DO_MENU = {
 
 def item_do_menu_permitido(chave, prov, servico, regras=None):
     """False quando o serviço da conta em foco não sabe fazer a ação do
-    item do menu (o item some do menu); True quando sabe ou é geral."""
+    item do menu (o item some do menu); True quando sabe ou é geral.
+    Só o Discord e o Signal têm menu reduzido: no Telegram e no WhatsApp
+    o menu fica sempre completo (nada é escondido)."""
+    if servico not in SERVICOS_MENU_REDUZIDO:
+        return True
     regra = (CAPACIDADES_DO_MENU if regras is None else regras).get(chave)
     if regra is None or prov is None:
         return True
@@ -8018,7 +8026,15 @@ class Janela(wx.Frame):
         if e.motivo == "localizacao":
             self._posicao_mudou(e.mensagem)
             return                # so a janela de acompanhar precisa saber
-        if self._silenciado(e.mensagem):
+        _sil = self._silenciado(e.mensagem)
+        if e.motivo == "fixada":
+            log.info("atualizada fixada: id=%s quem=%r fixada=%s silenciada=%s "
+                     "na_cache=%s aberta=%s", e.mensagem.id, e.quem,
+                     m.fixada_agora(e.mensagem), _sil,
+                     any(x.id == e.mensagem.id
+                         for x in self.cache.get(chave, [])),
+                     chave == self.atual)
+        if _sil:
             # silenciada: sem som nem fala, mas a conversa aberta na tela
             # atualiza a linha (ex.: o "(fixada)" ao fixar) e a ação da
             # própria pessoa (fixar) sempre confirma
@@ -10737,6 +10753,22 @@ class Janela(wx.Frame):
         if chave == self.atual:
             self._preencher_mensagens()
 
+    def _linha_formatada(self, x, anterior, itens_linha, so_quando_muda,
+                         porid):
+        """A linha de UMA mensagem na lista de mensagens (o log da linha
+        fixada ajuda a ver se o '(fixada)' entrou no texto)."""
+        linha = m.formatar(
+            x, m.ESTILO_AUTOR_PRIMEIRO, anterior,
+            quem=self._quem_enviou(x), itens=itens_linha,
+            autor_so_quando_muda=so_quando_muda,
+            respondida=self._original(x, porid)
+            or self._resposta_de_grupo(x)
+            or self._motivo_do_original_ausente(x)
+            or None)
+        if m.fixada_agora(x):
+            log.info("linha fixada na lista: %r", linha)
+        return linha
+
     def _preencher_mensagens(self, destino=None, adiar=None):
         """Refaz a lista. destino: MARCADOR, "ultima" ou None (mantem).
         adiar: id de uma mensagem cujo texto novo NAO entra agora na lista
@@ -10771,13 +10803,8 @@ class Janela(wx.Frame):
                              aparencia.rotulo_do_dia(x.data),
                              (x.estado or "") if x.minha else ""))
             itens.append(self._com_marca(
-                m.formatar(x, m.ESTILO_AUTOR_PRIMEIRO, anterior,
-                           quem=self._quem_enviou(x), itens=itens_linha,
-                           autor_so_quando_muda=so_quando_muda,
-                           respondida=self._original(x, porid)
-                           or self._resposta_de_grupo(x)
-                           or self._motivo_do_original_ausente(x)
-                           or None),
+                self._linha_formatada(x, anterior, itens_linha,
+                                      so_quando_muda, porid),
                 x.id in self.marc_msg))
             mapa.append(x.id)
             anterior = x
