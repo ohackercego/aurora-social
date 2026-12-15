@@ -136,16 +136,15 @@ class LoginQrDiscord:
                     ticket = ""
                     while not self._parar.is_set():
                         pacote = await ws.receive()
-                        if pacote.type in (aiohttp.WSMsgType.CLOSED,
-                                           aiohttp.WSMsgType.CLOSING,
-                                           aiohttp.WSMsgType.ERROR):
-                            # A msg de fechamento traz o codigo em .data como
-                            # int — json.loads nesse int que estourava o
-                            # "the JSON object must be str, bytes or
-                            # bytearray, not int" que o usuario via.
+                        if not isinstance(pacote.data, (str, bytes)):
+                            # O fechamento do gateway chega com o codigo em
+                            # .data como int/None — json.loads nesse valor
+                            # estourava o "the JSON object must be str,
+                            # bytes or bytearray, not int" que o usuario via.
                             raise RuntimeError(
-                                "o gateway fechou a conexão (código %s). "
-                                "Toque em ESCANEAR QR de novo." % pacote.data)
+                                "o gateway fechou a conexão (%s). "
+                                "Toque em ESCANEAR QR de novo."
+                                % pacote.data)
                         pacote = json.loads(pacote.data)
                         op = pacote.get("op")
                         if op == "nonce_proof":
