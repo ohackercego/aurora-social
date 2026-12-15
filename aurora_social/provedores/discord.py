@@ -98,7 +98,7 @@ class ProvedorDiscord(Provedor):
             log.info("Discord conectado como %s (%s)", self._client.user,
                      getattr(self._client.user, "id", ""))
             try:
-                self._carregar_tudo()
+                await self._recarregar()
             except Exception:
                 log.exception("erro ao carregar servidores e DMs")
             self._pronto.set()
@@ -143,21 +143,21 @@ class ProvedorDiscord(Provedor):
         @self._client.event
         async def on_guild_channel_create(canal):
             try:
-                self._carregar_tudo()
+                await self._recarregar()
             except Exception:
                 log.exception("erro ao recarregar os canais")
 
         @self._client.event
         async def on_guild_channel_delete(canal):
             try:
-                self._carregar_tudo()
+                await self._recarregar()
             except Exception:
                 log.exception("erro ao recarregar os canais")
 
         @self._client.event
         async def on_guild_channel_update(antes, depois):
             try:
-                self._carregar_tudo()
+                await self._recarregar()
             except Exception:
                 log.exception("erro ao recarregar os canais")
 
@@ -177,6 +177,17 @@ class ProvedorDiscord(Provedor):
                 log.exception("erro ao fechar o gateway do Discord")
 
     # ---------------------------------------------------------- atualizar
+    async def _recarregar(self):
+        """(no event loop) Recarrega tudo: servidores, DMs, não lidas e
+        silenciados — sem esperar futuros do próprio loop."""
+        try:
+            self._carregar_guilds()
+            self._sincronizar_dms()
+            self._sincronizar_lidas()
+            await self._silenciados_async()
+        except Exception:
+            log.exception("erro ao carregar servidores e DMs")
+
     def atualizar_conversas(self):
         """Busca a lista de conversas -> ConversasAtualizadas (o contrato
         abstrato da base). Busca servidores, DMs e a sincronia de não
@@ -294,50 +305,94 @@ class ProvedorDiscord(Provedor):
                 log.exception("erro ao salvar as não lidas")
             self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id))
 
-    def _sincronizar_silenciados(self):
-        """Os silenciados da conta do Discord (channel_overrides das
-        configurações do usuário em cada servidor)."""
-        if self._client is None:
-            return
-        http = getattr(self._client, "http", None)
-        if http is None:
-            return
+    def _rest(self, metodo, rota, corpo=None, **params):
+        """Uma chamada REST do Discord pela biblioteca, no event loop dela
+        (o http do 2.x é assíncrono; do resto do Aurora tudo é thread)."""
+        if self._client is None or self._loop is None:
+            return None
         from discord import http as http_mod
+
+        async def trabalho():
+            pedido = http_mod.Route(metodo, rota, **params)
+            if corpo is None:
+                return await self._client.http.request(pedido)
+            return await self._client.http.request(pedido, json=corpo)
+
+        futuro = asyncio.run_coroutine_threadsafe(trabalho(), self._loop)
+        try:
+            return futuro.result(20)
+        except Exception:
+            log.exception("erro na chamada REST %s %s", metodo, rota)
+            return None
+
+    def _sincronizar_silenciados(self):
+        """(thread do provedor) Os silenciados da conta do Discord, via REST
+        sincronizada (o atualizar_conversas chama daqui, não do loop)."""
+        mudaram = []
+        for gid, convs in self._guilds_com_conversas().items():
+            ajustes = self._rest(
+                "GET", "/users/@me/guilds/{guild_id}/settings",
+                guild_id=int(gid))
+            if ajustes is None:
+                continue
+            mudaram.extend(self._aplicar_silenciados(gid, ajustes, convs))
+        self._salvar_silenciados(mudaram)
+
+    async def _silenciados_async(self):
+        """(no event loop do on_ready) Os silenciados, inline — do loop não
+        se pode esperar um futuro do próprio loop."""
+        from discord import http as http_mod
+        mudaram = []
+        for gid, convs in self._guilds_com_conversas().items():
+            try:
+                ajustes = await self._client.http.request(http_mod.Route(
+                    "GET", "/users/@me/guilds/{guild_id}/settings",
+                    guild_id=int(gid)))
+            except Exception:
+                continue
+            mudaram.extend(self._aplicar_silenciados(gid, ajustes or {},
+                                                     convs))
+        self._salvar_silenciados(mudaram)
+
+    def _guilds_com_conversas(self):
+        """{id do servidor: [conversas de canal]} dos canais de texto."""
+        com_canal = {}
         with self._trava:
             alvo = list(self._conversas.values())
-        guilds = {}
         for conv in alvo:
             if conv.tipo != "grupo":
                 continue
             gid = self._guild_do_canal(conv.id)
             if gid:
-                guilds.setdefault(gid, []).append(conv)
+                com_canal.setdefault(gid, []).append(conv)
+        return com_canal
+
+    def _aplicar_silenciados(self, gid, ajustes, convs):
+        """Aplica o mute lido das configurações nas conversas do servidor;
+        devolve as que mudaram."""
+        overrides = (ajustes or {}).get("channel_overrides") or {}
+        servidor_mudo = bool((ajustes or {}).get("muted"))
         mudaram = []
-        for gid, convs in guilds.items():
-            try:
-                ajustes = http.request(http_mod.Route(
-                    "GET", "/users/@me/guilds/{guild_id}/settings",
-                    guild_id=int(gid)))
-            except Exception:
-                continue
-            overrides = (ajustes or {}).get("channel_overrides") or {}
-            servidor_mudo = bool((ajustes or {}).get("muted"))
-            for conv in convs:
-                por_canal = overrides.get(conv.id) or {}
-                mudo = bool(por_canal.get("muted")) or servidor_mudo
-                ate = -1.0 if mudo else 0.0
-                if not mudo and por_canal.get("mute_config", {}).get(
-                        "end_time"):
-                    ate = float(por_canal["mute_config"]["end_time"])
-                if ate != conv.silenciada_ate:
-                    conv.silenciada_ate = ate
-                    mudaram.append(conv)
-        if mudaram:
-            try:
-                self.banco.salvar_conversas(mudaram)
-            except Exception:
-                log.exception("erro ao salvar os silenciados")
-            self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id))
+        for conv in convs:
+            por_canal = overrides.get(conv.id) or {}
+            mudo = bool(por_canal.get("muted")) or servidor_mudo
+            ate = -1.0 if mudo else 0.0
+            if not mudo and (por_canal.get("mute_config") or {}).get(
+                    "end_time"):
+                ate = float(por_canal["mute_config"]["end_time"])
+            if ate != conv.silenciada_ate:
+                conv.silenciada_ate = ate
+                mudaram.append(conv)
+        return mudaram
+
+    def _salvar_silenciados(self, mudaram):
+        if not mudaram:
+            return
+        try:
+            self.banco.salvar_conversas(mudaram)
+        except Exception:
+            log.exception("erro ao salvar os silenciados")
+        self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id))
 
     def _guild_do_canal(self, cid):
         for gid, g in self._guilds.items():
@@ -871,36 +926,23 @@ class ProvedorDiscord(Provedor):
         gid = self._guild_do_canal(conversa_id)
         if not gid:
             return False
-        http = getattr(self._client, "http", None)
-        if http is None:
-            return False
-        from discord import http as http_mod
-        try:
-            ajustes = http.request(http_mod.Route(
-                "GET", "/users/@me/guilds/{guild_id}/settings",
-                guild_id=int(gid))) or {}
-        except Exception:
-            log.exception("erro ao ler as configurações do servidor")
+        ajustes = self._rest(
+            "GET", "/users/@me/guilds/{guild_id}/settings", guild_id=int(gid))
+        if ajustes is None:
             return False
         overrides = dict(ajustes.get("channel_overrides") or {})
         por_canal = dict(overrides.get(str(conversa_id)) or {})
         por_canal["muted"] = bool(silenciar)
         if silenciar and segundos:
             por_canal["mute_config"] = {
-                "end_time": None if segundos else None,
-                "selected_time_window": segundos}
+                "end_time": None, "selected_time_window": segundos}
         else:
             por_canal.pop("mute_config", None)
         overrides[str(conversa_id)] = por_canal
-        try:
-            http.request(http_mod.Route(
-                "PATCH", "/users/@me/guilds/{guild_id}/settings",
-                guild_id=int(gid)),
-                json={"channel_overrides": overrides})
-        except Exception:
-            log.exception("erro ao silenciar no Discord")
-            return False
-        return True
+        resposta = self._rest(
+            "PATCH", "/users/@me/guilds/{guild_id}/settings",
+            corpo={"channel_overrides": overrides}, guild_id=int(gid))
+        return resposta is not None
 
     # ---------------------------------------------------------- grupo
     def detalhes_do_grupo(self, conversa_id):
