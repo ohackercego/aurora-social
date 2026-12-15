@@ -2044,6 +2044,8 @@ class Janela(wx.Frame):
 
         self.lista_conv.Bind(wx.EVT_LIST_ITEM_ACTIVATED,
                              seguro(lambda e: self._abrir_selecionada_na_lista()))
+        self.lista_conv.Bind(wx.EVT_KEY_DOWN,
+                             seguro(self._tecla_conversas_discord))
         self.lista_conv.Bind(wx.EVT_CONTEXT_MENU, seguro(self._menu_conversa))
         self.lista_msgs.Bind(wx.EVT_CONTEXT_MENU, seguro(self._menu_mensagem))
         self.lista_msgs.Bind(wx.EVT_KEY_DOWN, self._tecla_mensagens)
@@ -5752,6 +5754,30 @@ class Janela(wx.Frame):
                 return
         self._abrir_conversa(conv)
 
+    def _voltar_a_arvore_discord(self, evento=None):
+        """Da lista de conversas de volta à árvore (só com a conta do
+        Discord escolhida). Devolve True se voltou."""
+        if not hasattr(self, "arvore_discord"):
+            return False
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return False
+        self._vista_discord_manual = ""
+        self.lista_conv.Hide()
+        self.arvore_discord.Show()
+        self.botao_perfil_discord.Show()
+        self.Layout()
+        self.fala.falar("Árvore do Discord.", interromper=True)
+        return True
+
+    def _tecla_conversas_discord(self, evento):
+        """Escape na lista de conversas com o Discord escolhido: volta à
+        árvore (os outros filtros continuam sem efeito)."""
+        if evento.GetKeyCode() == wx.WXK_ESCAPE and \
+                self._voltar_a_arvore_discord():
+            return
+        evento.Skip()
+
     def _abrir_do_arvore_discord(self, evento):
         """Abriu um canal de texto (ou DM) na árvore: abre a conversa;
         num canal de voz: entra na sala."""
@@ -5767,7 +5793,8 @@ class Janela(wx.Frame):
             self.botao_perfil_discord.Hide()
             self.lista_conv.Show()
             self.Layout()
-            self.fala.falar("Lista de conversas do Discord.", interromper=True)
+            self.fala.falar("Lista de conversas do Discord. Aperte Escape "
+                            "para voltar à árvore.", interromper=True)
             return
         if dados.get("tipo") == "membro":
             self._abrir_dm_discord(dados)
@@ -5977,8 +6004,26 @@ class Janela(wx.Frame):
             self.Bind(wx.EVT_MENU, seguro(lambda e:
                                           self._banir_do_servidor_discord(
                                               dados)), it)
+        if prov.quem_esta_na_sala(dados["guild_id"]):
+            it = menu.Append(wx.ID_ANY, "Desconectar da sala de voz...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._desconectar_da_sala_discord(
+                                              dados)), it)
         self.PopupMenu(menu)
         menu.Destroy()
+
+    def _desconectar_da_sala_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        if wx.MessageBox("Desconectar %s da sala de voz?" % dados["nome"],
+                         "Discord", wx.YES_NO | wx.ICON_QUESTION,
+                         self) != wx.YES:
+            return
+        ok = prov.desconectar_da_sala(dados["guild_id"], dados["user_id"])
+        self.fala.falar("Desconectei %s da sala." % dados["nome"] if ok
+                        else "Não consegui desconectar %s." % dados["nome"],
+                        interromper=True)
 
     def _ack_servidor_discord(self, dados):
         cid, prov = self._conta_discord_da_vista()
@@ -13516,10 +13561,10 @@ class Janela(wx.Frame):
         log.info("barra: atual=%r conv=%r caixa=%r editando=%r anexos=%d "
                  "config=%r", self.atual, conv is not None and conv.nome,
                  self.caixa.GetValue(), self.editando, len(self.anexos),
-                 self.cfg.get("barra_abre_comandos", True))
+                 self.cfg.get("barra_abre_comandos"))
         if conv is None or self.editando is not None or self.anexos or \
                 self.caixa.GetValue() not in ("", "/") or \
-                not self.cfg.get("barra_abre_comandos", True) or \
+                not self.cfg.get("barra_abre_comandos") or \
                 not self._tem_comandos_do_robo(conv):
             log.info("barra: condição travou, a lista não abre")
             return

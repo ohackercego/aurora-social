@@ -56,6 +56,11 @@ class ProvedorDiscord(Provedor):
     PODE_REAGIR = True
     PODE_FIXAR = True
     MENCIONA_TODOS = True
+    # a chamada por DM entra na sala de voz da conversa (com transmissão
+    # do microfone); os estados chegam como ev.EstadoChamada
+    suporta_chamadas = True
+    # os comandos de barra do Discord: os application commands do servidor
+    COMANDOS_DO_ROBO = True
     # o Discord deixa editar a qualquer hora; o Aurora só limita as que
     # ainda existem na lista
     JANELA_EDICAO = 60 * 60 * 24 * 365
@@ -1003,6 +1008,7 @@ class ProvedorDiscord(Provedor):
             silenciosa=bool(mudo)))
 
     def _mensagem_do_discord(self, conversa_id, m):
+        import re
         tipo = modelos.TEXTO
         nome_arquivo = ""
         tamanho = 0
@@ -1027,7 +1033,65 @@ class ProvedorDiscord(Provedor):
             nome_arquivo = getattr(a, "filename", "") or ""
             tamanho = getattr(a, "size", 0) or 0
             url = getattr(a, "url", "") or ""
-        extras = json.dumps({"url": url}) if url else ""
+        else:
+            stickers = list(getattr(m, "stickers", None) or [])
+            if stickers:
+                s = stickers[0]
+                tipo = modelos.FIGURINHA
+                nome_arquivo = getattr(s, "name", "") or "figurinha"
+                tamanho = getattr(s, "size", 0) or 0
+                url = getattr(s, "url", "") or ""
+        # o texto legível: emojis custom (<:nome:id>) viram :nome: e as
+        # menções de usuário/canal resolvem pelo que a conta conhece
+        texto = m.content or ""
+        texto = re.sub(r"<a?:([^\W\d_][\w]*):\d+>", r":\1:", texto)
+
+        def _nome_da_mencao(match):
+            uid = match.group(1)
+            nome = self._nomes.get(uid)
+            if nome:
+                return "@%s" % nome
+            if self._client is not None:
+                for guild in self._client.guilds:
+                    membro = guild.get_member(int(uid)) if uid.isdigit() \
+                        else None
+                    if membro is not None:
+                        return "@%s" % (getattr(membro, "display_name", "")
+                                        or uid)
+            return "@%s" % uid
+
+        texto = re.sub(r"<@!?(\d+)>", _nome_da_mencao, texto)
+
+        def _canal_da_mencao(match):
+            cid_m = match.group(1)
+            canal = self._canal(cid_m)
+            nome = getattr(canal, "name", "") if canal is not None else ""
+            return "#%s" % (nome or cid_m)
+
+        texto = re.sub(r"<#(\d+)>", _canal_da_mencao, texto)
+
+        # a prévia de link: o primeiro embed de link da mensagem, no mesmo
+        # formato do WhatsApp/Telegram ({url, titulo, descricao, site})
+        previa = None
+        for embed in (getattr(m, "embeds", None) or []):
+            if getattr(embed, "title", "") or getattr(embed, "description",
+                                                      ""):
+                site = ""
+                autor = getattr(embed, "author", None)
+                if autor is not None and getattr(autor, "name", ""):
+                    site = autor.name
+                elif getattr(embed, "url", None):
+                    site = (embed.url.split("/")[2]
+                            if len(embed.url.split("/")) > 2 else "")
+                previa = modelos.previa_de_link(
+                    getattr(embed, "url", "") or "",
+                    getattr(embed, "title", "") or "",
+                    getattr(embed, "description", "") or "", site)
+                break
+
+        extras_dados = {}
+        if url:
+            extras_dados["url"] = url
         autor = getattr(m.author, "display_name", None) or ""
         minha = False
         if self._client is not None and getattr(self._client, "user", None):
@@ -1037,14 +1101,18 @@ class ProvedorDiscord(Provedor):
             fixada = bool(m.pinned)
         except Exception:
             fixada = False
-        extras_novos = modelos.atualizar_extras(
-            modelos.Mensagem(extras=extras), fixada=True) if fixada else extras
+        if fixada:
+            extras_dados["fixada"] = True
+        if previa:
+            extras_dados["previa"] = previa
+        extras = (json.dumps(extras_dados, ensure_ascii=False)
+                  if extras_dados else "")
         return modelos.Mensagem(
             conta_id=self.conta.id, conversa_id=conversa_id, id=str(m.id),
             autor=autor, minha=minha,
             data=m.created_at.timestamp(), tipo=tipo,
-            texto=m.content or "", nome_arquivo=nome_arquivo,
-            tamanho=tamanho, extras=extras_novos)
+            texto=texto, nome_arquivo=nome_arquivo,
+            tamanho=tamanho, extras=extras)
 
     def _canal(self, canal_id):
         if self._client is None:
@@ -1373,6 +1441,25 @@ class ProvedorDiscord(Provedor):
         return resposta is not None
 
     # ---------------------------------------------------------- grupo
+    def comandos_do_robo(self, conversa_id):
+        """Os comandos de barra do servidor (os application commands
+        registrados nele). Executar a interação em si a biblioteca 2.1 de
+        conta de usuário ainda não faz: o texto do comando vai como
+        mensagem."""
+        if not self._pronto.is_set():
+            return {"comandos": [], "menu": None, "privacidade": ""}
+        gid = self._guild_do_canal(str(conversa_id))
+        if not gid:
+            return {"comandos": [], "menu": None, "privacidade": ""}
+        resposta = self._rest(
+            "GET", "/guilds/{guild_id}/application-commands",
+            guild_id=int(gid))
+        comandos = []
+        for c in resposta or []:
+            nome = "/%s" % (c.get("name") or "")
+            comandos.append((nome, c.get("description") or ""))
+        return {"comandos": comandos, "menu": None, "privacidade": ""}
+
     def detalhes_do_grupo(self, conversa_id):
         """Os participantes do servidor, para as menções (@) na janela."""
         if not self._pronto.is_set() or self._client is None:
@@ -1449,8 +1536,20 @@ class ProvedorDiscord(Provedor):
 
     # -------------------------------------------------------------- voz
     def ligar(self, conversa_id, microfone="", saida=""):
-        """Entra no canal de voz (o id da conversa é o canal)."""
-        return self._entrar_voz(conversa_id, microfone)
+        """Chamada de voz pela DM (ou entrada num canal de voz): entra na
+        sala com o microfone configurado e transmite de verdade."""
+        conversa = self._conversas.get(str(conversa_id))
+        voz = self._entrar_voz(conversa_id, microfone)
+        if voz is None:
+            self.barramento.publicar(ev.EstadoChamada(
+                self.conta.id, str(conversa_id), "encerrada",
+                nome=getattr(conversa, "nome", ""), motivo="falha",
+                erro="não consegui entrar na sala de voz"))
+            return None
+        self.barramento.publicar(ev.EstadoChamada(
+            self.conta.id, str(conversa_id), "em chamada",
+            nome=getattr(conversa, "nome", "")))
+        return voz
 
     def atender_chamada(self, conversa_id, microfone="", saida=""):
         return self._entrar_voz(conversa_id, microfone)
@@ -1503,6 +1602,7 @@ class ProvedorDiscord(Provedor):
 
     def encerrar_chamada(self, conversa_id):
         voz = self._voz
+        conversa = self._conversas.get(str(conversa_id))
         if voz:
             try:
                 voz.stop()
@@ -1517,6 +1617,9 @@ class ProvedorDiscord(Provedor):
                 log.exception("erro ao sair do canal de voz")
             finally:
                 self._voz = None
+            self.barramento.publicar(ev.EstadoChamada(
+                self.conta.id, str(conversa_id), "encerrada",
+                nome=getattr(conversa, "nome", ""), motivo="normal"))
 
     def silenciar_chamada(self, conversa_id, silenciar):
         voz = self._voz
@@ -1537,3 +1640,39 @@ class ProvedorDiscord(Provedor):
 
     def permanecer_na_chamada(self, conversa_id):
         return None
+
+    def ensurdecer_chamada(self, conversa_id, ensurdecer):
+        """Deixa de OUVRIR a sala (self_deaf do Discord)."""
+        voz = self._voz
+        if voz is None:
+            return False
+        futuro = asyncio.run_coroutine_threadsafe(
+            voz.main_voice_ws.voice_state_update(
+                self_deaf=ensurdecer, self_mute=ensurdecer), self._loop)
+        try:
+            futuro.result(10)
+            return True
+        except Exception:
+            log.exception("erro ao ensurdecer no canal de voz")
+            return False
+
+    def quem_esta_na_sala(self, gid):
+        """{id do canal de voz: [(id, nome) dos membros conectados]}."""
+        guild = self._guild_obj(gid)
+        if guild is None:
+            return {}
+        salas = {}
+        for canal in getattr(guild, "voice_channels", []) or []:
+            conectados = [(str(m.id), getattr(m, "display_name", ""))
+                          for m in getattr(canal, "members", []) or []]
+            if conectados:
+                salas[str(canal.id)] = conectados
+        return salas
+
+    def desconectar_da_sala(self, gid, user_id):
+        """Expulsa o membro DA SALA DE VOZ (precisa de mover membros)."""
+        resposta = self._rest(
+            "PATCH", "/guilds/{guild_id}/voice-states/{user_id}",
+            corpo={"channel_id": None}, guild_id=int(gid),
+            user_id=int(user_id))
+        return resposta is not None
