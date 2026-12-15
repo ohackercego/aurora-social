@@ -114,8 +114,16 @@ class LoginQrDiscord:
         import aiohttp
         chave, publica = gerar_chaves()
         nonce = str(uuid.uuid4())
-        async with aiohttp.ClientSession() as sessao:
-            async with sessao.ws_connect(GATEWAY) as ws:
+        cabecalhos = {
+            "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                           "AppleWebKit/537.36 (KHTML, like Gecko) "
+                           "Chrome/131.0.0.0 Safari/537.36"),
+            "Accept-Language": "en-US,en;q=0.9",
+        }
+        async with aiohttp.ClientSession(headers=cabecalhos) as sessao:
+            async with sessao.ws_connect(
+                    GATEWAY, origin="https://discord.com",
+                    timeout=aiohttp.ClientWSTimeout(ws_receive=30)) as ws:
                 oi = json.loads((await ws.receive()).data)
                 intervalo = oi.get("heartbeat_interval", 30_000) / 1000.0
                 tarefa = asyncio.create_task(
