@@ -173,6 +173,12 @@ class Chamada:
     silencio: bool = False          # o outro lado esta mudo ha tempo demais
     _agora: object = field(default=time.monotonic, repr=False)
 
+    def __post_init__(self):
+        # a chamada que JA nasce em EM_CHAMADA (o Discord entra direto na
+        # sala, sem passar por 'chamando') precisa do inicio para o relogio
+        if self.estado == EM_CHAMADA and not self.inicio_conexao:
+            self.inicio_conexao = self._agora()
+
     @property
     def ativa(self):
         return self.estado != ENCERRADA

@@ -205,6 +205,21 @@ class DialogoChamada(wx.Dialog):
         self.auto_fechar.Bind(wx.EVT_CHECKBOX, self._auto_fechar_mudou)
         self.escolha_mic.Bind(wx.EVT_CHOICE, self._dispositivo)
         self.escolha_saida.Bind(wx.EVT_CHOICE, self._dispositivo)
+        # atalhos PRÓPRIOS da janela (Alt+S/T/E/G): no Windows a tabela de
+        # aceleradores da janela principal intercepta as teclas num diálogo
+        # filho antes do CHAR_HOOK — a tabela mais próxima (esta) vence
+        if hasattr(wx, "AcceleratorTable") and hasattr(wx, "AcceleratorEntry"):
+            try:
+                IDS = {"S": 7801, "T": 7802, "E": 7803, "G": 7804}
+                entradas = [wx.AcceleratorEntry(wx.ACCEL_ALT, ord(k), i)
+                            for k, i in IDS.items()]
+                self.SetAcceleratorTable(wx.AcceleratorTable(entradas))
+                for k, i in IDS.items():
+                    self.Bind(wx.EVT_MENU,
+                              lambda e, tecla=k: self._atalho_alt(tecla),
+                              id=i)
+            except Exception:
+                pass
         self.Bind(wx.EVT_CHAR_HOOK, self._tecla)
         self.Bind(wx.EVT_CHILD_FOCUS, lambda e: (self._interagiu(),
                                                  e.Skip()))
@@ -348,6 +363,20 @@ class DialogoChamada(wx.Dialog):
         cb = getattr(self, "ao_interagir", None)
         if cb is not None:
             cb()
+
+    def _atalho_alt(self, tecla):
+        """Os Alt+letra da janela de chamada (tabela própria)."""
+        self._interagiu()
+        if tecla == "S":
+            self._silenciar()
+        elif tecla == "T":
+            acoes = self.acoes
+            if "tempo" in acoes:
+                acoes["tempo"]()
+        elif tecla == "E" and "ensurdecer" in self.acoes:
+            self.acoes["ensurdecer"]()
+        elif tecla == "G" and "gravar" in self.acoes:
+            self.acoes["gravar"]()
 
     def _tecla(self, evt):
         self._interagiu()

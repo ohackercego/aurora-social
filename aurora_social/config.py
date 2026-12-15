@@ -1545,6 +1545,17 @@ OPCOES = (
           "aqui). O menu de aplicações de um servidor também tem o item "
           "\"Silenciar todos os servidores agora\" para aplicar na hora.",
           servico="discord"),
+    Opcao("discord_volume_microfone",
+          "Volume do microfone em chamadas do Discord, em porcentagem",
+          "Discord", 100,
+          "Volume do microfone que vai para a sala de voz do Discord "
+          "(0 a 100). Vale quando a biblioteca de voz usa o áudio do "
+          "microfone; o silenciar continua sendo o Alt+S na chamada.",
+          servico="discord"),
+    Opcao("discord_volume_chamada",
+          "Volume das chamadas do Discord, em porcentagem", "Discord", 100,
+          "Volume do som que vem da sala de voz do Discord (0 a 100).",
+          servico="discord"),
 )
 
 from aurora_social.nucleo import aparencia as _aparencia  # noqa: E402

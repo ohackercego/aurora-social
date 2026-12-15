@@ -76,6 +76,10 @@ class ProvedorDiscord(Provedor):
         self._client = None
         self._thread = None
         self._loop = None
+        self._voz = None
+        self._voz_tarefa = None
+        self._voz_mudo = False
+        self._voz_surdo = False
         self._pronto = threading.Event()
         self._guilds = {}          # id -> {"nome", "canais": [...]}
         self._canal_guild = {}     # id do canal -> id do servidor (todos)
@@ -259,6 +263,11 @@ class ProvedorDiscord(Provedor):
                 # qualquer canal da conta
                 with self._trava:
                     self._canal_guild[str(canal.id)] = str(guild.id)
+            for thread in list(getattr(guild, "threads", []) or []):
+                # threads herdam o mute/silêncio do servidor: sem isto a
+                # mensagem da thread escapa do silenciamento
+                with self._trava:
+                    self._canal_guild[str(thread.id)] = str(guild.id)
             for canal in guild.text_channels:
                 if not self._canal_visivel(canal, eu):
                     continue        # canal que a conta não vê: nem aparece
@@ -568,6 +577,17 @@ class ProvedorDiscord(Provedor):
             gid = self._canal_guild.get(str(cid))
         if gid:
             return gid
+        # threads, fóruns e canais fora da árvore: pergunta ao canal vivo
+        if self._client is not None:
+            try:
+                canal = self._client.get_channel(int(cid))
+                guild = getattr(canal, "guild", None) if canal else None
+                if guild is not None:
+                    with self._trava:
+                        self._canal_guild[str(cid)] = str(guild.id)
+                    return str(guild.id)
+            except Exception:
+                pass
         for gid, g in self._guilds.items():
             if any(c["id"] == cid for c in g["canais"]):
                 return gid
@@ -1999,6 +2019,22 @@ class ProvedorDiscord(Provedor):
                 nome=nome, motivo="falha",
                 erro="não consegui entrar na sala de voz"))
             return None
+        # depois de CONECTAR, republica com a lista atualizada da sala
+        # (agora eu também estou nela — antes de conectar a sala vinha vazia)
+        gente = []
+        try:
+            gid = self._guild_do_canal(conversa_id)
+            if gid:
+                gente = self.quem_esta_na_sala(gid).get(str(conversa_id), [])
+        except Exception:
+            gente = []
+        self.barramento.publicar(ev.EstadoChamada(
+            self.conta.id, str(conversa_id), "em chamada",
+            nome=nome, grupo=True,
+            participantes=tuple((uid, nome_g, "conectado")
+                                for uid, nome_g in gente),
+            suporta_video=False, suporta_tela=False, suporta_som_pc=False,
+            suporta_adicionar=False, suporta_gravar=False))
         return voz
 
     def atender_chamada(self, conversa_id, microfone="", saida=""):
@@ -2076,40 +2112,53 @@ class ProvedorDiscord(Provedor):
                 self.conta.id, str(conversa_id), "encerrada",
                 nome=getattr(conversa, "nome", ""), motivo="normal"))
 
+    def _mudar_estado_de_voz(self, conversa_id, self_mute=None, self_deaf=None):
+        """Muda o próprio estado no canal de voz pela via da lib:
+        guild.change_voice_state(channel, self_mute, self_deaf). O antigo
+        main_voice_ws.voice_state_update não existe na lib 2.1 e explodia
+        antes de a janela falar/atualizar o botão."""
+        canal = self._canal(int(conversa_id)) if conversa_id else None
+        guild = getattr(canal, "guild", None) if canal else None
+        if guild is None or self._loop is None:
+            log.warning("estado de voz: canal %s não achado", conversa_id)
+            return False
+        if self_mute is not None:
+            self._voz_mudo = bool(self_mute)
+        if self_deaf is not None:
+            self._voz_surdo = bool(self_deaf)
+
+        async def trabalho():
+            await guild.change_voice_state(
+                channel=canal, self_mute=self._voz_mudo,
+                self_deaf=self._voz_surdo)
+
+        futuro = asyncio.run_coroutine_threadsafe(trabalho(), self._loop)
+        try:
+            futuro.result(10)
+            return True
+        except Exception:
+            log.exception("erro ao mudar o estado de voz")
+            return False
+
     def silenciar_chamada(self, conversa_id, silenciar):
-        voz = self._voz
-        if voz:
-            futuro = asyncio.run_coroutine_threadsafe(
-                voz.main_voice_ws.voice_state_update(
-                    self_mute=silenciar), self._loop)
+        ok = self._mudar_estado_de_voz(conversa_id, self_mute=silenciar)
+        if ok and silenciar and self._voz is not None and \
+                self._voz_tarefa is not None:
             try:
-                futuro.result(10)
+                self._voz.stop()
             except Exception:
-                log.exception("erro ao silenciar no canal de voz")
-            if silenciar and self._voz_tarefa is not None:
-                try:
-                    voz.stop()
-                except Exception:
-                    pass
-                self._voz_tarefa = None
+                pass
+            self._voz_tarefa = None
+        return ok
 
     def permanecer_na_chamada(self, conversa_id):
         return None
 
     def ensurdecer_chamada(self, conversa_id, ensurdecer):
-        """Deixa de OUVRIR a sala (self_deaf do Discord)."""
-        voz = self._voz
-        if voz is None:
-            return False
-        futuro = asyncio.run_coroutine_threadsafe(
-            voz.main_voice_ws.voice_state_update(
-                self_deaf=ensurdecer, self_mute=ensurdecer), self._loop)
-        try:
-            futuro.result(10)
-            return True
-        except Exception:
-            log.exception("erro ao ensurdecer no canal de voz")
-            return False
+        """Deixa de OUVIR a sala (self_deaf do Discord) — o silêncio do
+        microfone vai junto, como no cliente real."""
+        return self._mudar_estado_de_voz(
+            conversa_id, self_mute=ensurdecer, self_deaf=ensurdecer)
 
     def quem_esta_na_sala(self, gid):
         """{id do canal de voz: [(id, nome) dos membros conectados]}."""

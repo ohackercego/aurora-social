@@ -5672,7 +5672,22 @@ class Janela(wx.Frame):
         guilds = getattr(prov, "_guilds", {}) or {}
         for gid, g in sorted(guilds.items(),
                              key=lambda x: x[1]["nome"].lower()):
-            servidor = arv.AppendItem(raiz, g["nome"])
+            # as não lidas e as menções do servidor inteiro, somadas dos canais
+            nao_lidas_serv = 0
+            citacoes_serv = 0
+            for c_atual in g["canais"]:
+                conv_atual = self.indice.get((cid, c_atual["id"]))
+                if conv_atual is not None:
+                    nao_lidas_serv += conv_atual.nao_lidas or 0
+                    citacoes_serv += getattr(conv_atual, "citacoes", 0) or 0
+            rotulo_serv = g["nome"]
+            if nao_lidas_serv:
+                rotulo_serv += " (%d)" % nao_lidas_serv
+            if citacoes_serv:
+                rotulo_serv += " [%d %s]" % (citacoes_serv,
+                                             "menção" if citacoes_serv == 1
+                                             else "menções")
+            servidor = arv.AppendItem(raiz, rotulo_serv)
             arv.SetItemData(servidor, {"conta_id": cid, "tipo": "servidor",
                                        "guild_id": gid, "nome": g["nome"]})
             for canal in g["canais"]:
@@ -5688,6 +5703,10 @@ class Janela(wx.Frame):
                         else "só ouvir")
                 if conv is not None and conv.nao_lidas:
                     rotulo += " (%d)" % conv.nao_lidas
+                    if getattr(conv, "citacoes", 0):
+                        rotulo += " [%d %s]" % (
+                            conv.citacoes, "menção" if conv.citacoes == 1
+                            else "menções")
                 item = arv.AppendItem(servidor, rotulo)
                 arv.SetItemData(item, {"conta_id": cid,
                                        "canal": canal["id"],
@@ -6079,8 +6098,14 @@ class Janela(wx.Frame):
             item("Banir do servidor...",
                  lambda: self._banir_do_servidor_discord(dados))
         if prov.quem_esta_na_sala(dados["guild_id"]):
-            item("Desconectar da sala de voz...",
-                 lambda: self._desconectar_da_sala_discord(dados))
+            em_sala = any(
+                uid == dados["user_id"]
+                for gente_sala in prov.quem_esta_na_sala(
+                    dados["guild_id"]).values()
+                for uid, _nome in gente_sala)
+            if em_sala:
+                item("Desconectar da sala de voz...",
+                     lambda: self._desconectar_da_sala_discord(dados))
         pai.PopupMenu(menu)
         menu.Destroy()
 
