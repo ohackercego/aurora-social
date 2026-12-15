@@ -1244,6 +1244,7 @@ class Janela(wx.Frame):
         m_fer = wx.Menu()
         item(m_fer, "gerenciar_contas", "&Gerenciar contas...")
         item(m_fer, "reconectar", "Reco&nectar as contas")
+        item(m_fer, "painel_discord", "Painel do &Discord...")
         item(m_fer, "editar_perfil", "Editar o &meu perfil...")
         m_fer.AppendSeparator()
         item(m_fer, "backup", "Fazer &backup...")
@@ -1306,6 +1307,7 @@ class Janela(wx.Frame):
         ligacoes = {
             "adicionar_conta": lambda e: self._adicionar_conta_pelo_menu(),
             "gerenciar_contas": lambda e: self._gerenciar_contas(),
+            "painel_discord": lambda e: self._abrir_painel_discord(),
             "editar_perfil": lambda e: self._editar_perfil(),
             "reconectar": lambda e: self._reconectar(),
             "ir_filtro_conta": lambda e: self._ir_filtro_conta(),
@@ -2561,7 +2563,8 @@ class Janela(wx.Frame):
     # chave -> (servico, chave do item logo acima, para voltar ao lugar)
     ITENS_POR_SERVICO = {"meta_ai": ("whatsapp", "nova_chamada_video"),
                          "busca_global": ("telegram", "busca_criterios"),
-                         "busca_canais": ("whatsapp", "busca_criterios")}
+                         "busca_canais": ("whatsapp", "busca_criterios"),
+                         "painel_discord": ("discord", "reconectar")}
 
     # itens que so existem com um modulo instalado (os modulos nao mudam com
     # o programa aberto, entao saem uma vez, ao montar o menu). Cada valor e
@@ -2635,6 +2638,34 @@ class Janela(wx.Frame):
         finally:
             dlg.Destroy()
         self.adicionar_conta(servico)
+
+    @seguro
+    def _abrir_painel_discord(self):
+        """O painel do Discord: a arvore de servidores, os canais de texto,
+        as mensagens e o envio (a janela nativa de 3 camadas)."""
+        conta_discord = ""
+        for d in self.cfg.contas():
+            if d.get("servico") == "discord":
+                conta_discord = d.get("id") or ""
+                break
+        provedor = None
+        if conta_discord and self.contas:
+            try:
+                provedor = self.contas.provedor(conta_discord)
+            except Exception:
+                provedor = None
+        if provedor is None:
+            wx.MessageBox("Conecte uma conta do Discord primeiro (Nova "
+                          "conta...).", NOME, wx.OK | wx.ICON_INFORMATION,
+                          self)
+            return
+        painel = getattr(self, "_painel_discord", None)
+        if painel is not None and painel.IsShown():
+            painel.Raise()
+            return
+        from aurora_social.interface.discord_painel import PainelDiscord
+        self._painel_discord = PainelDiscord(self, provedor)
+        self._painel_discord.Show()
 
     @seguro
     def adicionar_conta(self, servico):
