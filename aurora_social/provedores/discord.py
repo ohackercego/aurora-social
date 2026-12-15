@@ -196,7 +196,7 @@ class ProvedorDiscord(Provedor):
             self._carregar_guilds()
             self._sincronizar_dms()
             self._sincronizar_lidas()
-            await self._silenciados_async()
+            self._sincronizar_silenciados()
         except Exception:
             log.exception("erro ao carregar servidores e DMs")
 
@@ -358,36 +358,54 @@ class ProvedorDiscord(Provedor):
             log.exception("erro na chamada REST %s %s", metodo, rota)
             return None
 
+    def _ajustes_do_servidor(self, gid):
+        """O GuildSettings do servidor, lido do estado do gateway (a rota
+        REST de settings é só PATCH — a leitura vem do READY e dos
+        USER_GUILD_SETTINGS_UPDATE que a biblioteca guarda)."""
+        if self._client is None:
+            return None
+        try:
+            estado = self._client._connection
+            return dict(getattr(estado, "guild_settings", {}) or {}).get(
+                int(gid))
+        except Exception:
+            return None
+
     def _sincronizar_silenciados(self):
-        """(thread do provedor) Os silenciados da conta do Discord, via REST
-        sincronizada (o atualizar_conversas chama daqui, não do loop)."""
+        """Os silenciados da conta, lidos das configurações do gateway
+        (mute do servidor + overrides por canal). Tudo local: roda igual
+        na thread do provedor e no event loop."""
         if not config_global.Config().get("discord_sincronizar_silenciados"):
             return
         mudaram = []
         for gid, convs in self._guilds_com_conversas().items():
-            ajustes = self._rest(
-                "GET", "/users/@me/guilds/{guild_id}/settings",
-                guild_id=int(gid))
-            if ajustes is None:
+            gs = self._ajustes_do_servidor(gid)
+            if gs is None:
                 continue
-            mudaram.extend(self._aplicar_silenciados(gid, ajustes, convs))
+            mudaram.extend(self._aplicar_silenciados(gid, gs, convs))
         self._salvar_silenciados(mudaram)
 
-    async def _silenciados_async(self):
-        """(no event loop do on_ready) Os silenciados, inline — do loop não
-        se pode esperar um futuro do próprio loop."""
-        from discord import http as http_mod
+    def _aplicar_silenciados(self, gid, gs, convs):
+        """Aplica o mute lido das configurações nas conversas do servidor;
+        devolve as que mudaram. O mute do SERVIDOR inteiro fica em
+        `_servidor_mudo` e vale para a chegada de mensagem em todos."""
+        servidor_mudo = bool(getattr(gs, "muted", False))
+        self._servidor_mudo[gid] = servidor_mudo
+        overrides = {}
+        for override in getattr(gs, "channel_overrides", []) or []:
+            cid_o = str(getattr(override, "_channel_id", "") or "")
+            if cid_o:
+                overrides[cid_o] = override
         mudaram = []
-        for gid, convs in self._guilds_com_conversas().items():
-            try:
-                ajustes = await self._client.http.request(http_mod.Route(
-                    "GET", "/users/@me/guilds/{guild_id}/settings",
-                    guild_id=int(gid)))
-            except Exception:
-                continue
-            mudaram.extend(self._aplicar_silenciados(gid, ajustes or {},
-                                                     convs))
-        self._salvar_silenciados(mudaram)
+        for conv in convs:
+            por_canal = overrides.get(conv.id)
+            mudo = servidor_mudo or bool(por_canal.muted) \
+                if por_canal is not None else servidor_mudo
+            ate = -1.0 if mudo else 0.0
+            if ate != conv.silenciada_ate:
+                conv.silenciada_ate = ate
+                mudaram.append(conv)
+        return mudaram
 
     def _guilds_com_conversas(self):
         """{id do servidor: [conversas de canal]} dos canais de texto."""
@@ -549,15 +567,6 @@ class ProvedorDiscord(Provedor):
             guild_id=int(gid))
         return resposta is not None
 
-    def notificacao_servidor(self, gid):
-        ajustes = self._rest(
-            "GET", "/users/@me/guilds/{guild_id}/settings", guild_id=int(gid))
-        if ajustes is None:
-            return "mencoes"
-        return {"ALL_MESSAGES": "todas", "ONLY_MENTIONS": "mencoes",
-                "NO_MESSAGES": "nenhuma"}.get(
-            (ajustes or {}).get("message_notifications", ""), "mencoes")
-
     def definir_apelido(self, gid, nick):
         """O apelido DA CONTA no servidor (o próprio)."""
         resposta = self._rest(
@@ -600,9 +609,12 @@ class ProvedorDiscord(Provedor):
 
     def banidos_do_servidor(self, gid):
         resposta = self._rest("GET", "/guilds/{guild_id}/bans",
-                              guild_id=int(gid))
+                              corpo=None, guild_id=int(gid),
+                              limit=100)
         if resposta is None:
             return None
+        if isinstance(resposta, dict):
+            resposta = resposta.get("bans") or resposta.get("users") or []
         saida = []
         for b in resposta or []:
             usuario = b.get("user") or {}
@@ -721,13 +733,21 @@ class ProvedorDiscord(Provedor):
         return resposta is not None
 
     def silenciado_servidor(self, gid):
-        """O mute atual do servidor nas configurações do usuário
-        (False quando não deu para ler)."""
-        ajustes = self._rest(
-            "GET", "/users/@me/guilds/{guild_id}/settings", guild_id=int(gid))
-        if ajustes is None:
-            return False
-        return bool((ajustes or {}).get("muted"))
+        """O mute atual do servidor, do estado do gateway."""
+        gs = self._ajustes_do_servidor(gid)
+        return bool(getattr(gs, "muted", False)) if gs is not None else False
+
+    def notificacao_servidor(self, gid):
+        """O nível de notificação do servidor, do estado do gateway:
+        'todas', 'mencoes' ou 'nenhuma'."""
+        gs = self._ajustes_do_servidor(gid)
+        if gs is None:
+            return "mencoes"
+        try:
+            valor = int(getattr(gs, "level", 1))
+        except (TypeError, ValueError):
+            valor = 1
+        return {0: "todas", 1: "mencoes", 2: "nenhuma"}.get(valor, "mencoes")
 
     def silenciar_servidor(self, gid, silenciar):
         """Muda o mute do servidor todo nas configurações do usuário."""
@@ -754,9 +774,11 @@ class ProvedorDiscord(Provedor):
             dono = getattr(guild.owner, "display_name", "") or ""
         except Exception:
             dono = ""
+        membros = int(getattr(guild, "member_count", 0) or 0) or \
+            len(getattr(guild, "members", []) or [])
         return {
             "nome": guild.name,
-            "membros": int(getattr(guild, "member_count", 0) or 0),
+            "membros": membros,
             "canais_texto": len(getattr(guild, "text_channels", []) or []),
             "canais_voz": len(getattr(guild, "voice_channels", []) or []),
             "cargos": len(getattr(guild, "roles", []) or []),
