@@ -528,7 +528,8 @@ class ProvedorDiscord(Provedor):
 
     def _carregar_membros(self):
         """A lista de membros por servidor (com o cargo principal) e se a
-        conta é administradora — para a árvore e para os menus."""
+        conta é administradora — para a árvore e para os menus. Servidores
+        sem membros no cache pedem o chunk ao gateway."""
         self._membros = {}
         self._admin = {}
         if self._client is None:
@@ -558,6 +559,25 @@ class ProvedorDiscord(Provedor):
                                 "cargo": cargo,
                                 "bot": bool(getattr(membro, "bot", False))})
             self._membros[gid] = membros
+        # servidores sem a lista completa: o chunk do gateway traz os
+        # membros; quando chegar, a lista se refaz
+        faltando = [g for g in self._client.guilds
+                    if not g.chunked and not g.unavailable]
+        if faltando:
+            log.info("Discord: pedindo a lista de membros de %d servidores",
+                     len(faltando))
+
+            async def trazer():
+                for guild in faltando:
+                    try:
+                        await guild.chunk(cache=True)
+                    except Exception:
+                        log.exception("erro ao pedir os membros de %s",
+                                      guild.name)
+                self._carregar_membros()
+                self._publicar_conversas()
+
+            asyncio.run_coroutine_threadsafe(trazer(), self._loop)
 
     def membros_do_servidor(self, gid):
         """[(id, nome, cargo, bot)] dos membros do servidor."""
@@ -1271,6 +1291,11 @@ class ProvedorDiscord(Provedor):
         extras_dados = {}
         if url:
             extras_dados["url"] = url
+        # o nome técnico da gravação (voz-<timestamp>.ogg) não entra na
+        # mensagem: a linha leria "áudio, voz-1797353210348.ogg, 7 KB"
+        if tipo in (modelos.VOZ, modelos.AUDIO) and \
+                nome_arquivo.startswith("voz-"):
+            nome_arquivo = ""
         autor = getattr(m.author, "display_name", None) or ""
         minha = False
         if self._client is not None and getattr(self._client, "user", None):
@@ -1740,7 +1765,8 @@ class ProvedorDiscord(Provedor):
     # -------------------------------------------------------------- voz
     def ligar(self, conversa_id, microfone="", saida=""):
         """Chamada de voz pela DM (ou entrada num canal de voz): entra na
-        sala com o microfone configurado e transmite de verdade."""
+        sala com o microfone configurado e transmite de verdade. A janela
+        de chamada abre na hora (EstadoChamada antes da conexão)."""
         conversa = self._conversas.get(str(conversa_id))
         nome = getattr(conversa, "nome", "") if conversa else ""
         grupo = bool(conversa and conversa.tipo == "grupo")
@@ -1749,6 +1775,10 @@ class ProvedorDiscord(Provedor):
                 if self._pronto.is_set() else None
             nome = getattr(canal, "name", "") or "Sala de voz"
             grupo = True
+        log.info("Discord: ligar %s (mic=%r)", nome, microfone)
+        self.barramento.publicar(ev.EstadoChamada(
+            self.conta.id, str(conversa_id), "em chamada",
+            nome=nome, grupo=grupo))
         voz = self._entrar_voz(conversa_id, microfone)
         if voz is None:
             self.barramento.publicar(ev.EstadoChamada(
@@ -1756,19 +1786,20 @@ class ProvedorDiscord(Provedor):
                 nome=nome, motivo="falha",
                 erro="não consegui entrar na sala de voz"))
             return None
-        self.barramento.publicar(ev.EstadoChamada(
-            self.conta.id, str(conversa_id), "em chamada",
-            nome=nome, grupo=grupo))
         return voz
 
     def atender_chamada(self, conversa_id, microfone="", saida=""):
         return self._entrar_voz(conversa_id, microfone)
 
     def _entrar_voz(self, canal_id, microfone=""):
-        canal = self._canal(canal_id)
-        if canal is None or not hasattr(canal, "connect"):
+        canal = self._canal(int(canal_id)) if self._pronto.is_set() else None
+        if canal is None:
+            log.warning("canal de voz %s não achado no Discord", canal_id)
+            return None
+        if not hasattr(canal, "connect"):
             log.warning("canal %s não é de voz", canal_id)
             return None
+        log.info("Discord: entrando na sala de voz %s", canal.name)
         futuro = asyncio.run_coroutine_threadsafe(
             canal.connect(self_deafened=False), self._loop)
         try:
@@ -1780,6 +1811,7 @@ class ProvedorDiscord(Provedor):
             return voz
         except Exception:
             log.exception("erro ao entrar no canal de voz")
+            self._voz = None
             return None
 
     def falar_no_canal(self, falar, microfone=""):

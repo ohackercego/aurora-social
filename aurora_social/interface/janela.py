@@ -9156,7 +9156,9 @@ class Janela(wx.Frame):
             # uma vez so, no marcador de nao lidas
             self.aguardando_foco = True
             wx.CallLater(3000, self._dar_foco_as_mensagens, conv.chave)
-        else:
+        elif not getattr(self, "_aberta_da_arvore", False):
+            # aberta pela árvore do Discord: o foco fica na árvore, onde a
+            # pessoa está navegando
             self._foco_inicial().SetFocus()
 
     def _foco_inicial(self):
