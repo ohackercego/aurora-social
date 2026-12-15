@@ -146,6 +146,11 @@ class LoginQrDiscord:
                                 "Toque em ESCANEAR QR de novo."
                                 % pacote.data)
                         pacote = json.loads(pacote.data)
+                        if isinstance(pacote, int):
+                            # Resposta do heartbeat: o gateway devolve apenas
+                            # o numero do ping ("42") — nao e um pacote de
+                            # protocolo, segue o loop.
+                            continue
                         op = pacote.get("op")
                         if op == "nonce_proof":
                             await ws.send_json({
