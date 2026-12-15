@@ -5693,6 +5693,7 @@ class Janela(wx.Frame):
                                        "canal": canal["id"],
                                        "nome": canal["nome"],
                                        "tipo": canal["tipo"],
+                                       "guild_id": gid,
                                        "pode_falar":
                                            canal.get("pode_falar", False)})
             if self.cfg.get("discord_mostrar_membros"):
@@ -5752,6 +5753,30 @@ class Janela(wx.Frame):
                             interromper=True)
             return
         if dados["tipo"] != "texto":
+            if dados["tipo"] == "voz":
+                try:
+                    prov_sala = self.contas.provedor(dados["conta_id"])
+                except Exception:
+                    prov_sala = None
+                pode = "pode falar" if dados.get("pode_falar") else "só ouvir"
+                gente = []
+                if prov_sala is not None:
+                    try:
+                        salas = prov_sala.quem_esta_na_sala(
+                            dados.get("guild_id", ""))
+                        gente = salas.get(dados["canal"], [])
+                    except Exception:
+                        gente = []
+                if gente:
+                    self.fala.falar(
+                        "%s, %s, %d na sala: %s." % (
+                            dados["nome"], pode, len(gente),
+                            ", ".join(n for _, n in gente[:5])),
+                        interromper=True)
+                else:
+                    self.fala.falar("%s, %s, sala vazia." % (
+                        dados["nome"], pode), interromper=True)
+                return
             self.fala.falar(dados["nome"], interromper=True)
             return
         self._aberta_da_arvore = True
@@ -6096,9 +6121,17 @@ class Janela(wx.Frame):
         if dialogo.ShowModal() != wx.ID_OK:
             return
         nome = dialogo.GetValue().strip()
+        dialogo.Destroy()
         if not nome:
             return
-        ok = prov.criar_canal_no_servidor(dados["guild_id"], nome, "texto")
+        dlg_tipo = wx.SingleChoiceDialog(
+            self, "Tipo do canal %s:" % nome, "Criar canal",
+            ["Texto", "Voz", "Anúncios"])
+        if dlg_tipo.ShowModal() != wx.ID_OK:
+            return
+        tipo = ("texto", "voz", "anuncio")[dlg_tipo.GetSelection()]
+        dlg_tipo.Destroy()
+        ok = prov.criar_canal_no_servidor(dados["guild_id"], nome, tipo)
         self.fala.falar("Canal criado." if ok else
                         "Não consegui criar o canal.", interromper=True)
         if ok:
@@ -6189,8 +6222,14 @@ class Janela(wx.Frame):
         if not eventos:
             linhas.append("(sem eventos)")
         for e in eventos:
-            linhas.append("ação %s por %s, alvo %s"
-                          % (e["acao"], e["quem"] or "?", e["alvo"] or "?"))
+            linha_e = "%s — por %s" % (e["acao"], e["quem"] or "?")
+            if e["alvo"] and e["alvo"] != "None":
+                linha_e += ", alvo %s" % e["alvo"]
+            if e.get("mudancas"):
+                linha_e += " (%s)" % e["mudancas"]
+            if e.get("motivo"):
+                linha_e += " — motivo: %s" % e["motivo"]
+            linhas.append(linha_e)
         self._caixa_de_leitura_discord("Auditoria do servidor", linhas)
 
     def _ler_canal_discord(self, dados):
@@ -6226,7 +6265,30 @@ class Janela(wx.Frame):
         cid, prov = self._conta_discord_da_vista()
         if prov is None:
             return
-        link = prov.criar_convite(dados["canal"])
+        dlg = wx.SingleChoiceDialog(
+            self, "Convite para %s: quanto tempo vale?" % dados["nome"],
+            "Criar convite",
+            ["30 minutos", "1 hora", "6 horas", "1 dia", "7 dias",
+             "Nunca expira"])
+        if dlg.ShowModal() != wx.ID_OK:
+            return
+        max_age = (1800, 3600, 21600, 86400, 604800,
+                   0)[dlg.GetSelection()]
+        dlg.Destroy()
+        dlg = wx.SingleChoiceDialog(
+            self, "Quantos usos o convite aceita?", "Criar convite",
+            ["1 uso", "5 usos", "10 usos", "25 usos", "100 usos",
+             "Ilimitado"])
+        if dlg.ShowModal() != wx.ID_OK:
+            return
+        max_uses = (1, 5, 10, 25, 100, 0)[dlg.GetSelection()]
+        dlg.Destroy()
+        temporario = wx.MessageBox(
+            "Quem entrar por este convite é expulso do servidor quando "
+            "sair (entrada temporária)?", "Criar convite",
+            wx.YES_NO | wx.ICON_QUESTION, self) == wx.YES
+        link = prov.criar_convite(dados["canal"], max_age=max_age,
+                                  max_uses=max_uses, temporary=temporario)
         if link:
             wx.MessageBox("Convite criado:\n%s" % link, "Discord",
                           wx.OK | wx.ICON_INFORMATION, self)

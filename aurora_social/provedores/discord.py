@@ -395,6 +395,23 @@ class ProvedorDiscord(Provedor):
             log.exception("erro na chamada REST %s %s", metodo, rota)
             return None
 
+    def _lib_http(self, metodo, **kwargs):
+        """Chama um método do HTTPClient da biblioteca no event loop.
+        Devolve (ok, resultado) — ok falso com o erro quando falha (os
+        métodos da lib podem voltar None no sucesso, então o par desambigua)."""
+        if self._client is None or self._loop is None:
+            return False, None
+
+        async def trabalho():
+            return await getattr(self._client.http, metodo)(**kwargs)
+
+        futuro = asyncio.run_coroutine_threadsafe(trabalho(), self._loop)
+        try:
+            return True, futuro.result(20)
+        except Exception as e:
+            log.warning("Discord: %s falhou: %s", metodo, e)
+            return False, str(e)[:120]
+
     def _ajustes_do_servidor(self, gid):
         """O GuildSettings do servidor, lido do estado do gateway (a rota
         REST de settings é só PATCH — a leitura vem do READY e dos
@@ -672,13 +689,9 @@ class ProvedorDiscord(Provedor):
         return resposta is not None
 
     def banidos_do_servidor(self, gid):
-        resposta = self._rest("GET", "/guilds/{guild_id}/bans",
-                              corpo=None, guild_id=int(gid),
-                              limit=100)
-        if resposta is None:
+        ok, resposta = self._lib_http("get_bans", guild_id=int(gid))
+        if not ok:
             return None
-        if isinstance(resposta, dict):
-            resposta = resposta.get("bans") or resposta.get("users") or []
         saida = []
         for b in resposta or []:
             usuario = b.get("user") or {}
@@ -687,10 +700,43 @@ class ProvedorDiscord(Provedor):
                           "motivo": b.get("reason", "")})
         return saida
 
+    def criar_convite(self, conversa_id, max_age=86400, max_uses=0,
+                      temporary=False):
+        """Cria um convite para o canal com as opções da API (prazo em
+        segundos, usos e entrada temporária): devolve o link ou \"\"."""
+        ok, resposta = self._lib_http(
+            "create_invite", channel_id=int(conversa_id),
+            max_age=max_age, max_uses=max_uses, temporary=temporary)
+        if not ok:
+            return ""
+        codigo = (resposta or {}).get("code") or ""
+        return "https://discord.gg/%s" % codigo if codigo else ""
+
+    def criar_canal_no_servidor(self, gid, nome, tipo="texto"):
+        tipos = {"texto": "text", "voz": "voice", "anuncio": "news"}
+        ok, _ = self._lib_http(
+            "create_channel", guild_id=int(gid), name=nome,
+            type=tipos.get(tipo, "text"))
+        return ok
+
+    def criar_cargo_no_servidor(self, gid, nome):
+        ok, _ = self._lib_http("create_role", guild_id=int(gid), name=nome)
+        return ok
+
+    def editar_servidor(self, gid, nome="", descricao=""):
+        campos = {}
+        if nome:
+            campos["name"] = nome
+        if descricao:
+            campos["description"] = descricao
+        if not campos:
+            return False
+        ok, _ = self._lib_http("edit_guild", guild_id=int(gid), **campos)
+        return ok
+
     def convites_do_servidor(self, gid):
-        resposta = self._rest("GET", "/guilds/{guild_id}/invites",
-                              guild_id=int(gid))
-        if resposta is None:
+        ok, resposta = self._lib_http("get_guild_invites", guild_id=int(gid))
+        if not ok:
             return None
         return [{"codigo": i.get("code", ""),
                  "canal": (i.get("channel") or {}).get("name", ""),
@@ -698,32 +744,60 @@ class ProvedorDiscord(Provedor):
                                     i.get("max_uses", 0))}
                 for i in resposta or []]
 
+    ACOES_AUDITORIA = {
+        1: "servidor editado",
+        10: "canal criado", 11: "canal editado", 12: "canal apagado",
+        13: "permissão de canal criada", 14: "permissão de canal editada",
+        15: "permissão de canal apagada",
+        20: "membro expulso", 21: "membros podados", 22: "membro banido",
+        23: "membro desbanido", 24: "membro editado",
+        25: "cargos de membro editados", 26: "membro movido de sala",
+        27: "membros desconectados da sala", 28: "bot adicionado",
+        30: "cargo criado", 31: "cargo editado", 32: "cargo apagado",
+        40: "convite criado", 41: "convite editado", 42: "convite apagado",
+        50: "webhook criado", 51: "webhook editado", 52: "webhook apagado",
+        60: "emoji criado", 61: "emoji editado", 62: "emoji apagado",
+        72: "mensagem apagada", 73: "mensagens apagadas em lote",
+        74: "mensagem fixada", 75: "mensagem desafixada",
+    }
+
     def auditoria_do_servidor(self, gid):
-        resposta = self._rest("GET", "/guilds/{guild_id}/audit-logs",
-                              guild_id=int(gid))
-        if resposta is None:
+        ok, resposta = self._lib_http("get_audit_logs", guild_id=int(gid),
+                                      limit=20)
+        if not ok:
             return None
-        nomes = {u.get("id"): u.get("username", "")
+        nomes = {u.get("id"): (u.get("global_name") or
+                               u.get("username", ""))
                  for u in (resposta or {}).get("users", [])}
+        nomes_canais = {}
+        for g in self._guilds.values():
+            for canal in g["canais"]:
+                nomes_canais[canal["id"]] = canal["nome"]
         saida = []
         for e in (resposta or {}).get("audit_log_entries", [])[:20]:
-            saida.append({"acao": str(e.get("action_type", "")),
-                          "quem": nomes.get(e.get("user_id"), ""),
-                          "alvo": str(e.get("target_id", ""))})
+            acao = self.ACOES_AUDITORIA.get(
+                e.get("action_type"), "ação %s" % e.get("action_type"))
+            alvo = str(e.get("target_id", "") or "")
+            alvo = nomes_canais.get(alvo, nomes.get(alvo, alvo))
+            mudancas = []
+            for c in (e.get("changes") or [])[:2]:
+                chave = c.get("key", "")
+                novo = c.get("new_value")
+                mudancas.append("%s→%s" % (chave, str(novo)[:40]))
+            motivo = e.get("reason") or ""
+            saida.append({
+                "acao": acao,
+                "quem": nomes.get(e.get("user_id"), ""),
+                "alvo": alvo,
+                "mudancas": "; ".join(mudancas),
+                "motivo": motivo,
+            })
         return saida
 
     def editar_canal(self, conversa_id, nome=""):
-        canal = self._canal(int(conversa_id))
-        if canal is None:
-            return False
-        futuro = asyncio.run_coroutine_threadsafe(
-            canal.edit(name=nome), self._loop)
-        try:
-            futuro.result(15)
-            return True
-        except Exception:
-            log.exception("erro ao editar o canal")
-            return False
+        ok, _ = self._lib_http("edit_channel", channel_id=int(conversa_id),
+                               name=nome)
+        return ok
 
     def apagar_canal(self, conversa_id):
         canal = self._canal(int(conversa_id))
@@ -776,10 +850,13 @@ class ProvedorDiscord(Provedor):
         return saida
 
     def sair_do_servidor(self, gid):
-        """Sai (deixa) o servidor: DELETE /users/@me/guilds/{id}."""
-        resposta = self._rest("DELETE", "/users/@me/guilds/{guild_id}",
-                              guild_id=int(gid))
-        return resposta is not None
+        """Sai (deixa) o servidor: leave da biblioteca — você sai; o
+        servidor NÃO é apagado (e se você é o dono, o Discord recusa —
+        a janela nem mostra o item para o dono)."""
+        ok, _ = self._lib_http("leave_guild", guild_id=int(gid))
+        if ok:
+            self._esquecer_servidor(gid)
+        return ok
 
     def expulsar_do_servidor(self, gid, user_id):
         """Expulsa o membro do servidor (precisa ser administrador)."""
