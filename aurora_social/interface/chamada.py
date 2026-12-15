@@ -89,6 +89,8 @@ class DialogoChamada(wx.Dialog):
             bool(self.cfg and self.cfg.get("fechar_chamada_ao_encerrar")))
         self.rot_lista = wx.StaticText(self, label="Pessoas na chamada:")
         self.lista = wx.ListBox(self, name="Pessoas na chamada")
+        self.lista.Bind(wx.EVT_CONTEXT_MENU, self._menu_lista_membro)
+        self.lista.Bind(wx.EVT_KEY_DOWN, self._tecla_lista_chamada)
         self.botoes = {
             ch.ATENDER: self.b_atender,
             ch.ATENDER_GRAVAR: self.b_atender_gravar,
@@ -363,6 +365,37 @@ class DialogoChamada(wx.Dialog):
         cb = getattr(self, "ao_interagir", None)
         if cb is not None:
             cb()
+
+    def _membro_na_lista(self):
+        """O participante selecionado na lista de quem está na chamada:
+        (jid, nome, estado) ou None."""
+        try:
+            k = self.lista.GetSelection()
+        except Exception:
+            k = -1
+        participantes = list(getattr(self.chamada, "participantes", []) or [])
+        if 0 <= k < len(participantes):
+            return participantes[k]
+        return None
+
+    def _menu_lista_membro(self, evt=None):
+        m = self._membro_na_lista()
+        if m is None or "menu_membro" not in self.acoes:
+            return
+        jid, nome = m[0], m[1]
+        self.acoes["menu_membro"](jid, nome)
+
+    def _tecla_lista_chamada(self, evt):
+        code = evt.GetKeyCode()
+        if code in (wx.WXK_LEFT, wx.WXK_RIGHT) and \
+                "volume_membro" in self.acoes:
+            m = self._membro_na_lista()
+            if m is not None:
+                jid, nome = m[0], m[1]
+                delta = -10 if code == wx.WXK_LEFT else 10
+                self.acoes["volume_membro"](jid, nome, delta)
+                return
+        evt.Skip()
 
     def _atalho_alt(self, tecla):
         """Os Alt+letra da janela de chamada (tabela própria)."""

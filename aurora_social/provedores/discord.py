@@ -993,11 +993,21 @@ class ProvedorDiscord(Provedor):
             self._esquecer_servidor(gid)
         return ok
 
+    def _esquecer_membro(self, gid, user_id):
+        """Tira o membro do cache local na hora (a lista de membros
+        aberta não espera o gateway nem o F5)."""
+        with self._trava:
+            atual = list(self._membros.get(str(gid), []))
+            self._membros[str(gid)] = [
+                m for m in atual if str(m.get("id")) != str(user_id)]
+
     def expulsar_do_servidor(self, gid, user_id):
         """Expulsa o membro do servidor (precisa ser administrador)."""
         resposta = self._rest(
             "DELETE", "/guilds/{guild_id}/members/{user_id}",
             guild_id=int(gid), user_id=int(user_id))
+        if resposta is not None:
+            self._esquecer_membro(gid, user_id)
         return resposta is not None
 
     def banir_do_servidor(self, gid, user_id, motivo=""):
@@ -1005,6 +1015,36 @@ class ProvedorDiscord(Provedor):
         resposta = self._rest(
             "PUT", "/guilds/{guild_id}/bans/{user_id}",
             corpo={"reason": motivo or ""} if motivo else None,
+            guild_id=int(gid), user_id=int(user_id))
+        if resposta is not None:
+            self._esquecer_membro(gid, user_id)
+        return resposta is not None
+
+    def silenciar_membro_na_sala(self, gid, user_id, mudo):
+        """Silencia (server mute) o membro na sala de voz."""
+        guild = self._guild_obj(gid)
+        if guild is None:
+            return False
+        membro = guild.get_member(int(user_id))
+        if membro is None:
+            return False
+
+        async def trabalho():
+            await membro.edit(mute=bool(mudo))
+
+        futuro = asyncio.run_coroutine_threadsafe(trabalho(), self._loop)
+        try:
+            futuro.result(15)
+            return True
+        except Exception as e:
+            log.warning("Discord: mute do membro falhou: %s", str(e)[:120])
+            return False
+
+    def mover_membro_de_sala(self, gid, user_id, canal_id):
+        """Move o membro para outro canal de voz (precisa mover membros)."""
+        resposta = self._rest(
+            "PATCH", "/guilds/{guild_id}/members/{user_id}",
+            corpo={"channel_id": int(canal_id)} if canal_id else None,
             guild_id=int(gid), user_id=int(user_id))
         return resposta is not None
 

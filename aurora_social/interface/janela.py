@@ -3218,6 +3218,12 @@ class Janela(wx.Frame):
         self._ordenar()
         self._preencher_conversas()
         self._lista_refeita_em = time.monotonic()
+        # a árvore do Discord acompanha em tempo real: os rótulos de não
+        # lidas/menções são atualizados no lugar (sem refazer a árvore)
+        try:
+            self._atualizar_rotulos_arvore_discord()
+        except Exception:
+            pass
 
     def _refazer_lista_logo(self):
         """Refaz a lista agora ou, numa rajada, uma vez so daqui a pouco."""
@@ -5627,6 +5633,112 @@ class Janela(wx.Frame):
             prov = None
         return cid, prov
 
+    def _rotulo_servidor_discord(self, cid, gid, g):
+        """A linha do servidor na árvore: 'Nome (3 não lidas, 2 menções em
+        2 canais)'."""
+        nao_lidas = 0
+        citacoes = 0
+        canais_com_mencao = 0
+        for canal in g.get("canais") or []:
+            conv = self.indice.get((cid, canal["id"]))
+            if conv is not None:
+                nao_lidas += conv.nao_lidas or 0
+                cit = getattr(conv, "citacoes", 0) or 0
+                citacoes += cit
+                if cit:
+                    canais_com_mencao += 1
+        rotulo = g.get("nome", "")
+        partes = []
+        if nao_lidas:
+            partes.append("%d não lidas" % nao_lidas)
+        if citacoes:
+            if canais_com_mencao > 1:
+                partes.append("%d menções em %d canais" % (citacoes,
+                                                           canais_com_mencao))
+            else:
+                partes.append("%d %s" % (citacoes,
+                                         "menção" if citacoes == 1
+                                         else "menções"))
+        if partes:
+            rotulo += " (%s)" % ", ".join(partes)
+        return rotulo
+
+    def _rotulo_canal_discord(self, canal, conv):
+        """A linha do canal: texto com 'leitura,' quando só leitura, voz com
+        pode falar/só ouvir, e no fim as não lidas e menções."""
+        if canal["tipo"] == "texto":
+            rotulo = "# %s" % canal["nome"]
+            if conv is not None and conv.somente_leitura:
+                rotulo = "leitura, %s" % rotulo
+        else:
+            rotulo = "🔊 %s, %s" % (
+                canal["nome"],
+                "pode falar" if canal.get("pode_falar") else "só ouvir")
+        if conv is not None:
+            if conv.nao_lidas:
+                rotulo += " (%d não lidas" % conv.nao_lidas
+                if getattr(conv, "citacoes", 0):
+                    rotulo += ", %d %s" % (
+                        conv.citacoes, "menção" if conv.citacoes == 1
+                        else "menções")
+                rotulo += ")"
+            elif getattr(conv, "citacoes", 0):
+                rotulo += " (%d %s)" % (
+                    conv.citacoes, "menção" if conv.citacoes == 1
+                    else "menções")
+        return rotulo
+
+    def _atualizar_rotulos_arvore_discord(self):
+        """Atualiza NO LUGAR os rótulos da árvore do Discord (não lidas e
+        menções), sem refazer a árvore: preserva a seleção e o que está
+        expandido. Chamada a cada atualização da lista."""
+        arv = getattr(self, "arvore_discord", None)
+        if arv is None:
+            return
+        try:
+            if not arv.IsShown():
+                return
+        except Exception:
+            return
+        raiz = arv.GetRootItem()
+        if not raiz or not raiz.IsOk():
+            return
+        servidor, cookie = arv.GetFirstChild(raiz)
+        while servidor and servidor.IsOk():
+            d = arv.GetItemData(servidor)
+            if d and d.get("tipo") == "servidor":
+                cid = d.get("conta_id")
+                gid = d.get("guild_id")
+                try:
+                    prov = self.contas.provedor(cid)
+                except Exception:
+                    prov = None
+                g = (getattr(prov, "_guilds", {}) or {}).get(gid) \
+                    if prov is not None else None
+                if g is not None:
+                    try:
+                        servidor.SetItemText(self._rotulo_servidor_discord(
+                            cid, gid, g))
+                    except Exception:
+                        pass
+                    canais_por_id = {c["id"]: c for c in g.get("canais") or []}
+                    canal_item, c2 = arv.GetFirstChild(servidor)
+                    while canal_item and canal_item.IsOk():
+                        dc = arv.GetItemData(canal_item)
+                        if dc and dc.get("canal"):
+                            canal = canais_por_id.get(dc["canal"])
+                            if canal is not None:
+                                try:
+                                    canal_item.SetItemText(
+                                        self._rotulo_canal_discord(
+                                            canal,
+                                            self.indice.get((cid,
+                                                             canal["id"]))))
+                                except Exception:
+                                    pass
+                        canal_item, c2 = arv.GetNextChild(servidor, c2)
+            servidor, cookie = arv.GetNextChild(raiz, cookie)
+
     def _ajustar_vista_discord(self):
         """Com a conta do Discord escolhida, a árvore de servidores e
         canais substitui a lista de conversas (as DMs entram num ramo
@@ -5672,42 +5784,15 @@ class Janela(wx.Frame):
         guilds = getattr(prov, "_guilds", {}) or {}
         for gid, g in sorted(guilds.items(),
                              key=lambda x: x[1]["nome"].lower()):
-            # as não lidas e as menções do servidor inteiro, somadas dos canais
-            nao_lidas_serv = 0
-            citacoes_serv = 0
-            for c_atual in g["canais"]:
-                conv_atual = self.indice.get((cid, c_atual["id"]))
-                if conv_atual is not None:
-                    nao_lidas_serv += conv_atual.nao_lidas or 0
-                    citacoes_serv += getattr(conv_atual, "citacoes", 0) or 0
-            rotulo_serv = g["nome"]
-            if nao_lidas_serv:
-                rotulo_serv += " (%d)" % nao_lidas_serv
-            if citacoes_serv:
-                rotulo_serv += " [%d %s]" % (citacoes_serv,
-                                             "menção" if citacoes_serv == 1
-                                             else "menções")
-            servidor = arv.AppendItem(raiz, rotulo_serv)
+            servidor = arv.AppendItem(raiz,
+                                      self._rotulo_servidor_discord(cid, gid,
+                                                                    g))
             arv.SetItemData(servidor, {"conta_id": cid, "tipo": "servidor",
                                        "guild_id": gid, "nome": g["nome"]})
             for canal in g["canais"]:
                 conv = self.indice.get((cid, canal["id"]))
-                if canal["tipo"] == "texto":
-                    rotulo = "# %s" % canal["nome"]
-                    if conv is not None and conv.somente_leitura:
-                        rotulo = "leitura, %s" % rotulo
-                else:
-                    rotulo = "🔊 %s, %s" % (
-                        canal["nome"],
-                        "pode falar" if canal.get("pode_falar")
-                        else "só ouvir")
-                if conv is not None and conv.nao_lidas:
-                    rotulo += " (%d)" % conv.nao_lidas
-                    if getattr(conv, "citacoes", 0):
-                        rotulo += " [%d %s]" % (
-                            conv.citacoes, "menção" if conv.citacoes == 1
-                            else "menções")
-                item = arv.AppendItem(servidor, rotulo)
+                item = arv.AppendItem(servidor,
+                                      self._rotulo_canal_discord(canal, conv))
                 arv.SetItemData(item, {"conta_id": cid,
                                        "canal": canal["id"],
                                        "nome": canal["nome"],
@@ -6495,6 +6580,8 @@ class Janela(wx.Frame):
         if prov is None:
             return
         membros = prov.membros_do_servidor(dados["guild_id"]) or []
+        self._dados_janela_membros = {"nome": dados["nome"],
+                                      "guild_id": dados["guild_id"]}
         if not membros:
             self.fala.falar("Nenhum membro recebido do gateway ainda.",
                             interromper=True)
@@ -6699,11 +6786,44 @@ class Janela(wx.Frame):
         self._caixa_de_leitura_discord("Perfil do membro", linhas)
 
     def _mencionar_membro_discord(self, dados):
-        """Põe a menção na caixa de mensagem do canal aberto."""
-        if self.caixa is None:
+        """Mencionar: vai para o PRINCIPAL canal de texto do servidor
+        (o primeiro onde a conta pode escrever) e põe a menção <@id> na
+        caixa, pronta para enviar."""
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
             return
+        guilds = getattr(prov, "_guilds", {}) or {}
+        g = guilds.get(dados["guild_id"]) or {}
+        alvo = None
+        for canal in g.get("canais") or []:
+            if canal["tipo"] == "texto" and canal.get("posso_enviar", True):
+                alvo = canal
+                break
+        if alvo is None:
+            for canal in g.get("canais") or []:
+                if canal["tipo"] == "texto":
+                    alvo = canal
+                    break
+        if alvo is None:
+            self.fala.falar("Este servidor não tem canal de texto.",
+                            interromper=True)
+            return
+        conv = self.indice.get((cid, alvo["id"]))
+        if conv is None:
+            try:
+                conv = next(c for c in self.banco.conversas(cid)
+                            if c.id == alvo["id"])
+            except StopIteration:
+                conv = None
+        if conv is None:
+            self.fala.falar("Não achei a conversa de #%s." % alvo["nome"],
+                            interromper=True)
+            return
+        self._abrir_conversa(conv)
         self.caixa.AppendText("<@%s> " % dados["user_id"])
-        self.fala.falar("Menção de %s na caixa." % dados["nome"],
+        self.caixa.SetFocus()
+        self.fala.falar("Menção de %s na caixa de #%s." % (dados["nome"],
+                                                           alvo["nome"]),
                         interromper=True)
 
     def _silenciar_servidor_discord(self, dados, silenciar):
@@ -6807,6 +6927,8 @@ class Janela(wx.Frame):
         self.fala.falar("Expulsei %s." % dados["nome"] if ok else
                         "Não consegui expulsar %s." % dados["nome"],
                         interromper=True)
+        if ok:
+            self._reabrir_membros_discord(dados)
 
     def _banir_do_servidor_discord(self, dados):
         cid, prov = self._conta_discord_da_vista()
@@ -6820,6 +6942,21 @@ class Janela(wx.Frame):
         self.fala.falar("Bani %s." % dados["nome"] if ok else
                         "Não consegui banir %s." % dados["nome"],
                         interromper=True)
+        if ok:
+            self._reabrir_membros_discord(dados)
+
+    def _reabrir_membros_discord(self, dados):
+        """A lista de membros aberta se refaz na hora depois de expulsar/
+        banir (sem F5): o provedor já tirou o membro do cache."""
+        dlg = getattr(self, "_janela_membros_discord", None)
+        if dlg is None:
+            return
+        servidor = getattr(self, "_dados_janela_membros", None) or dados
+        try:
+            dlg.Destroy()
+        except Exception:
+            pass
+        self._membros_do_servidor_discord(servidor)
 
     def _perfil_discord(self, evento=None):
         """A caixa de leitura do perfil da conta do Discord: as informações
@@ -7933,6 +8070,8 @@ class Janela(wx.Frame):
             "silenciar": self._silenciar_chamada,
             "ensurdecer": self._alternar_ensurdecer,
             "tempo": self._falar_tempo_da_chamada,
+            "menu_membro": self._menu_membro_da_chamada,
+            "volume_membro": self._volume_membro_da_chamada,
             "permanecer": self._permanecer_na_chamada,
             "trocar": self._trocar_dispositivos,
             "adicionar": self._adicionar_participantes,
@@ -9087,6 +9226,110 @@ class Janela(wx.Frame):
                             "a conversa.", interromper=True)
             return
         self._silenciar_chamada(not c.mudo)
+
+    @seguro
+    def _volume_membro_da_chamada(self, jid, nome, delta):
+        """Seta esquerda/direita na lista da chamada: o volume de cada
+        participante da sala (0 a 200%, passo 10%)."""
+        c = self._chamada_em_curso()
+        if c is None:
+            return
+        chave = (c.conta_id, c.conversa_id, str(jid))
+        volumes = getattr(self, "_volumes_da_chamada", None)
+        if volumes is None:
+            volumes = self._volumes_da_chamada = {}
+        atual = volumes.get(chave, 100)
+        novo = max(0, min(200, atual + delta))
+        volumes[chave] = novo
+        self.fala.falar("Volume de %s: %d por cento." % (nome or "membro",
+                                                          novo),
+                        interromper=True)
+
+    @seguro
+    def _menu_membro_da_chamada(self, jid, nome):
+        """Aplicações sobre um participante na lista da chamada (Discord):
+        volume, silenciar na sala, desconectar e mover de sala."""
+        c = self._chamada_em_curso()
+        prov = self._provedor_de_chamada(c.conta_id) if c else None
+        if c is None or prov is None or not c.conta_id.startswith("discord-"):
+            return
+        gid = prov._guild_do_canal(c.conversa_id)
+        permissoes = prov.permissoes_do_servidor(gid) if gid else {}
+        menu = wx.Menu()
+
+        def item(rotulo, tratador):
+            it = menu.Append(wx.ID_ANY, rotulo)
+            menu.Bind(wx.EVT_MENU, seguro(lambda e, t=tratador: t()), it)
+
+        item("Aumentar o volume de %s" % nome,
+             lambda: self._volume_membro_da_chamada(jid, nome, 10))
+        item("Diminuir o volume de %s" % nome,
+             lambda: self._volume_membro_da_chamada(jid, nome, -10))
+        if permissoes.get("mute_members"):
+            item("Silenciar %s na sala" % nome,
+                 lambda: self._silenciar_membro_da_sala(jid, nome, True))
+            item("Reativar o microfone de %s" % nome,
+                 lambda: self._silenciar_membro_da_sala(jid, nome, False))
+        if permissoes.get("move_members"):
+            item("Desconectar %s da sala" % nome,
+                 lambda: self._desconectar_membro_da_sala(jid, nome))
+            item("Mover %s para outra sala..." % nome,
+                 lambda: self._mover_membro_da_sala(jid, nome))
+        self.PopupMenu(menu)
+        menu.Destroy()
+
+    @seguro
+    def _silenciar_membro_da_sala(self, jid, nome, mudo):
+        c = self._chamada_em_curso()
+        prov = self._provedor_de_chamada(c.conta_id) if c else None
+        if c is None or prov is None:
+            return
+        gid = prov._guild_do_canal(c.conversa_id)
+        ok = prov.silenciar_membro_na_sala(gid, jid, mudo)
+        self.fala.falar(
+            ("Microfone de %s silenciado na sala." % nome) if ok and mudo
+            else ("Microfone de %s reativado." % nome) if ok
+            else "Não consegui mudar o microfone de %s." % nome,
+            interromper=True)
+
+    @seguro
+    def _desconectar_membro_da_sala(self, jid, nome):
+        c = self._chamada_em_curso()
+        prov = self._provedor_de_chamada(c.conta_id) if c else None
+        if c is None or prov is None:
+            return
+        gid = prov._guild_do_canal(c.conversa_id)
+        ok = prov.desconectar_da_sala(gid, jid)
+        self.fala.falar("Desconectei %s da sala." % nome if ok else
+                        "Não consegui desconectar %s." % nome,
+                        interromper=True)
+
+    @seguro
+    def _mover_membro_da_sala(self, jid, nome):
+        c = self._chamada_em_curso()
+        prov = self._provedor_de_chamada(c.conta_id) if c else None
+        if c is None or prov is None:
+            return
+        gid = prov._guild_do_canal(c.conversa_id)
+        g = (getattr(prov, "_guilds", {}) or {}).get(gid) or {}
+        salas = [canal for canal in g.get("canais") or []
+                 if canal["tipo"] == "voz"]
+        if not salas:
+            self.fala.falar("Este servidor não tem salas de voz.",
+                            interromper=True)
+            return
+        dlg = wx.SingleChoiceDialog(
+            self, "Mover %s para qual sala?" % nome, "Mover de sala",
+            [s["nome"] for s in salas])
+        if dlg.ShowModal() != wx.ID_OK:
+            dlg.Destroy()
+            return
+        escolhida = salas[dlg.GetSelection()]
+        dlg.Destroy()
+        ok = prov.mover_membro_de_sala(gid, jid, escolhida["id"])
+        self.fala.falar("Movi %s para %s." % (nome, escolhida["nome"])
+                        if ok else "Não consegui mover %s." % nome,
+                        interromper=True)
 
     @seguro
     def _alternar_ensurdecer(self):
