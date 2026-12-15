@@ -277,6 +277,10 @@ class EstadoChamada:
     # o outro lado ficou sem mandar som por tempo demais (avisa e, se nada for
     # feito, a chamada e encerrada)
     silencio: bool = False
+    # o estado do próprio microfone, quando o serviço informa (Discord: o
+    # mudo pode mudar por fora da janela — ex. silenciar na sala); None =
+    # sem informação
+    mudo: object = None
 
 
 @dataclass

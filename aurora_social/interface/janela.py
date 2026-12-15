@@ -7971,12 +7971,20 @@ class Janela(wx.Frame):
                 participantes=list(e.participantes),
                 suporta_adicionar=e.suporta_adicionar,
                 suporta_gravar=e.suporta_gravar, gravando=e.gravando,
-                silencio=e.silencio)
+                silencio=e.silencio,
+                mudo=bool(e.mudo) if getattr(e, "mudo", None) is not None
+                else False)
             mudou = True
         else:
             if e.nome and not c.nome:
                 c.nome = e.nome
             mudou = c.aplicar(e.estado, e.motivo, e.erro)
+            if getattr(e, "mudo", None) is not None and \
+                    bool(e.mudo) != c.mudo:
+                # o serviço informou o estado do microfone (ex.: silenciado
+                # pela sala): o botão da janela acompanha
+                c.mudo = bool(e.mudo)
+                self._atualizar_dialogo_chamada(c)
             antes = (c.video, c.camera, c.video_remoto)
             antes_pc = (c.tela, c.som_pc)
             mudou_video = c.aplicar_video(e.video, e.camera, e.video_remoto,

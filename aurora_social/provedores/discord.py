@@ -83,6 +83,7 @@ class ProvedorDiscord(Provedor):
         self._voz_surdo = False
         self._chamada_canal = ""
         self._ultimos_participantes = ()
+        self._ultimo_mudo = None
         self._pronto = threading.Event()
         self._guilds = {}          # id -> {"nome", "canais": [...]}
         self._canal_guild = {}     # id do canal -> id do servidor (todos)
@@ -2088,6 +2089,7 @@ class ProvedorDiscord(Provedor):
             return None
         self._chamada_canal = str(conversa_id)
         self._ultimos_participantes = ()
+        self._ultimo_mudo = None
         # depois de CONECTAR, republica com a lista atualizada da sala
         self._publicar_participantes_da_chamada(conversa_id, nome)
         return voz
@@ -2123,23 +2125,47 @@ class ProvedorDiscord(Provedor):
         except Exception:
             log.exception("diagnóstico dos participantes")
         lista = tuple((uid, nome_g, _CH_CONECTADO) for uid, nome_g in gente)
-        if lista == self._ultimos_participantes:
+        mudo_agora = bool(self._voz_mudo)
+        if lista == self._ultimos_participantes and \
+                mudo_agora == getattr(self, "_ultimo_mudo", None):
             return
         self._ultimos_participantes = lista
+        self._ultimo_mudo = mudo_agora
         if nome is None:
             canal = self._canal(int(conversa_id))
             nome = getattr(canal, "name", "") or "Sala de voz"
         self.barramento.publicar(ev.EstadoChamada(
             self.conta.id, conversa_id, "em chamada", nome=nome, grupo=True,
-            participantes=lista,
+            participantes=lista, mudo=mudo_agora,
             suporta_video=False, suporta_tela=False, suporta_som_pc=False,
             suporta_adicionar=False, suporta_gravar=False))
 
     def _ao_mudar_estado_de_voz(self, membro, antes, depois):
         """Alguém entrou/saiu/mudou de sala: se for na minha sala (ou eu),
-        atualiza a lista de quem está na chamada."""
+        atualiza a lista de quem está na chamada; se EU fui movido para
+        outra sala, a chamada passa a ser a sala nova (a janela reseta)."""
         if self._voz is None or not self._chamada_canal:
             return
+        eu = getattr(getattr(self._client, "user", None), "id", None)
+        sou_eu = eu is not None and \
+            str(getattr(membro, "id", "")) == str(eu)
+        if sou_eu:
+            self._voz_mudo = bool(getattr(depois, "self_mute",
+                                          self._voz_mudo))
+            self._voz_surdo = bool(getattr(depois, "self_deaf",
+                                           self._voz_surdo))
+            canal_depois = getattr(getattr(depois, "channel", None), "id",
+                                   None)
+            if canal_depois is None:
+                return          # saí da sala: o encerrar cuida
+            if str(canal_depois) != str(self._chamada_canal):
+                log.info("Discord: fui movido para a sala %s (era %s)",
+                         canal_depois, self._chamada_canal)
+                self._chamada_canal = str(canal_depois)
+                self._ultimos_participantes = ()
+                self._ultimo_mudo = None
+                self._publicar_participantes_da_chamada(self._chamada_canal)
+                return
         meu_canal = str(self._chamada_canal)
         relevantes = set()
         for estado in (antes, depois):
@@ -2225,6 +2251,7 @@ class ProvedorDiscord(Provedor):
                 self._voz = None
                 self._chamada_canal = ""
                 self._ultimos_participantes = ()
+                self._ultimo_mudo = None
             self.barramento.publicar(ev.EstadoChamada(
                 self.conta.id, str(conversa_id), "encerrada",
                 nome=getattr(conversa, "nome", ""), motivo="normal"))
@@ -2291,18 +2318,11 @@ class ProvedorDiscord(Provedor):
         return salas
 
     def desconectar_da_sala(self, gid, user_id):
-        """Tira o membro DA SALA DE VOZ: eu mesmo pela rota voice-states;
-        outro membro por members/{id} com channel_id nulo (precisa mover
-        membros). A rota voice-states/{id} só aceita o próprio id."""
-        eu = getattr(getattr(self._client, "user", None), "id", None)
-        if eu is not None and str(user_id) == str(eu):
-            resposta = self._rest(
-                "PATCH", "/guilds/{guild_id}/voice-states/{user_id}",
-                corpo={"channel_id": None}, guild_id=int(gid),
-                user_id=int(user_id))
-        else:
-            resposta = self._rest(
-                "PATCH", "/guilds/{guild_id}/members/{user_id}",
-                corpo={"channel_id": None}, guild_id=int(gid),
-                user_id=int(user_id))
+        """Tira o membro DA SALA DE VOZ: PATCH do membro com channel_id
+        nulo (a rota voice-states devolve 400 50024 'ação impossível nesse
+        tipo de canal'). Serve para mim e para os outros."""
+        resposta = self._rest(
+            "PATCH", "/guilds/{guild_id}/members/{user_id}",
+            corpo={"channel_id": None}, guild_id=int(gid),
+            user_id=int(user_id))
         return resposta is not None
