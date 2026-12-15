@@ -9232,7 +9232,10 @@ class Janela(wx.Frame):
                 p.observar_presenca(conv.id)
             if hasattr(p, "conversa_aberta"):
                 p.conversa_aberta(conv.id)
-            if conv.somente_leitura:
+            if conv.somente_leitura and \
+                    not getattr(self, "_aberta_da_arvore", False):
+                # navegando pela árvore do Discord o rótulo já diz
+                # "leitura": falar de novo a cada seta é ruído
                 self.fala.falar("Conversa somente leitura: você não pode "
                                 "escrever nela.")
             p.carregar_mensagens(conv.id, min(
