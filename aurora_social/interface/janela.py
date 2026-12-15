@@ -8974,6 +8974,16 @@ class Janela(wx.Frame):
         if evt.GetUnicodeKey() == ord("/"):
             self._barra_na_caixa()
             return
+        if evt.GetUnicodeKey() == ord("#") and self.atual is not None and \
+                self.editando is None and \
+                self.atual[0].startswith("discord-"):
+            conv = self.indice.get(self.atual)
+            if conv is not None and conv.tipo == "grupo":
+                pos = self.caixa.GetInsertionPoint()
+                texto = self.caixa.GetValue()
+                if pos == 0 or texto[pos - 1:pos].isspace():
+                    wx.CallAfter(self._mencionar_canal, self.atual, pos)
+            return
         if evt.GetUnicodeKey() != ord("@") or self.atual is None or \
                 self.editando is not None:
             return
@@ -8985,6 +8995,33 @@ class Janela(wx.Frame):
         if pos > 0 and not texto[pos - 1:pos].isspace():
             return
         wx.CallAfter(self._mencionar, self.atual, pos)
+
+    @seguro
+    def _mencionar_canal(self, chave, pos):
+        """O # digitado numa conversa do Discord abre a lista de canais do
+        servidor para mencionar (a marca vira <#id>)."""
+        try:
+            prov = self.contas.provedor(chave[0])
+        except Exception:
+            prov = None
+        if prov is None:
+            return
+        gid = getattr(prov, "_guild_do_canal", lambda c: None)(chave[1])
+        canais = []
+        if gid and hasattr(prov, "canais_do_servidor"):
+            canais = prov.canais_do_servidor(gid) or []
+        if not canais:
+            self.fala.falar("Não consegui a lista de canais deste servidor.",
+                            interromper=True)
+            return
+        gente = [{"id": c["id"], "nome": c["nome"]} for c in canais
+                 if c.get("tipo") == "texto"]
+        escolhido = dialogos.escolher_membro(self, gente)
+        self.caixa.SetFocus()
+        if escolhido is None:
+            return
+        self._escrever_mencao(pos, "<#%s> " % escolhido["id"])
+        self.fala.falar("Mencionado o canal %s." % escolhido["nome"])
 
     @seguro
     def _mencionar(self, chave, pos):

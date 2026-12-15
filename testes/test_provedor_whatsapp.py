@@ -6419,8 +6419,12 @@ def test_mensagem_oculta_dos_aparelhos_conectados_diz_para_ver_no_celular():
 def test_mensagem_agendada_fica_guardada_e_abre_com_a_chave(tmp_path):
     import base64
     import types as tipos
+    import pytest
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     nev = wa.eventos_do_neonize()
+    if getattr(nev, "ScheduledMessageRevealEv", None) is None:
+        pytest.skip("neonize sem ScheduledMessageRevealEv (0.10.0): o "
+                    "código usa o caminho antigo")
     chave, vetor = b"k" * 32, b"v" * 12
     aberta = E.Message(conversation="Teste as 1629")
     x = E.Message()

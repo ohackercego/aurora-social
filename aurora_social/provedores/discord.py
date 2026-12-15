@@ -412,6 +412,14 @@ class ProvedorDiscord(Provedor):
             log.warning("Discord: %s falhou: %s", metodo, e)
             return False, str(e)[:120]
 
+    def canais_do_servidor(self, gid):
+        """Os canais do servidor (texto) para a lista de # na caixa."""
+        dados = self._guilds.get(str(gid))
+        if not dados:
+            return []
+        return [{"id": c["id"], "nome": c["nome"], "tipo": c["tipo"]}
+                for c in dados["canais"]]
+
     def _ajustes_do_servidor(self, gid):
         """O GuildSettings do servidor, lido do estado do gateway (a rota
         REST de settings é só PATCH — a leitura vem do READY e dos
@@ -1855,7 +1863,7 @@ class ProvedorDiscord(Provedor):
             return None
         log.info("Discord: entrando na sala de voz %s", canal.name)
         futuro = asyncio.run_coroutine_threadsafe(
-            canal.connect(self_deafened=False), self._loop)
+            canal.connect(self_deaf=False), self._loop)
         try:
             voz = futuro.result(30)
             self._voz = voz
