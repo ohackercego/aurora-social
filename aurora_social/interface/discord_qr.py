@@ -2,16 +2,20 @@
 # Copyright (C) 2026 Juan Mathews Rebello Santos
 """O login do Discord por QR Code — o protocolo oficial de login remoto.
 
-Como funciona (remote auth do Discord):
-1. O app abre um WebSocket em wss://remote-auth-gateway.discord.gg/?v=2.
-2. Gera um par de chaves RSA-2048 e envia a publica com um nonce.
-3. O servidor responde um nonce cifrado; o app devolve o proof dele
-   (SHA-256 dos primeiros 32 bytes XOR com o restante do nonce).
+Como funciona (remote auth v=2 do Discord):
+1. O app abre um WebSocket em wss://remote-auth-gateway.discord.gg/?v=2
+   com Origin https://discord.com (sem origin o gateway responde 403).
+2. Gera um par de chaves RSA-2048 e envia encoded_public_key (base64 do
+   DER SubjectPublicKeyInfo) no init — sem campo nonce.
+3. O servidor responde um nonce cifrado com OAEP-SHA256; o app devolve o
+   proof dele: SHA-256 do nonce cru, em base64url sem padding.
 4. O servidor devolve o fingerprint; o app monta o QR Code com
    https://discord.com/ra/<fingerprint> e mostra na janela nativa.
+   (O fingerprint e o base64url do SHA-256 do DER da chave publica.)
 5. O usuario escaneia o QR com o Discord do celular e confirma.
-6. O servidor envia o ticket; o app troca o ticket pelo token na API
-   de login do Discord e devolve o token ao dialogo.
+6. O servidor envia o ticket; o app troca o ticket pelo token em
+   POST /api/v9/users/@me/remote-auth/login — a resposta vem com
+   encrypted_token, decifrado com a chave privada (OAEP-SHA256).
 
 SEM webview em nenhum momento: tudo e WebSocket + RSA + QR desenhado
 na janela nativa (wx).
@@ -22,44 +26,51 @@ import hashlib
 import json
 import logging
 import threading
-import uuid
 
 import wx
 
 log = logging.getLogger("aurora_social.discord")
 
 GATEWAY = "wss://remote-auth-gateway.discord.gg/?v=2"
-URL_TICKET = "https://discord.com/api/v9/auth/login"
+URL_TICKET = "https://discord.com/api/v9/users/@me/remote-auth/login"
 
 
 def gerar_chaves():
-    """(privada, publica em PEM) — RSA-2048 para o handshake."""
+    """(privada, encoded_public_key) — RSA-2048; encoded = base64 do DER."""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
     chave = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    publica = chave.public_key().public_bytes(
-        serialization.Encoding.PEM,
+    der = chave.public_key().public_bytes(
+        serialization.Encoding.DER,
         serialization.PublicFormat.SubjectPublicKeyInfo)
-    return chave, publica.decode("utf-8")
+    return chave, base64.b64encode(der).decode("utf-8")
 
 
-def calcular_proof(nonce_b64: str, chave) -> str:
-    """O proof do nonce: o Discord manda um nonce cifrado com a chave
-    publica; o cliente decifra, tira os primeiros 32 bytes, faz o
-    SHA-256 deles e faz XOR byte a byte com os bytes seguintes do
-    nonce decifrado, devolvendo em base64."""
+def _base64url_nopad(brutos: bytes) -> str:
+    return base64.urlsafe_b64encode(brutos).decode("utf-8").rstrip("=")
+
+
+def calcular_nonce_proof(nonce_b64: str, chave) -> str:
+    """O proof do nonce (v=2): o Discord manda um nonce cifrado com a
+    chave publica (OAEP-SHA256); o cliente decifra e devolve o SHA-256
+    do nonce cru, em base64url sem padding."""
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import padding
-    bruto = base64.b64decode(nonce_b64)
-    decifrado = chave.decrypt(bruto, padding.PKCS1v15())
-    prefixo, resto = decifrado[:32], decifrado[32:]
-    resumo = hashlib.sha256(prefixo).digest()
-    prova = bytes(a ^ b for a, b in zip(resumo, resto))
-    return base64.b64encode(prova).decode("utf-8")
+    decifrado = chave.decrypt(
+        base64.b64decode(nonce_b64),
+        padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()),
+                     algorithm=hashes.SHA256(), label=None))
+    return _base64url_nopad(hashlib.sha256(decifrado).digest())
+
+
+def _digest_da_chave(publica_b64: str) -> str:
+    """O fingerprint que o gateway deveria mandar: base64url do SHA-256
+    do DER da chave publica (o cliente oficial confere; nos so logamos)."""
+    return _base64url_nopad(hashlib.sha256(base64.b64decode(publica_b64)).digest())
 
 
 def decifrar_payload(payload_b64: str, chave) -> str:
-    """O payload do usuario cifrado com a chave publica -> JSON."""
+    """O payload do usuario cifrado com a chave publica -> texto."""
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import padding
     bruto = base64.b64decode(payload_b64)
@@ -113,7 +124,7 @@ class LoginQrDiscord:
     async def _protocolo(self):
         import aiohttp
         chave, publica = gerar_chaves()
-        nonce = str(uuid.uuid4())
+        digest_esperado = _digest_da_chave(publica)
         cabecalhos = {
             "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                            "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -121,16 +132,19 @@ class LoginQrDiscord:
             "Accept-Language": "en-US,en;q=0.9",
         }
         async with aiohttp.ClientSession(headers=cabecalhos) as sessao:
+            # O intervalo do heartbeat passa de 41 s, entao o timeout de
+            # recebimento tem de ficar maior que ele — com 30 s o ack do
+            # heartbeat chegava depois do timeout e matava a espera.
             async with sessao.ws_connect(
                     GATEWAY, origin="https://discord.com",
-                    timeout=aiohttp.ClientWSTimeout(ws_receive=30)) as ws:
+                    timeout=aiohttp.ClientWSTimeout(ws_receive=60)) as ws:
                 oi = json.loads((await ws.receive()).data)
-                intervalo = oi.get("heartbeat_interval", 30_000) / 1000.0
+                intervalo = oi.get("heartbeat_interval", 41_250) / 1000.0
                 tarefa = asyncio.create_task(
                     self._batendo(ws, intervalo))
                 try:
-                    await ws.send_json({"op": "init", "nonce": nonce,
-                                        "public_key": publica})
+                    await ws.send_json({"op": "init",
+                                        "encoded_public_key": publica})
                     self.ao_status("Esperando o Discord...")
 
                     ticket = ""
@@ -155,9 +169,16 @@ class LoginQrDiscord:
                         if op == "nonce_proof":
                             await ws.send_json({
                                 "op": "nonce_proof",
-                                "proof": calcular_proof(
+                                "proof": calcular_nonce_proof(
                                     pacote["encrypted_nonce"], chave)})
                         elif op == "pending_remote_init":
+                            if pacote["fingerprint"] != digest_esperado:
+                                log.warning("QR: fingerprint divergente do "
+                                            "digest da chave (%s)",
+                                            pacote["fingerprint"])
+                            else:
+                                log.info("QR: fingerprint confere com a "
+                                         "chave")
                             url = ("https://discord.com/ra/%s"
                                    % pacote["fingerprint"])
                             self.ao_qr(gerar_qr_imagem(url))
@@ -166,11 +187,12 @@ class LoginQrDiscord:
                                            "celular e toque em Entrar.")
                         elif op == "pending_ticket":
                             try:
-                                dados = json.loads(decifrar_payload(
+                                partes = decifrar_payload(
                                     pacote["encrypted_user_payload"],
-                                    chave))
-                                log.info("QR: usuario %s confirmou",
-                                         dados.get("user_id"))
+                                    chave).split(":")
+                                if len(partes) >= 4:
+                                    log.info("QR: usuario %s confirmou "
+                                             "(id %s)", partes[3], partes[0])
                             except Exception:
                                 log.exception("QR: payload do usuario")
                             self.ao_status("Confirmado no celular. "
@@ -186,7 +208,8 @@ class LoginQrDiscord:
                     tarefa.cancel()
                     if not ticket:
                         return
-                    await self._trocar_ticket_por_token(sessao, ticket)
+                    await self._trocar_ticket_por_token(sessao, ticket,
+                                                        chave)
                 finally:
                     tarefa.cancel()
 
@@ -198,17 +221,23 @@ class LoginQrDiscord:
             except Exception:
                 return
 
-    async def _trocar_ticket_por_token(self, sessao, ticket):
+    async def _trocar_ticket_por_token(self, sessao, ticket, chave):
         self.ao_status("Obtendo o acesso da conta...")
-        async with sessao.post(URL_TICKET,
-                               json={"ticket": ticket}) as resposta:
-            dados = await resposta.json(content_type=None)
-        token = dados.get("token") or ""
-        if not token:
-            log.warning("QR: login sem token: %s", list(dados))
+        dados = {}
+        token_cifrado = ""
+        for base in ("https://discord.com/api/v9",
+                     "https://discord.com/api/v10"):
+            async with sessao.post(base + "/users/@me/remote-auth/login",
+                                   json={"ticket": ticket}) as resposta:
+                dados = await resposta.json(content_type=None)
+            token_cifrado = (dados or {}).get("encrypted_token") or ""
+            if token_cifrado:
+                break
+        if not token_cifrado:
+            log.warning("QR: login sem token cifrado: %s", list(dados or {}))
             self.ao_status("O Discord nao devolveu o acesso. Cole o "
                            "token na outra aba.")
             return
-        self.token = token
+        self.token = decifrar_payload(token_cifrado, chave)
         self.ao_status("Conectado! Carregando os servidores...")
         self.ao_qr(None)          # fecha o dialogo com sucesso
