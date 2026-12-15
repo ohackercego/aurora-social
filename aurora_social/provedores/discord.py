@@ -78,6 +78,8 @@ class ProvedorDiscord(Provedor):
         self._nomes = {}           # id do usuário -> nome (cache p/ reações)
         self._membros = {}         # id do servidor -> [{id, nome, cargo, bot}]
         self._admin = {}           # id do servidor -> bool
+        self._servidor_mudo = {}   # id do servidor -> bool (mute do servidor)
+        self._voz_tarefa = None    # o FFmpegOpusAudio do microfone em jogo
 
     # ------------------------------------------------------------ ciclo
     def iniciar(self):
@@ -397,9 +399,11 @@ class ProvedorDiscord(Provedor):
 
     def _aplicar_silenciados(self, gid, ajustes, convs):
         """Aplica o mute lido das configurações nas conversas do servidor;
-        devolve as que mudaram."""
+        devolve as que mudaram. O mute do SERVIDOR inteiro fica em
+        `_servidor_mudo` e vale para a chegada de mensagem em todos."""
         overrides = (ajustes or {}).get("channel_overrides") or {}
         servidor_mudo = bool((ajustes or {}).get("muted"))
+        self._servidor_mudo[gid] = servidor_mudo
         mudaram = []
         for conv in convs:
             por_canal = overrides.get(conv.id) or {}
@@ -476,6 +480,219 @@ class ProvedorDiscord(Provedor):
 
     def sou_admin_do_servidor(self, gid):
         return bool(self._admin.get(str(gid)))
+
+    def e_dono_do_servidor(self, gid):
+        """Você é o dono? (para o dono, a rota de sair apaga o servidor —
+        a janela esconde o item)."""
+        guild = self._guild_obj(gid)
+        if guild is None or self._client is None:
+            return False
+        return str(getattr(guild, "owner_id", "")) == \
+            str(getattr(self._client.user, "id", ""))
+
+    def permissoes_do_servidor(self, gid):
+        """O dicionário de permissões da conta no servidor, para os menus
+        mostrarem só o que a conta pode."""
+        guild = self._guild_obj(gid)
+        if guild is None or getattr(guild, "me", None) is None:
+            return {}
+        p = guild.me.guild_permissions
+        return {"manage_guild": bool(p.manage_guild),
+                "manage_channels": bool(p.manage_channels),
+                "manage_roles": bool(p.manage_roles),
+                "kick_members": bool(p.kick_members),
+                "ban_members": bool(p.ban_members),
+                "create_instant_invite": bool(p.create_instant_invite),
+                "change_nickname": bool(p.change_nickname),
+                "view_audit_log": bool(p.view_audit_log)}
+
+    def _esquecer_servidor(self, gid):
+        """Depois de sair: o servidor sai da árvore, do cache e as
+        conversas dos canais dele saem do banco (as DMs ficam)."""
+        g = self._guilds.pop(gid, None)
+        self._membros.pop(gid, None)
+        self._admin.pop(gid, None)
+        self._servidor_mudo.pop(gid, None)
+        ids = []
+        with self._trava:
+            for cid in [k for k in self._conversas]:
+                if cid in {c["id"] for c in (g or {}).get("canais", [])}:
+                    conv = self._conversas.pop(cid)
+                    ids.append((cid, conv))
+        for cid, conv in ids:
+            try:
+                self.banco.apagar_conversa(self.conta.id, cid, conv.data)
+            except Exception:
+                log.exception("erro ao apagar a conversa do servidor saído")
+        self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id))
+
+    def marcar_servidor_lido(self, gid):
+        """Marca TUDO do servidor como lido (ack da guilda)."""
+        resposta = self._rest("POST", "/guilds/{guild_id}/ack",
+                              guild_id=int(gid))
+        return resposta is not None
+
+    def definir_notificacao_servidor(self, gid, nivel):
+        """O nível de notificação do servidor: 'todas', 'mencoes' ou
+        'nenhuma' (message_notifications do Discord)."""
+        mapa = {"todas": "ALL_MESSAGES", "mencoes": "ONLY_MENTIONS",
+                "nenhuma": "NO_MESSAGES"}
+        resposta = self._rest(
+            "PATCH", "/users/@me/guilds/{guild_id}/settings",
+            corpo={"message_notifications": mapa.get(nivel,
+                                                     "ONLY_MENTIONS")},
+            guild_id=int(gid))
+        return resposta is not None
+
+    def notificacao_servidor(self, gid):
+        ajustes = self._rest(
+            "GET", "/users/@me/guilds/{guild_id}/settings", guild_id=int(gid))
+        if ajustes is None:
+            return "mencoes"
+        return {"ALL_MESSAGES": "todas", "ONLY_MENTIONS": "mencoes",
+                "NO_MESSAGES": "nenhuma"}.get(
+            (ajustes or {}).get("message_notifications", ""), "mencoes")
+
+    def definir_apelido(self, gid, nick):
+        """O apelido DA CONTA no servidor (o próprio)."""
+        resposta = self._rest(
+            "PATCH", "/guilds/{guild_id}/members/@me",
+            corpo={"nick": nick or ""}, guild_id=int(gid))
+        return resposta is not None
+
+    def criar_convite(self, conversa_id):
+        """Cria um convite para o canal: devolve o link completo ou \"\"."""
+        resposta = self._rest("POST", "/channels/{channel_id}/invites",
+                              corpo={}, channel_id=int(conversa_id))
+        if resposta is None:
+            return ""
+        codigo = (resposta or {}).get("code") or ""
+        return "https://discord.gg/%s" % codigo if codigo else ""
+
+    def criar_canal_no_servidor(self, gid, nome, tipo="texto"):
+        resposta = self._rest(
+            "POST", "/guilds/{guild_id}/channels",
+            corpo={"name": nome, "type": 0 if tipo == "texto" else 2},
+            guild_id=int(gid))
+        return resposta is not None
+
+    def criar_cargo_no_servidor(self, gid, nome):
+        resposta = self._rest("POST", "/guilds/{guild_id}/roles",
+                              corpo={"name": nome}, guild_id=int(gid))
+        return resposta is not None
+
+    def editar_servidor(self, gid, nome="", descricao=""):
+        corpo = {}
+        if nome:
+            corpo["name"] = nome
+        if descricao:
+            corpo["description"] = descricao
+        if not corpo:
+            return False
+        resposta = self._rest("PATCH", "/guilds/{guild_id}", corpo=corpo,
+                              guild_id=int(gid))
+        return resposta is not None
+
+    def banidos_do_servidor(self, gid):
+        resposta = self._rest("GET", "/guilds/{guild_id}/bans",
+                              guild_id=int(gid))
+        if resposta is None:
+            return None
+        saida = []
+        for b in resposta or []:
+            usuario = b.get("user") or {}
+            saida.append({"id": str(usuario.get("id", "")),
+                          "nome": usuario.get("username", ""),
+                          "motivo": b.get("reason", "")})
+        return saida
+
+    def convites_do_servidor(self, gid):
+        resposta = self._rest("GET", "/guilds/{guild_id}/invites",
+                              guild_id=int(gid))
+        if resposta is None:
+            return None
+        return [{"codigo": i.get("code", ""),
+                 "canal": (i.get("channel") or {}).get("name", ""),
+                 "usos": "%s/%s" % (i.get("uses", 0),
+                                    i.get("max_uses", 0))}
+                for i in resposta or []]
+
+    def auditoria_do_servidor(self, gid):
+        resposta = self._rest("GET", "/guilds/{guild_id}/audit-logs",
+                              guild_id=int(gid))
+        if resposta is None:
+            return None
+        nomes = {u.get("id"): u.get("username", "")
+                 for u in (resposta or {}).get("users", [])}
+        saida = []
+        for e in (resposta or {}).get("audit_log_entries", [])[:20]:
+            saida.append({"acao": str(e.get("action_type", "")),
+                          "quem": nomes.get(e.get("user_id"), ""),
+                          "alvo": str(e.get("target_id", ""))})
+        return saida
+
+    def editar_canal(self, conversa_id, nome=""):
+        canal = self._canal(int(conversa_id))
+        if canal is None:
+            return False
+        futuro = asyncio.run_coroutine_threadsafe(
+            canal.edit(name=nome), self._loop)
+        try:
+            futuro.result(15)
+            return True
+        except Exception:
+            log.exception("erro ao editar o canal")
+            return False
+
+    def apagar_canal(self, conversa_id):
+        canal = self._canal(int(conversa_id))
+        if canal is None:
+            return False
+        futuro = asyncio.run_coroutine_threadsafe(canal.delete(), self._loop)
+        try:
+            futuro.result(15)
+            return True
+        except Exception:
+            log.exception("erro ao apagar o canal")
+            return False
+
+    def fixadas_do_canal(self, conversa_id):
+        """As mensagens fixadas do canal, prontas para a caixa de leitura:
+        [(id, autor, texto)]."""
+        if not self._pronto.is_set():
+            return None
+        canal = self._canal(int(conversa_id))
+        if canal is None:
+            return None
+        futuro = asyncio.run_coroutine_threadsafe(canal.pins(), self._loop)
+        try:
+            brutas = futuro.result(15)
+        except Exception:
+            log.exception("erro ao ler as fixadas do canal")
+            return None
+        return [(str(m.id), getattr(m.author, "display_name", ""),
+                 m.content or "") for m in brutas]
+
+    def perfil_do_membro(self, gid, user_id):
+        guild = self._guild_obj(gid)
+        if guild is None:
+            return None
+        membro = guild.get_member(int(user_id))
+        if membro is None:
+            return None
+        cargos = [r.name for r in getattr(membro, "roles", [])
+                  if getattr(r, "name", "") != "@everyone"]
+        saida = {
+            "nome": getattr(membro, "display_name", "") or "",
+            "id": str(getattr(membro, "id", "") or ""),
+            "bot": bool(getattr(membro, "bot", False)),
+            "cargos": ", ".join(cargos) or "nenhum",
+        }
+        try:
+            saida["entrou_em"] = membro.joined_at.strftime("%d/%m/%Y")
+        except Exception:
+            pass
+        return saida
 
     def sair_do_servidor(self, gid):
         """Sai (deixa) o servidor: DELETE /users/@me/guilds/{id}."""
@@ -779,9 +996,11 @@ class ProvedorDiscord(Provedor):
             self.banco.salvar_mensagens([msg])
         except Exception:
             log.exception("erro ao guardar a mensagem")
+        mudo = (conv.silenciada()
+                or self._servidor_mudo.get(self._guild_do_canal(cid), False))
         self.barramento.publicar(ev.MensagemNova(
             msg, conversa=conv, enviada_daqui=False,
-            silenciosa=conv.silenciada()))
+            silenciosa=bool(mudo)))
 
     def _mensagem_do_discord(self, conversa_id, m):
         tipo = modelos.TEXTO
@@ -1247,14 +1466,49 @@ class ProvedorDiscord(Provedor):
             voz = futuro.result(30)
             self._voz = voz
             log.info("entrou no canal de voz %s", canal.name)
+            if microfone:
+                self.falar_no_canal(True, microfone)
             return voz
         except Exception:
             log.exception("erro ao entrar no canal de voz")
             return None
 
+    def falar_no_canal(self, falar, microfone=""):
+        """A voz REAL: transmite o microfone para o canal — o ffmpeg
+        captura pelo dshow e o VoiceClient empacota em opus. (Ouvir os
+        outros ao vivo a biblioteca 2.1 ainda não expõe; gravação dos
+        outros não existe nela.)"""
+        voz = self._voz
+        if voz is None:
+            return False
+        if not falar:
+            try:
+                voz.stop()
+            except Exception:
+                pass
+            self._voz_tarefa = None
+            return True
+        if self._voz_tarefa is not None:
+            return True
+        fonte = discord.FFmpegOpusAudio(
+            'audio="%s"' % microfone, before_options="-f dshow",
+            options="-b:a 64k")
+        try:
+            voz.play(fonte)
+        except Exception:
+            log.exception("erro ao transmitir o microfone")
+            return False
+        self._voz_tarefa = fonte
+        return True
+
     def encerrar_chamada(self, conversa_id):
         voz = self._voz
         if voz:
+            try:
+                voz.stop()
+            except Exception:
+                pass
+            self._voz_tarefa = None
             futuro = asyncio.run_coroutine_threadsafe(
                 voz.disconnect(), self._loop)
             try:
@@ -1274,6 +1528,12 @@ class ProvedorDiscord(Provedor):
                 futuro.result(10)
             except Exception:
                 log.exception("erro ao silenciar no canal de voz")
+            if silenciar and self._voz_tarefa is not None:
+                try:
+                    voz.stop()
+                except Exception:
+                    pass
+                self._voz_tarefa = None
 
     def permanecer_na_chamada(self, conversa_id):
         return None

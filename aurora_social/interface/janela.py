@@ -5819,13 +5819,19 @@ class Janela(wx.Frame):
             self._menu_canal_discord(dados)
 
     def _menu_servidor_discord(self, dados):
-        """As aplicações do servidor: silenciar, estatísticas, sair (com
-        confirmação; sair só aparece, e o resto sempre)."""
+        """As aplicações do servidor: TODAS as ações permitidas pela conta
+        — leitura, notificação, apelido, convite, canal, cargo, edição,
+        listas (banidos, convites, auditoria), estatísticas e sair (você
+        sai; o servidor não é apagado — e para o dono o item some)."""
         cid, prov = self._conta_discord_da_vista()
         if prov is None:
             return
         gid = dados["guild_id"]
+        permissoes = prov.permissoes_do_servidor(gid)
         menu = wx.Menu()
+        it = menu.Append(wx.ID_ANY, "Marcar tudo como lido")
+        self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                      self._ack_servidor_discord(dados)), it)
         try:
             mudo = prov.silenciado_servidor(gid)
         except Exception:
@@ -5836,11 +5842,67 @@ class Janela(wx.Frame):
         self.Bind(wx.EVT_MENU, seguro(lambda e, s=not mudo:
                                       self._silenciar_servidor_discord(
                                           dados, s)), it)
+        sub = wx.Menu()
+        try:
+            atual = prov.notificacao_servidor(gid)
+        except Exception:
+            atual = ""
+        for nivel, rotulo in (("todas", "Todas as mensagens"),
+                              ("mencoes", "Só menções"),
+                              ("nenhuma", "Nenhuma")):
+            marca = "✓ " if atual == nivel else ""
+            it_n = sub.Append(wx.ID_ANY, marca + rotulo)
+            self.Bind(wx.EVT_MENU, seguro(
+                lambda e, n=nivel: self._notificacao_servidor_discord(
+                    dados, n)), it_n)
+        menu.AppendSubMenu(sub, "Nível de notificação")
+        menu.AppendSeparator()
+        if permissoes.get("create_instant_invite"):
+            it = menu.Append(wx.ID_ANY, "Criar convite...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._convite_servidor_discord(
+                                              dados)), it)
+        if permissoes.get("change_nickname"):
+            it = menu.Append(wx.ID_ANY, "Definir meu apelido...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._apelido_servidor_discord(
+                                              dados)), it)
+        menu.AppendSeparator()
+        if permissoes.get("manage_channels"):
+            it = menu.Append(wx.ID_ANY, "Criar canal...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._criar_canal_discord(dados)),
+                      it)
+        if permissoes.get("manage_roles"):
+            it = menu.Append(wx.ID_ANY, "Criar cargo...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._criar_cargo_discord(dados)),
+                      it)
+        if permissoes.get("manage_guild"):
+            it = menu.Append(wx.ID_ANY, "Editar o servidor...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._editar_servidor_discord(
+                                              dados)), it)
+            it = menu.Append(wx.ID_ANY, "Convites ativos...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._convites_do_servidor_discord(
+                                              dados)), it)
+        if permissoes.get("ban_members"):
+            it = menu.Append(wx.ID_ANY, "Lista de banidos...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._banidos_do_servidor_discord(
+                                              dados)), it)
+        if permissoes.get("view_audit_log"):
+            it = menu.Append(wx.ID_ANY, "Auditoria...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._auditoria_do_servidor_discord(
+                                              dados)), it)
+        menu.AppendSeparator()
         it = menu.Append(wx.ID_ANY, "Estatísticas do servidor...")
         self.Bind(wx.EVT_MENU, seguro(lambda e:
                                       self._estatisticas_do_servidor_discord(
                                           dados)), it)
-        if prov.sou_admin_do_servidor(gid):
+        if not prov.e_dono_do_servidor(gid):
             it = menu.Append(wx.ID_ANY, "Sair do servidor...")
             self.Bind(wx.EVT_MENU, seguro(lambda e:
                                           self._sair_do_servidor_discord(
@@ -5849,43 +5911,333 @@ class Janela(wx.Frame):
         menu.Destroy()
 
     def _menu_canal_discord(self, dados):
-        """O menu do canal na árvore: silenciar a conversa (grava no
-        servidor)."""
+        """O menu do canal: ler, silenciar, fixadas, convite, editar e
+        apagar (as duas últimas só com permissão)."""
         cid, prov = self._conta_discord_da_vista()
         if prov is None:
             return
+        permissoes = prov.permissoes_do_servidor(
+            prov._guild_do_canal(dados["canal"]))
+        menu = wx.Menu()
+        it = menu.Append(wx.ID_ANY, "Marcar como lido")
+        self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                      self._ler_canal_discord(dados)), it)
         conv = self.indice.get((cid, dados["canal"]))
         mudo = bool(conv is not None and conv.silenciada())
-        menu = wx.Menu()
         rotulo = ("Reativar o som do canal" if mudo
                   else "Silenciar o canal")
         it = menu.Append(wx.ID_ANY, rotulo)
         self.Bind(wx.EVT_MENU, seguro(lambda e: self._silenciar_canal_discord(
             dados, not mudo)), it)
+        it = menu.Append(wx.ID_ANY, "Ver as fixadas...")
+        self.Bind(wx.EVT_MENU, seguro(lambda e: self._fixadas_canal_discord(
+            dados)), it)
+        if permissoes.get("create_instant_invite"):
+            it = menu.Append(wx.ID_ANY, "Criar convite...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._convite_canal_discord(dados)),
+                      it)
+        if permissoes.get("manage_channels"):
+            it = menu.Append(wx.ID_ANY, "Editar o canal...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._editar_canal_discord(dados)),
+                      it)
+            it = menu.Append(wx.ID_ANY, "Apagar o canal...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._apagar_canal_discord(dados)),
+                      it)
         self.PopupMenu(menu)
         menu.Destroy()
 
     def _menu_membro_discord(self, dados):
-        """O menu do membro: conversa direta sempre; expulsar e banir só
-        quando a conta administra o servidor."""
+        """O menu do membro: conversa direta, perfil, menção e — só com a
+        permissão do servidor — expulsar e banir."""
         cid, prov = self._conta_discord_da_vista()
         if prov is None:
             return
+        permissoes = prov.permissoes_do_servidor(dados["guild_id"])
         menu = wx.Menu()
         it = menu.Append(wx.ID_ANY, "Conversa direta")
         self.Bind(wx.EVT_MENU, seguro(lambda e: self._abrir_dm_discord(dados)),
                   it)
-        if prov.sou_admin_do_servidor(dados["guild_id"]):
+        it = menu.Append(wx.ID_ANY, "Ver o perfil...")
+        self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                      self._perfil_membro_discord(dados)), it)
+        it = menu.Append(wx.ID_ANY, "Mencionar")
+        self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                      self._mencionar_membro_discord(dados)),
+                  it)
+        if permissoes.get("kick_members"):
             it = menu.Append(wx.ID_ANY, "Expulsar do servidor...")
             self.Bind(wx.EVT_MENU, seguro(lambda e:
                                           self._expulsar_do_servidor_discord(
                                               dados)), it)
+        if permissoes.get("ban_members"):
             it = menu.Append(wx.ID_ANY, "Banir do servidor...")
             self.Bind(wx.EVT_MENU, seguro(lambda e:
                                           self._banir_do_servidor_discord(
                                               dados)), it)
         self.PopupMenu(menu)
         menu.Destroy()
+
+    def _ack_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        ok = prov.marcar_servidor_lido(dados["guild_id"])
+        self.fala.falar("Tudo lido." if ok else
+                        "Não consegui marcar como lido.", interromper=True)
+
+    def _notificacao_servidor_discord(self, dados, nivel):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        ok = prov.definir_notificacao_servidor(dados["guild_id"], nivel)
+        rotulos = {"todas": "todas as mensagens", "mencoes": "só menções",
+                   "nenhuma": "nenhuma"}
+        self.fala.falar("Notificações: %s." % rotulos.get(nivel, nivel)
+                        if ok else "Não consegui mudar as notificações.",
+                        interromper=True)
+
+    def _convite_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        convs = [c for c in (prov._guilds.get(dados["guild_id"], {})
+                             or {}).get("canais", [])
+                 if c["tipo"] == "texto"]
+        if not convs:
+            wx.MessageBox("Sem canal de texto para criar o convite.",
+                          "Discord", wx.OK | wx.ICON_WARNING, self)
+            return
+        link = prov.criar_convite(convs[0]["id"])
+        if link:
+            wx.MessageBox("Convite criado:\n%s" % link, "Discord",
+                          wx.OK | wx.ICON_INFORMATION, self)
+        else:
+            wx.MessageBox("Não consegui criar o convite.", "Discord",
+                          wx.OK | wx.ICON_WARNING, self)
+
+    def _apelido_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        dialogo = wx.TextEntryDialog(
+            self, "Seu apelido no servidor %s:" % dados["nome"], "Apelido",
+            "")
+        if dialogo.ShowModal() != wx.ID_OK:
+            return
+        nick = dialogo.GetValue().strip()
+        ok = prov.definir_apelido(dados["guild_id"], nick)
+        self.fala.falar("Apelido definido." if ok else
+                        "Não consegui definir o apelido.", interromper=True)
+
+    def _criar_canal_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        dialogo = wx.TextEntryDialog(
+            self, "Nome do canal novo em %s:" % dados["nome"], "Criar canal",
+            "")
+        if dialogo.ShowModal() != wx.ID_OK:
+            return
+        nome = dialogo.GetValue().strip()
+        if not nome:
+            return
+        ok = prov.criar_canal_no_servidor(dados["guild_id"], nome, "texto")
+        self.fala.falar("Canal criado." if ok else
+                        "Não consegui criar o canal.", interromper=True)
+        if ok:
+            prov.atualizar_conversas()
+            self._aplicar_filtros(falar=False)
+
+    def _criar_cargo_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        dialogo = wx.TextEntryDialog(
+            self, "Nome do cargo novo em %s:" % dados["nome"], "Criar cargo",
+            "")
+        if dialogo.ShowModal() != wx.ID_OK:
+            return
+        nome = dialogo.GetValue().strip()
+        if not nome:
+            return
+        ok = prov.criar_cargo_no_servidor(dados["guild_id"], nome)
+        self.fala.falar("Cargo criado." if ok else
+                        "Não consegui criar o cargo.", interromper=True)
+
+    def _editar_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        dialogo = wx.TextEntryDialog(
+            self, "Novo nome do servidor:", "Editar o servidor",
+            dados["nome"])
+        if dialogo.ShowModal() != wx.ID_OK:
+            return
+        nome = dialogo.GetValue().strip()
+        if not nome:
+            return
+        ok = prov.editar_servidor(dados["guild_id"], nome=nome)
+        self.fala.falar("Servidor editado." if ok else
+                        "Não consegui editar o servidor.", interromper=True)
+        if ok:
+            prov.atualizar_conversas()
+            self._aplicar_filtros(falar=False)
+
+    def _convites_do_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        convites = prov.convites_do_servidor(dados["guild_id"])
+        if convites is None:
+            wx.MessageBox("Não consegui ler os convites.", "Discord",
+                          wx.OK | wx.ICON_WARNING, self)
+            return
+        linhas = ["Convites ativos em %s" % dados["nome"], ""]
+        if not convites:
+            linhas.append("(nenhum convite ativo)")
+        for i in convites:
+            linhas.append("https://discord.gg/%s — canal %s, usos %s"
+                          % (i["codigo"], i["canal"], i["usos"]))
+        self._caixa_de_leitura_discord("Convites do servidor", linhas)
+
+    def _banidos_do_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        banidos = prov.banidos_do_servidor(dados["guild_id"])
+        if banidos is None:
+            wx.MessageBox("Não consegui ler os banidos.", "Discord",
+                          wx.OK | wx.ICON_WARNING, self)
+            return
+        linhas = ["Banidos de %s" % dados["nome"], ""]
+        if not banidos:
+            linhas.append("(nenhum banido)")
+        for b in banidos:
+            linhas.append("%s (%s)%s" % (
+                b["nome"], b["id"],
+                " — %s" % b["motivo"] if b["motivo"] else ""))
+        self._caixa_de_leitura_discord("Banidos do servidor", linhas)
+
+    def _auditoria_do_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        eventos = prov.auditoria_do_servidor(dados["guild_id"])
+        if eventos is None:
+            wx.MessageBox("Não consegui ler a auditoria.", "Discord",
+                          wx.OK | wx.ICON_WARNING, self)
+            return
+        linhas = ["Auditoria de %s (as 20 mais recentes)" % dados["nome"],
+                  ""]
+        if not eventos:
+            linhas.append("(sem eventos)")
+        for e in eventos:
+            linhas.append("ação %s por %s, alvo %s"
+                          % (e["acao"], e["quem"] or "?", e["alvo"] or "?"))
+        self._caixa_de_leitura_discord("Auditoria do servidor", linhas)
+
+    def _ler_canal_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        prov.marcar_como_lida(dados["canal"])
+        conv = self.indice.get((cid, dados["canal"]))
+        if conv is not None:
+            conv.nao_lidas = 0
+            self.banco.salvar_conversas([conv])
+        self._aplicar_filtros(falar=False)
+
+    def _fixadas_canal_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        fixadas = prov.fixadas_do_canal(dados["canal"])
+        if fixadas is None:
+            wx.MessageBox("Não consegui ler as mensagens fixadas.",
+                          "Discord", wx.OK | wx.ICON_WARNING, self)
+            return
+        linhas = ["Mensagens fixadas em %s" % dados["nome"], ""]
+        if not fixadas:
+            linhas.append("(nenhuma fixada)")
+        for mid, autor, texto in fixadas:
+            linhas.append("%s: %s" % (autor or "?",
+                                      texto or "(mídia)"))
+        self._caixa_de_leitura_discord("Fixadas — %s" % dados["nome"],
+                                       linhas)
+
+    def _convite_canal_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        link = prov.criar_convite(dados["canal"])
+        if link:
+            wx.MessageBox("Convite criado:\n%s" % link, "Discord",
+                          wx.OK | wx.ICON_INFORMATION, self)
+        else:
+            wx.MessageBox("Não consegui criar o convite.", "Discord",
+                          wx.OK | wx.ICON_WARNING, self)
+
+    def _editar_canal_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        dialogo = wx.TextEntryDialog(
+            self, "Novo nome do canal:", "Editar o canal", dados["nome"])
+        if dialogo.ShowModal() != wx.ID_OK:
+            return
+        nome = dialogo.GetValue().strip()
+        if not nome:
+            return
+        ok = prov.editar_canal(dados["canal"], nome)
+        self.fala.falar("Canal editado." if ok else
+                        "Não consegui editar o canal.", interromper=True)
+        if ok:
+            prov.atualizar_conversas()
+            self._aplicar_filtros(falar=False)
+
+    def _apagar_canal_discord(self, dados):
+        if wx.MessageBox("Apagar o canal %s? Esta ação não se desfaz."
+                         % dados["nome"], "Discord", wx.YES_NO
+                         | wx.ICON_WARNING, self) != wx.YES:
+            return
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        ok = prov.apagar_canal(dados["canal"])
+        self.fala.falar("Canal apagado." if ok else
+                        "Não consegui apagar o canal.", interromper=True)
+        if ok:
+            prov.atualizar_conversas()
+            self._aplicar_filtros(falar=False)
+
+    def _perfil_membro_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        perfil = prov.perfil_do_membro(dados["guild_id"], dados["user_id"])
+        if perfil is None:
+            wx.MessageBox("Não consegui ler o perfil do membro.", "Discord",
+                          wx.OK | wx.ICON_WARNING, self)
+            return
+        linhas = ["Perfil de %s" % perfil["nome"], ""]
+        for rotulo, chave in (("Nome", "nome"), ("Id", "id"),
+                              ("Cargos", "cargos"),
+                              ("Entrou em", "entrou_em"),
+                              ("Bot", "bot")):
+            if perfil.get(chave) not in (None, ""):
+                linhas.append("%s: %s" % (rotulo, perfil[chave]))
+        self._caixa_de_leitura_discord("Perfil do membro", linhas)
+
+    def _mencionar_membro_discord(self, dados):
+        """Põe a menção na caixa de mensagem do canal aberto."""
+        if self.caixa is None:
+            return
+        self.caixa.AppendText("<@%s> " % dados["user_id"])
+        self.fala.falar("Menção de %s na caixa." % dados["nome"],
+                        interromper=True)
 
     def _silenciar_servidor_discord(self, dados, silenciar):
         cid, prov = self._conta_discord_da_vista()
