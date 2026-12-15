@@ -818,16 +818,11 @@ class ProvedorDiscord(Provedor):
 
     def silenciar_servidor(self, gid, silenciar):
         """Muda o mute do servidor todo nas configurações do usuário."""
-        ajustes = self._rest(
-            "GET", "/users/@me/guilds/{guild_id}/settings", guild_id=int(gid))
-        if ajustes is None:
-            return False
-        corpo = {"muted": bool(silenciar)}
-        if silenciar:
-            corpo["mute_config"] = {"end_time": None,
-                                    "selected_time_window": None}
         resposta = self._rest(
-            "PATCH", "/users/@me/guilds/{guild_id}/settings", corpo=corpo,
+            "PATCH", "/users/@me/guilds/{guild_id}/settings",
+            corpo={"muted": bool(silenciar),
+                   "mute_config": {"selected_time_window": 0}
+                   if silenciar else None},
             guild_id=int(gid))
         return resposta is not None
 
@@ -1615,25 +1610,23 @@ class ProvedorDiscord(Provedor):
 
     # ---------------------------------------------------------- silenciar
     def silenciar_conversa(self, conversa_id, silenciar, segundos=0):
-        """Silencia o canal nas configurações do usuário do servidor."""
+        """Silencia o canal nas configurações do usuário do servidor: os
+        overrides atuais vêm do gateway (a rota REST de leitura não
+        existe) e o PATCH manda o mapa com o canal mudado."""
         if not self._pronto.is_set():
             return False
         gid = self._guild_do_canal(conversa_id)
         if not gid:
             return False
-        ajustes = self._rest(
-            "GET", "/users/@me/guilds/{guild_id}/settings", guild_id=int(gid))
-        if ajustes is None:
+        gs = self._ajustes_do_servidor(gid)
+        if gs is None:
             return False
-        overrides = dict(ajustes.get("channel_overrides") or {})
-        por_canal = dict(overrides.get(str(conversa_id)) or {})
-        por_canal["muted"] = bool(silenciar)
-        if silenciar and segundos:
-            por_canal["mute_config"] = {
-                "end_time": None, "selected_time_window": segundos}
-        else:
-            por_canal.pop("mute_config", None)
-        overrides[str(conversa_id)] = por_canal
+        overrides = {}
+        for override in getattr(gs, "channel_overrides", []) or []:
+            cid_o = str(getattr(override, "_channel_id", "") or "")
+            if cid_o:
+                overrides[cid_o] = {"muted": bool(override.muted)}
+        overrides[str(conversa_id)] = {"muted": bool(silenciar)}
         resposta = self._rest(
             "PATCH", "/users/@me/guilds/{guild_id}/settings",
             corpo={"channel_overrides": overrides}, guild_id=int(gid))
