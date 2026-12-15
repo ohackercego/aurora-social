@@ -339,6 +339,9 @@ class Bancos:
     def mensagens_fixadas(self, conta_id, conversa_id):
         return self._de(conta_id).mensagens_fixadas(conta_id, conversa_id)
 
+    def nao_lidas_apos(self, conta_id, conversa_id, id_):
+        return self._de(conta_id).nao_lidas_apos(conta_id, conversa_id, id_)
+
     def favoritas(self):
         favoritas = set()
         for _, b in self._todas():

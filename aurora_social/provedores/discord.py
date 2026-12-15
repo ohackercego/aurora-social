@@ -8,15 +8,14 @@ conta de quem instala, com o token dela, e o risco de suspensão é de quem
 ativa. O diálogo de ativação avisa isso antes de ligar.
 
 O que o módulo entrega, pela conta do usuário:
-- A lista de servidores (guilds) com os canais de texto e voz
-- As mensagens dos canais de texto, com anexos e respostas
-- As DMs (conversas privadas)
-- Entrar e sair de canais de voz (o áudio do microfone e da sala)
-
-Como o Discord não oferece API de usuário oficial, usa-se a biblioteca
-discord.py-self (MIT, ativa), que empacota as mesmas rotas que o próprio
-client usa. Ela é opcional: sem ela, o módulo fica desligado e o resto do
-aplicativo segue igual (o mesmo padrão do py-tgcalls do Telegram).
+- A árvore servidores -> canais (texto e voz), direto na janela principal
+- As mensagens dos canais de texto, com anexos, respostas e reações
+- As DMs (conversas privadas, sincronizadas da lista privada da conta)
+- Reagir, responder, editar, apagar, fixar (com sincronia das fixadas)
+- Mídia: enviar (foto, vídeo, áudio, documento), baixar e ver/ouvir
+- Não lidas sincronizadas com o read-state do Discord; silenciados lidos
+  das configurações do servidor; marcar como lida (ack) ao abrir
+- Entrar e sair de canais de voz (a entrada na sala; o áudio vem depois)
 
 discord.py-self 2.x: o Client/Bot NÃO aceita mais `intents` nem
 `self_bot` (a conta já é do usuário); o construtor fica
@@ -51,6 +50,14 @@ class ProvedorDiscord(Provedor):
 
     servico = "discord"
     ENTRA_POR_LINK = False
+    PODE_REAGIR = True
+    PODE_FIXAR = True
+    MENCIONA_TODOS = True
+    # o Discord deixa editar a qualquer hora; o Aurora só limita as que
+    # ainda existem na lista
+    JANELA_EDICAO = 60 * 60 * 24 * 365
+    FAVORITA_NA_CONTA = False
+    APAGA_PARA_TODOS = True
 
     def __init__(self, conta, barramento, banco, pedir=None, pasta_sessoes="",
                  token=""):
@@ -65,6 +72,7 @@ class ProvedorDiscord(Provedor):
         self._trava = threading.Lock()
         self._enviadas = deque(maxlen=200)   # ids publicados naqui (eco vira)
         self._voz = None
+        self._nomes = {}           # id do usuário -> nome (cache p/ reações)
 
     # ------------------------------------------------------------ ciclo
     def iniciar(self):
@@ -89,7 +97,10 @@ class ProvedorDiscord(Provedor):
         async def on_ready():
             log.info("Discord conectado como %s (%s)", self._client.user,
                      getattr(self._client.user, "id", ""))
-            self._carregar_guilds()
+            try:
+                self._carregar_tudo()
+            except Exception:
+                log.exception("erro ao carregar servidores e DMs")
             self._pronto.set()
             self.barramento.publicar(ev.EstadoConta(
                 self.conta.id, ev.CONECTADA))
@@ -102,12 +113,53 @@ class ProvedorDiscord(Provedor):
                 log.exception("erro ao tratar a mensagem do Discord")
 
         @self._client.event
+        async def on_raw_message_edit(payload):
+            try:
+                self._editar_veio(payload)
+            except Exception:
+                log.exception("erro ao tratar a edição do Discord")
+
+        @self._client.event
+        async def on_raw_message_delete(payload):
+            try:
+                self._apagada_veio(payload)
+            except Exception:
+                log.exception("erro ao tratar o apagado do Discord")
+
+        @self._client.event
+        async def on_raw_reaction_add(payload):
+            try:
+                self._reacao_veio(payload, True)
+            except Exception:
+                log.exception("erro ao tratar a reação do Discord")
+
+        @self._client.event
+        async def on_raw_reaction_remove(payload):
+            try:
+                self._reacao_veio(payload, False)
+            except Exception:
+                log.exception("erro ao tratar a reação do Discord")
+
+        @self._client.event
         async def on_guild_channel_create(canal):
-            self._carregar_guilds()
+            try:
+                self._carregar_tudo()
+            except Exception:
+                log.exception("erro ao recarregar os canais")
 
         @self._client.event
         async def on_guild_channel_delete(canal):
-            self._carregar_guilds()
+            try:
+                self._carregar_tudo()
+            except Exception:
+                log.exception("erro ao recarregar os canais")
+
+        @self._client.event
+        async def on_guild_channel_update(antes, depois):
+            try:
+                self._carregar_tudo()
+            except Exception:
+                log.exception("erro ao recarregar os canais")
 
         try:
             self._loop.run_until_complete(self._client.start(self.token))
@@ -124,7 +176,25 @@ class ProvedorDiscord(Provedor):
             except Exception:
                 log.exception("erro ao fechar o gateway do Discord")
 
-    # ---------------------------------------------------------- guilds
+    # ---------------------------------------------------------- atualizar
+    def atualizar_conversas(self):
+        """Busca a lista de conversas -> ConversasAtualizadas (o contrato
+        abstrato da base). Busca servidores, DMs e a sincronia de não
+        lidas e silenciados."""
+        if not self._pronto.is_set():
+            return
+        try:
+            self._carregar_tudo()
+        except Exception:
+            log.exception("erro ao atualizar as conversas do Discord")
+
+    def _carregar_tudo(self):
+        """Servidores + DMs + não lidas (read-state) + silenciados."""
+        self._carregar_guilds()
+        self._sincronizar_dms()
+        self._sincronizar_lidas()
+        self._sincronizar_silenciados()
+
     def _carregar_guilds(self):
         """A árvore servidores -> canais (texto e voz), do estado do bot."""
         if self._client is None:
@@ -142,12 +212,138 @@ class ProvedorDiscord(Provedor):
                 "nome": guild.name, "canais": canais}
         self._publicar_conversas()
 
-    def atualizar_conversas(self):
-        """Busca a lista de conversas -> ConversasAtualizadas (o contrato
-        abstrato da base)."""
-        if not self._pronto.is_set():
+    def _sincronizar_dms(self):
+        """As DMs da conta (private_channels) viram conversas privadas."""
+        if self._client is None:
             return
-        self._carregar_guilds()
+        try:
+            privadas = dict(self._client.private_channels)
+        except Exception:
+            privadas = {}
+        novas = []
+        with self._trava:
+            for canal in privadas.values():
+                cid = str(canal.id)
+                nome = (getattr(getattr(canal, "recipient", None),
+                                "display_name", None)
+                        or "Conversa direta")
+                conv = self._conversas.get(cid)
+                if conv is None:
+                    try:
+                        salvos = {c.id: c
+                                  for c in self.banco.conversas(self.conta.id)}
+                        self._conversas.update(salvos)
+                    except Exception:
+                        log.exception("erro ao ler as conversas")
+                    conv = self._conversas.get(cid)
+                if conv is None:
+                    conv = modelos.Conversa(conta_id=self.conta.id, id=cid,
+                                            nome=nome, servico="discord",
+                                            tipo="privada")
+                    novas.append(conv)
+                    self._conversas[cid] = conv
+                else:
+                    conv.nome = nome
+                    conv.tipo = "privada"
+        if novas:
+            try:
+                self.banco.salvar_conversas(novas)
+            except Exception:
+                log.exception("erro ao salvar as DMs")
+
+    def _sincronizar_lidas(self):
+        """As não lidas do read-state do Discord (last_acked_id) sobre as
+        guardadas aqui: conta as mensagens dos outros depois do último ack."""
+        if self._client is None:
+            return
+        try:
+            estado = self._client._connection
+        except Exception:
+            return
+        alvo = []
+        with self._trava:
+            alvo = list(self._conversas.values())
+        if not alvo:
+            return
+        mudaram = []
+        for conv in alvo:
+            try:
+                leitura = estado.get_read_state(
+                    int(conv.id), discord.ReadStateType.channel)
+            except Exception:
+                leitura = None
+            if leitura is None:
+                continue
+            ultimo = int(getattr(leitura, "last_acked_id", 0) or 0)
+            if ultimo <= 0:
+                continue
+            try:
+                contar = getattr(self.banco, "nao_lidas_apos", None)
+                if contar is None:
+                    continue
+                qtd = contar(self.conta.id, conv.id, ultimo)
+            except Exception:
+                continue
+            if qtd != conv.nao_lidas:
+                conv.nao_lidas = qtd
+                mudaram.append(conv)
+        if mudaram:
+            try:
+                self.banco.salvar_conversas(mudaram)
+            except Exception:
+                log.exception("erro ao salvar as não lidas")
+            self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id))
+
+    def _sincronizar_silenciados(self):
+        """Os silenciados da conta do Discord (channel_overrides das
+        configurações do usuário em cada servidor)."""
+        if self._client is None:
+            return
+        http = getattr(self._client, "http", None)
+        if http is None:
+            return
+        from discord import http as http_mod
+        with self._trava:
+            alvo = list(self._conversas.values())
+        guilds = {}
+        for conv in alvo:
+            if conv.tipo != "grupo":
+                continue
+            gid = self._guild_do_canal(conv.id)
+            if gid:
+                guilds.setdefault(gid, []).append(conv)
+        mudaram = []
+        for gid, convs in guilds.items():
+            try:
+                ajustes = http.request(http_mod.Route(
+                    "GET", "/users/@me/guilds/{guild_id}/settings",
+                    guild_id=int(gid)))
+            except Exception:
+                continue
+            overrides = (ajustes or {}).get("channel_overrides") or {}
+            servidor_mudo = bool((ajustes or {}).get("muted"))
+            for conv in convs:
+                por_canal = overrides.get(conv.id) or {}
+                mudo = bool(por_canal.get("muted")) or servidor_mudo
+                ate = -1.0 if mudo else 0.0
+                if not mudo and por_canal.get("mute_config", {}).get(
+                        "end_time"):
+                    ate = float(por_canal["mute_config"]["end_time"])
+                if ate != conv.silenciada_ate:
+                    conv.silenciada_ate = ate
+                    mudaram.append(conv)
+        if mudaram:
+            try:
+                self.banco.salvar_conversas(mudaram)
+            except Exception:
+                log.exception("erro ao salvar os silenciados")
+            self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id))
+
+    def _guild_do_canal(self, cid):
+        for gid, g in self._guilds.items():
+            if any(c["id"] == cid for c in g["canais"]):
+                return gid
+        return ""
 
     def _publicar_conversas(self):
         """Os canais de texto como conversas do Aurora (a lista de conversas
@@ -331,13 +527,18 @@ class ProvedorDiscord(Provedor):
         anexos = list(getattr(m, "attachments", None) or [])
         if anexos:
             a = anexos[0]
+            nota = False
+            try:
+                nota = bool(a.is_voice_message())
+            except Exception:
+                nota = False
             mime = getattr(a, "content_type", "") or ""
-            if mime.startswith("image/"):
+            if nota or mime.startswith("audio/"):
+                tipo = modelos.VOZ if nota else modelos.AUDIO
+            elif mime.startswith("image/"):
                 tipo = modelos.FOTO
             elif mime.startswith("video/"):
                 tipo = modelos.VIDEO
-            elif mime.startswith("audio/"):
-                tipo = modelos.AUDIO
             else:
                 tipo = modelos.DOCUMENTO
             nome_arquivo = getattr(a, "filename", "") or ""
@@ -348,19 +549,34 @@ class ProvedorDiscord(Provedor):
         minha = False
         if self._client is not None and getattr(self._client, "user", None):
             minha = m.author == self._client.user
+        fixada = False
+        try:
+            fixada = bool(m.pinned)
+        except Exception:
+            fixada = False
+        extras_novos = modelos.atualizar_extras(
+            modelos.Mensagem(extras=extras), fixada=True) if fixada else extras
         return modelos.Mensagem(
             conta_id=self.conta.id, conversa_id=conversa_id, id=str(m.id),
             autor=autor, minha=minha,
             data=m.created_at.timestamp(), tipo=tipo,
             texto=m.content or "", nome_arquivo=nome_arquivo,
-            tamanho=tamanho, extras=extras)
+            tamanho=tamanho, extras=extras_novos)
 
     def _canal(self, canal_id):
+        if self._client is None:
+            return None
         for guild in self._client.guilds:
             canal = guild.get_channel_or_thread(canal_id) or \
                     guild.get_channel(canal_id)
             if canal is not None:
                 return canal
+        try:
+            privadas = dict(self._client.private_channels)
+            if int(canal_id) in privadas:
+                return privadas[int(canal_id)]
+        except Exception:
+            pass
         return None
 
     # ------------------------------------------------------------ lidas
@@ -368,9 +584,345 @@ class ProvedorDiscord(Provedor):
         try:
             self.banco.atualizar_conversa(self.conta.id, conversa_id,
                                           nao_lidas=0)
-            self._publicar_conversas()
         except Exception:
             log.exception("erro ao zerar não lidas do Discord")
+        if not self._pronto.is_set():
+            return
+        canal = self._canal(int(conversa_id))
+        if canal is None:
+            return
+        futuro = asyncio.run_coroutine_threadsafe(canal.ack(), self._loop)
+        try:
+            futuro.result(10)
+        except Exception:
+            log.exception("erro ao marcar como lida no Discord")
+
+    # ---------------------------------------------------------- edições
+    def editar_mensagem(self, msg, texto):
+        if not self._pronto.is_set():
+            return
+        canal = self._canal(int(msg.conversa_id))
+        if canal is None:
+            return
+        futuro = asyncio.run_coroutine_threadsafe(
+            canal.fetch_message(int(msg.id)), self._loop)
+        try:
+            alvo = futuro.result(15)
+            if alvo is None:
+                return
+            fut2 = asyncio.run_coroutine_threadsafe(
+                alvo.edit(content=texto), self._loop)
+            fut2.result(15)
+        except Exception:
+            log.exception("erro ao editar no Discord")
+            return
+        msg.texto = texto
+        modelos.atualizar_extras(msg, editada=True)
+        try:
+            self.banco.salvar_mensagens([msg])
+        except Exception:
+            log.exception("erro ao salvar a edição")
+        self.barramento.publicar(ev.MensagemAtualizada(
+            self.conta.id, msg.conversa_id, msg, "editada"))
+
+    def _editar_veio(self, payload):
+        """Uma mensagem mudou no Discord (de outro lado): atualiza e avisa."""
+        dados = payload.data if hasattr(payload, "data") else {}
+        mid = str((dados or {}).get("id") or "")
+        if not mid:
+            return
+        conteudo = (dados or {}).get("content")
+        if conteudo is None:
+            return
+        canal_id = str((dados or {}).get("channel_id") or "")
+        msg = self.banco.mensagem(self.conta.id, canal_id, mid)
+        if msg is None:
+            return
+        msg.texto = conteudo or ""
+        modelos.atualizar_extras(msg, editada=True)
+        try:
+            self.banco.salvar_mensagens([msg])
+        except Exception:
+            log.exception("erro ao salvar a edição do gateway")
+        self.barramento.publicar(ev.MensagemAtualizada(
+            self.conta.id, canal_id, msg, "editada"))
+
+    def _apagada_veio(self, payload):
+        """A mensagem saiu no Discord (outro aparelho): avisa a janela."""
+        dados = payload.data if hasattr(payload, "data") else {}
+        canal_id = str((dados or {}).get("channel_id") or "")
+        mid = str((dados or {}).get("id") or "")
+        if canal_id and mid:
+            self.barramento.publicar(ev.MensagemApagadaNoCelular(
+                self.conta.id, canal_id, mid))
+
+    # ----------------------------------------------------------- apagar
+    def apagar_mensagem(self, mensagem, para_todos=False):
+        if not self._pronto.is_set():
+            return False
+        canal = self._canal(int(mensagem.conversa_id))
+        if canal is None:
+            return False
+        futuro = asyncio.run_coroutine_threadsafe(
+            canal.fetch_message(int(mensagem.id)), self._loop)
+        try:
+            alvo = futuro.result(15)
+            if alvo is None:
+                return False
+            apagar = asyncio.run_coroutine_threadsafe(
+                alvo.delete(), self._loop)
+            apagar.result(15)
+            return True
+        except Exception:
+            log.exception("erro ao apagar a mensagem no Discord")
+            return False
+
+    # ---------------------------------------------------------- reações
+    def reagir(self, mensagem, emoji):
+        if not self._pronto.is_set():
+            return
+        canal = self._canal(int(mensagem.conversa_id))
+        if canal is None:
+            return
+
+        def trabalho():
+            futuro = asyncio.run_coroutine_threadsafe(
+                canal.fetch_message(int(mensagem.id)), self._loop)
+            try:
+                alvo = futuro.result(15)
+                if alvo is None:
+                    return
+                if emoji:
+                    fut2 = asyncio.run_coroutine_threadsafe(
+                        alvo.add_reaction(emoji), self._loop)
+                else:
+                    fut2 = asyncio.run_coroutine_threadsafe(
+                        alvo.remove_reaction(emoji, self._client.user),
+                        self._loop)
+                fut2.result(15)
+            except Exception:
+                log.exception("erro ao reagir no Discord")
+                self.barramento.publicar(ev.Aviso(
+                    self.conta.id, "Não consegui reagir no Discord."))
+                return
+            atualizada = modelos.Mensagem(
+                conta_id=mensagem.conta_id,
+                conversa_id=mensagem.conversa_id, id=mensagem.id,
+                autor=mensagem.autor, minha=mensagem.minha,
+                data=mensagem.data, tipo=mensagem.tipo, texto=mensagem.texto,
+                extras=mensagem.extras)
+            reacoes = list(modelos.extras_de(mensagem)["reacoes"])
+            if emoji:
+                reacoes.append({"id": emoji, "quem": "Você", "emoji": emoji,
+                                "minha": True})
+            else:
+                reacoes = [r for r in reacoes
+                           if not (r.get("minha") or r.get("quem") == "Você")]
+            modelos.atualizar_extras(atualizada, reacoes=reacoes)
+            try:
+                self.banco.salvar_mensagens([atualizada])
+            except Exception:
+                log.exception("erro ao salvar a reação")
+            self.barramento.publicar(ev.MensagemAtualizada(
+                self.conta.id, mensagem.conversa_id, atualizada, "reacao",
+                "Você", emoji))
+
+        threading.Thread(target=trabalho, daemon=True,
+                         name="discord-reagir").start()
+
+    def _reacao_veio(self, payload, entrou):
+        """Reação de qualquer pessoa que chegou pelo gateway."""
+        dados = getattr(payload, "data", None) or {}
+        canal_id = str(dados.get("channel_id") or "")
+        mid = str(dados.get("message_id") or "")
+        emoji = getattr(getattr(payload, "emoji", None), "name", None) or ""
+        user_id = str(dados.get("user_id") or "")
+        if not (canal_id and mid and emoji):
+            return
+        msg = self.banco.mensagem(self.conta.id, canal_id, mid)
+        if msg is None:
+            return
+        minha = (self._client is not None
+                 and str(getattr(self._client.user, "id", "")) == user_id)
+        quem = ("Você" if minha
+                else self._nome_de(user_id, dados.get("guild_id")))
+        reacoes = [r for r in modelos.extras_de(msg)["reacoes"]
+                   if r.get("id") != "%s|%s" % (emoji, user_id)]
+        if entrou:
+            reacoes.append({"id": "%s|%s" % (emoji, user_id),
+                            "quem": quem, "emoji": emoji, "minha": minha})
+        modelos.atualizar_extras(msg, reacoes=reacoes)
+        try:
+            self.banco.salvar_mensagens([msg])
+        except Exception:
+            log.exception("erro ao salvar a reação do gateway")
+        self.barramento.publicar(ev.MensagemAtualizada(
+            self.conta.id, canal_id, msg, "reacao", quem,
+            emoji if entrou else ""))
+
+    def _nome_de(self, user_id, guild_id=""):
+        if not user_id:
+            return ""
+        with self._trava:
+            nome = self._nomes.get(user_id)
+        if nome:
+            return nome
+        nome = ""
+        if self._client is not None:
+            for guild in self._client.guilds:
+                membro = guild.get_member(int(user_id)) if \
+                    str(user_id).isdigit() else None
+                if membro is not None:
+                    nome = getattr(membro, "display_name", "") or \
+                        getattr(membro, "name", "")
+                    break
+            if not nome and str(user_id).isdigit():
+                try:
+                    futuro = asyncio.run_coroutine_threadsafe(
+                        self._client.fetch_user(int(user_id)), self._loop)
+                    usuario = futuro.result(10)
+                    nome = getattr(usuario, "display_name", "") or \
+                        getattr(usuario, "name", "")
+                except Exception:
+                    nome = ""
+        if not nome:
+            nome = user_id
+        with self._trava:
+            self._nomes[user_id] = nome
+        return nome
+
+    # ------------------------------------------------------------- fixas
+    def fixar_mensagem(self, mensagem, fixar, segundos=0):
+        if not self._pronto.is_set():
+            return
+        canal = self._canal(int(mensagem.conversa_id))
+        if canal is None:
+            return
+
+        def trabalho():
+            futuro = asyncio.run_coroutine_threadsafe(
+                canal.fetch_message(int(mensagem.id)), self._loop)
+            try:
+                alvo = futuro.result(15)
+                if alvo is None:
+                    return
+                fut2 = asyncio.run_coroutine_threadsafe(
+                    alvo.pin() if fixar else alvo.unpin(), self._loop)
+                fut2.result(15)
+            except Exception:
+                log.exception("erro ao fixar no Discord")
+                self.barramento.publicar(ev.Aviso(
+                    self.conta.id, "Não consegui fixar a mensagem no Discord."))
+                return
+            msg = mensagem
+            modelos.atualizar_extras(msg, fixada=True if fixar else False)
+            try:
+                self.banco.salvar_mensagens([msg])
+            except Exception:
+                log.exception("erro ao salvar a fixada")
+            self.barramento.publicar(ev.MensagemAtualizada(
+                self.conta.id, msg.conversa_id, msg, "fixada"))
+
+        threading.Thread(target=trabalho, daemon=True,
+                         name="discord-fixar").start()
+
+    def fixadas_no_servico(self, conversa_id):
+        """Pergunta ao Discord o que está fixado no canal, atualiza as
+        guardadas e devolve as fixadas que não estão guardadas."""
+        if not self._pronto.is_set():
+            return None
+        canal = self._canal(int(conversa_id))
+        if canal is None:
+            return None
+        futuro = asyncio.run_coroutine_threadsafe(canal.pins(), self._loop)
+        try:
+            brutas = futuro.result(15)
+        except Exception:
+            log.exception("erro ao ler as fixadas do canal")
+            return None
+        ids = {str(m.id) for m in brutas}
+        fora = []
+        for m in brutas:
+            x = self.banco.mensagem(self.conta.id, conversa_id, str(m.id))
+            if x is None:
+                nova = self._mensagem_do_discord(conversa_id, m)
+                modelos.atualizar_extras(nova, fixada=True)
+                fora.append(nova)
+            elif not modelos.extras_de(x)["fixada"]:
+                modelos.atualizar_extras(x, fixada=True)
+                try:
+                    self.banco.salvar_mensagens([x])
+                except Exception:
+                    log.exception("erro ao salvar a fixada")
+        for x in self.banco.mensagens_fixadas(self.conta.id, conversa_id):
+            if x.id not in ids:
+                modelos.atualizar_extras(x, fixada=False)
+                try:
+                    self.banco.salvar_mensagens([x])
+                except Exception:
+                    log.exception("erro ao desafixar")
+        return fora
+
+    # ---------------------------------------------------------- silenciar
+    def silenciar_conversa(self, conversa_id, silenciar, segundos=0):
+        """Silencia o canal nas configurações do usuário do servidor."""
+        if not self._pronto.is_set():
+            return False
+        gid = self._guild_do_canal(conversa_id)
+        if not gid:
+            return False
+        http = getattr(self._client, "http", None)
+        if http is None:
+            return False
+        from discord import http as http_mod
+        try:
+            ajustes = http.request(http_mod.Route(
+                "GET", "/users/@me/guilds/{guild_id}/settings",
+                guild_id=int(gid))) or {}
+        except Exception:
+            log.exception("erro ao ler as configurações do servidor")
+            return False
+        overrides = dict(ajustes.get("channel_overrides") or {})
+        por_canal = dict(overrides.get(str(conversa_id)) or {})
+        por_canal["muted"] = bool(silenciar)
+        if silenciar and segundos:
+            por_canal["mute_config"] = {
+                "end_time": None if segundos else None,
+                "selected_time_window": segundos}
+        else:
+            por_canal.pop("mute_config", None)
+        overrides[str(conversa_id)] = por_canal
+        try:
+            http.request(http_mod.Route(
+                "PATCH", "/users/@me/guilds/{guild_id}/settings",
+                guild_id=int(gid)),
+                json={"channel_overrides": overrides})
+        except Exception:
+            log.exception("erro ao silenciar no Discord")
+            return False
+        return True
+
+    # ---------------------------------------------------------- grupo
+    def detalhes_do_grupo(self, conversa_id):
+        """Os participantes do servidor, para as menções (@) na janela."""
+        if not self._pronto.is_set() or self._client is None:
+            return None
+        canal = self._canal(int(conversa_id))
+        if canal is None or getattr(canal, "guild", None) is None:
+            return None
+        participantes = []
+        for membro in list(getattr(canal.guild, "members", []) or [])[:500]:
+            participantes.append({
+                "id": str(membro.id),
+                "nome": getattr(membro, "display_name", "") or "",
+                "telefone": "",
+                "admin": bool(getattr(membro, "guild_permissions", None)
+                              and membro.guild_permissions.administrator),
+                "dono": str(getattr(canal.guild, "owner_id", "")) ==
+                        str(membro.id),
+                "eu": membro == self._client.user,
+            })
+        return {"nome": canal.guild.name, "participantes": participantes}
 
     # ------------------------------------------------------------ mídia
     def baixar_arquivo(self, msg, base, progresso, cancelado):
@@ -427,9 +979,7 @@ class ProvedorDiscord(Provedor):
 
     # -------------------------------------------------------------- voz
     def ligar(self, conversa_id, microfone="", saida=""):
-        """O Discord não faz chamadas 1 a 1 por bot; a voz do módulo é
-        entrar num canal de voz do servidor (voice channel), como o
-        painel de voz da interface pede."""
+        """Entra no canal de voz (o id da conversa é o canal)."""
         return self._entrar_voz(conversa_id, microfone)
 
     def atender_chamada(self, conversa_id, microfone="", saida=""):

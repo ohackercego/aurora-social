@@ -1244,7 +1244,6 @@ class Janela(wx.Frame):
         m_fer = wx.Menu()
         item(m_fer, "gerenciar_contas", "&Gerenciar contas...")
         item(m_fer, "reconectar", "Reco&nectar as contas")
-        item(m_fer, "painel_discord", "Painel do &Discord...")
         item(m_fer, "editar_perfil", "Editar o &meu perfil...")
         m_fer.AppendSeparator()
         item(m_fer, "backup", "Fazer &backup...")
@@ -1307,7 +1306,6 @@ class Janela(wx.Frame):
         ligacoes = {
             "adicionar_conta": lambda e: self._adicionar_conta_pelo_menu(),
             "gerenciar_contas": lambda e: self._gerenciar_contas(),
-            "painel_discord": lambda e: self._abrir_painel_discord(),
             "editar_perfil": lambda e: self._editar_perfil(),
             "reconectar": lambda e: self._reconectar(),
             "ir_filtro_conta": lambda e: self._ir_filtro_conta(),
@@ -1904,6 +1902,12 @@ class Janela(wx.Frame):
         self.cx_filtro.Bind(wx.EVT_CHOICE, seguro(self._ao_filtro_pers))
         rot_conv = wx.StaticText(painel, label="Conversas")
         self.lista_conv = ListaDeTextos(painel, name="Conversas")
+        self.arvore_discord = wx.TreeCtrl(painel, size=(280, 0),
+                                          style=wx.TR_HAS_BUTTONS
+                                          | wx.TR_HIDE_ROOT,
+                                          name="Discord")
+        self.arvore_discord.Bind(wx.EVT_TREE_ITEM_ACTIVATED,
+                                 seguro(self._abrir_do_arvore_discord))
         self.rot_msgs = wx.StaticText(painel, label="Mensagens")
         if self.modo_exibicao == aparencia.VISUAL:
             from aurora_social.interface.lista_visual import ListaVisual
@@ -1997,6 +2001,8 @@ class Janela(wx.Frame):
         esq.Add(self.botao_sair, 0, wx.BOTTOM, 6)
         esq.Add(rot_conv, 0, wx.BOTTOM, 4)
         esq.Add(self.lista_conv, 1, wx.EXPAND)
+        esq.Add(self.arvore_discord, 1, wx.EXPAND)
+        self.arvore_discord.Hide()
         dir_ = wx.BoxSizer(wx.VERTICAL)
         dir_.Add(self.rot_msgs, 0, wx.BOTTOM, 4)
         dir_.Add(self.lista_msgs, 3, wx.EXPAND)
@@ -2563,8 +2569,7 @@ class Janela(wx.Frame):
     # chave -> (servico, chave do item logo acima, para voltar ao lugar)
     ITENS_POR_SERVICO = {"meta_ai": ("whatsapp", "nova_chamada_video"),
                          "busca_global": ("telegram", "busca_criterios"),
-                         "busca_canais": ("whatsapp", "busca_criterios"),
-                         "painel_discord": ("discord", "reconectar")}
+                         "busca_canais": ("whatsapp", "busca_criterios")}
 
     # itens que so existem com um modulo instalado (os modulos nao mudam com
     # o programa aberto, entao saem uma vez, ao montar o menu). Cada valor e
@@ -2638,34 +2643,6 @@ class Janela(wx.Frame):
         finally:
             dlg.Destroy()
         self.adicionar_conta(servico)
-
-    @seguro
-    def _abrir_painel_discord(self):
-        """O painel do Discord: a arvore de servidores, os canais de texto,
-        as mensagens e o envio (a janela nativa de 3 camadas)."""
-        conta_discord = ""
-        for d in self.cfg.contas():
-            if d.get("servico") == "discord":
-                conta_discord = d.get("id") or ""
-                break
-        provedor = None
-        if conta_discord and self.contas:
-            try:
-                provedor = self.contas.provedor(conta_discord)
-            except Exception:
-                provedor = None
-        if provedor is None:
-            wx.MessageBox("Conecte uma conta do Discord primeiro (Nova "
-                          "conta...).", NOME, wx.OK | wx.ICON_INFORMATION,
-                          self)
-            return
-        painel = getattr(self, "_painel_discord", None)
-        if painel is not None and painel.IsShown():
-            painel.Raise()
-            return
-        from aurora_social.interface.discord_painel import PainelDiscord
-        self._painel_discord = PainelDiscord(self, provedor)
-        self._painel_discord.Show()
 
     @seguro
     def adicionar_conta(self, servico):
@@ -3245,6 +3222,7 @@ class Janela(wx.Frame):
     def _aplicar_conversas(self, e, manter=()):
         self._juntar_conversas(e.conta_id, e.conversas, manter)
         self._preencher_conversas()
+        self._ajustar_vista_discord()
         self._conferir_previas_velhas(e)
         conv = self.indice.get(self.atual) if self.atual else None
         if conv is not None and e.conta_id == conv.conta_id and \
@@ -5617,9 +5595,114 @@ class Janela(wx.Frame):
             "Nenhuma conversa" if n == 0 else
             "1 conversa" if n == 1 else "%d conversas" % n)
 
+    def _conta_discord_da_vista(self):
+        """A conta do Discord apontada pelo filtro atual: (id, provedor),
+        ou (None, None) quando o filtro não é uma conta só do Discord."""
+        if self.contas is None:
+            return None, None
+        contas = [(d["id"], d["servico"]) for d in self.cfg.contas()]
+        cid = pastas_nucleo.conta_unica(self.filtro_conta, contas)
+        if not cid or dict(contas).get(cid) != "discord":
+            return None, None
+        try:
+            prov = self.contas.provedor(cid)
+        except Exception:
+            prov = None
+        return cid, prov
+
+    def _ajustar_vista_discord(self):
+        """Com a conta do Discord escolhida, a árvore de servidores e
+        canais substitui a lista de conversas (as DMs entram num ramo
+        próprio); nos outros filtros, a lista volta."""
+        if not hasattr(self, "arvore_discord"):
+            return
+        cid, prov = self._conta_discord_da_vista()
+        if prov is not None:
+            if not self.arvore_discord.IsShown():
+                self.lista_conv.Hide()
+                self.arvore_discord.Show()
+                self.Layout()
+                self.fala.falar("Árvore do Discord.", interromper=True)
+            self._popular_arvore_discord(cid, prov)
+            return
+        if self.arvore_discord.IsShown():
+            self.arvore_discord.Hide()
+            self.lista_conv.Show()
+            self.Layout()
+
+    def _popular_arvore_discord(self, cid, prov):
+        """A árvore: um ramo por servidor com os canais, e o ramo das
+        mensagens diretas; a contagem de não lidas vem da conversa."""
+        arv = self.arvore_discord
+        arv.DeleteAllItems()
+        raiz = arv.AddRoot("Discord")
+        guilds = getattr(prov, "_guilds", {}) or {}
+        for gid, g in sorted(guilds.items(),
+                             key=lambda x: x[1]["nome"].lower()):
+            servidor = arv.AppendItem(raiz, g["nome"])
+            for canal in g["canais"]:
+                if canal["tipo"] == "texto":
+                    rotulo = "# %s" % canal["nome"]
+                else:
+                    rotulo = "🔊 %s" % canal["nome"]
+                conv = self.indice.get((cid, canal["id"]))
+                if conv is not None and conv.nao_lidas:
+                    rotulo += " (%d)" % conv.nao_lidas
+                item = arv.AppendItem(servidor, rotulo)
+                arv.SetItemData(item, {"conta_id": cid,
+                                       "canal": canal["id"],
+                                       "nome": canal["nome"],
+                                       "tipo": canal["tipo"]})
+        dms = []
+        try:
+            dms = [c for c in self.banco.conversas(cid)
+                   if c.tipo == "privada"]
+        except Exception:
+            dms = []
+        if dms:
+            ramo = arv.AppendItem(raiz, "Mensagens diretas")
+            for c in sorted(dms, key=lambda x: -x.data):
+                rotulo = c.nome
+                if c.nao_lidas:
+                    rotulo += " (%d)" % c.nao_lidas
+                item = arv.AppendItem(ramo, rotulo)
+                arv.SetItemData(item, {"conta_id": cid, "canal": c.id,
+                                       "nome": c.nome, "tipo": "texto"})
+        try:
+            arv.ExpandAll()
+        except Exception:
+            pass
+
+    def _abrir_do_arvore_discord(self, evento):
+        """Abriu um canal de texto (ou DM) na árvore: abre a conversa;
+        num canal de voz: entra na sala."""
+        dados = self.arvore_discord.GetItemData(evento.GetItem())
+        if dados is None:
+            return
+        conta_id = dados["conta_id"]
+        if dados["tipo"] == "voz":
+            try:
+                prov = self.contas.provedor(conta_id)
+            except Exception:
+                prov = None
+            if prov is not None:
+                prov._entrar_voz(dados["canal"])
+                self.fala.falar("Entrando no canal de voz %s."
+                                % dados["nome"], interromper=True)
+            return
+        conv = self.indice.get((conta_id, dados["canal"]))
+        if conv is None:
+            try:
+                conv = next(c for c in self.banco.conversas(conta_id)
+                            if c.id == dados["canal"])
+            except StopIteration:
+                return
+        self._abrir_conversa(conv)
+
     def _aplicar_filtros(self, falar=True):
         self._ordenar()
         self._preencher_conversas()
+        self._ajustar_vista_discord()
         if self._online_atual():
             # pergunta ao WhatsApp quem esta online: fala o andamento e, no
             # fim, "Lista atualizada: N contatos online"

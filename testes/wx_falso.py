@@ -15,6 +15,7 @@ NO_DEFAULT = CANCEL_DEFAULT = 0
 ICON_WARNING = ICON_QUESTION = ICON_INFORMATION = 0
 DEFAULT_DIALOG_STYLE = RESIZE_BORDER = 0
 LB_SINGLE = LB_HSCROLL = TE_MULTILINE = TE_PASSWORD = TE_READONLY = 0
+TR_HAS_BUTTONS = TR_HIDE_ROOT = 0
 VERTICAL = HORIZONTAL = EXPAND = ALL = BOTTOM = TOP = LEFT = RIGHT = 0
 ALIGN_RIGHT = ALIGN_CENTER = RA_SPECIFY_COLS = 0
 TE_PROCESS_ENTER = 1024
@@ -34,6 +35,7 @@ WXK_UP, WXK_DOWN, WXK_HOME, WXK_END, WXK_PAGEUP, WXK_PAGEDOWN = range(
     315, 321)
 LC_REPORT = LC_SINGLE_SEL = LC_NO_HEADER = LC_VIRTUAL = 0
 EVT_LIST_ITEM_ACTIVATED = object()
+EVT_TREE_ITEM_ACTIVATED = object()
 EVT_CLOSE = EVT_CHAR_HOOK = EVT_MENU = EVT_LISTBOX_DCLICK = object()
 EVT_CONTEXT_MENU = EVT_KEY_DOWN = EVT_BUTTON = EVT_LISTBOX = EVT_KILL_FOCUS = object()
 EVT_CHILD_FOCUS = EVT_LEFT_DOWN = object()
@@ -525,6 +527,55 @@ class ListCtrl(Janela):
 
     def selecionado(self):
         return self.itens[self.sel] if self.sel >= 0 else None
+
+
+class _ItemArvore:
+    def __init__(self, pai, texto):
+        self.pai, self.texto, self.dados = pai, texto, None
+
+
+class TreeCtrl(Janela):
+    def __init__(self, *a, **k):
+        super().__init__()
+        self.itens = []
+        self.raiz = None
+
+    def AddRoot(self, texto):
+        self.raiz = _ItemArvore(None, texto)
+        return self.raiz
+
+    def AppendItem(self, pai, texto):
+        item = _ItemArvore(pai, texto)
+        self.itens.append(item)
+        return item
+
+    def SetItemData(self, item, dados):
+        item.dados = dados
+
+    def GetItemData(self, item):
+        return item.dados
+
+    def GetItemText(self, item):
+        return item.texto
+
+    def DeleteAllItems(self):
+        self.itens = []
+        self.raiz = None
+
+    def ExpandAll(self):
+        pass
+
+    def Show(self, v=True):
+        self.visivel = bool(v)
+
+    def Hide(self):
+        self.visivel = False
+
+    def IsShown(self):
+        return bool(getattr(self, "visivel", True))
+
+    def Layout(self):
+        pass
 
 
 class TextCtrl(Janela):

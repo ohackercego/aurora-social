@@ -891,6 +891,21 @@ class Banco:
         achadas = [self.mensagem(conta_id, conversa_id, i) for i in ids]
         return [x for x in achadas if x is not None]
 
+    def nao_lidas_apos(self, conta_id, conversa_id, id_):
+        """Quantas mensagens dos outros ficam DEPOIS do id dado (para a
+        contagem de não lidas vinda do read-state do Discord; ids de
+        mensagem lá são numéricos)."""
+        try:
+            numero = int(id_)
+        except (TypeError, ValueError):
+            return 0
+        with self._trava:
+            linha = self._con.execute(
+                "SELECT COUNT(*) FROM mensagens WHERE conta_id=? AND "
+                "conversa_id=? AND minha=0 AND CAST(id AS INTEGER) > ?",
+                (conta_id, conversa_id, numero)).fetchone()
+        return int(linha[0]) if linha else 0
+
     def favoritas(self):
         """{(conta_id, conversa_id, id)} das mensagens marcadas favoritas."""
         with self._trava:
