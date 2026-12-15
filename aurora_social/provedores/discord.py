@@ -420,6 +420,7 @@ class ProvedorDiscord(Provedor):
             self._nivel_servidor[gid] = int(getattr(
                 getattr(gs, "level", None), "value", 3))
         overrides = {}
+        mudados_no_override = 0
         for override in getattr(gs, "channel_overrides", []) or []:
             cid_o = str(getattr(override, "_channel_id", "") or "")
             if cid_o:
@@ -427,6 +428,13 @@ class ProvedorDiscord(Provedor):
                 with self._trava:
                     self._nivel_canal[cid_o] = int(getattr(
                         getattr(override, "level", None), "value", 3))
+                if bool(override.muted):
+                    mudados_no_override += 1
+        if servidor_mudo or mudados_no_override:
+            log.info("Discord: servidor %s tem mute=%s com %d/%d canais "
+                     "silenciados nos overrides; %d conversas aqui",
+                     gid, servidor_mudo, mudados_no_override,
+                     len(overrides), len(convs))
         mudaram = []
         for conv in convs:
             por_canal = overrides.get(conv.id)
