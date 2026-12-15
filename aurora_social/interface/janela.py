@@ -6053,44 +6053,34 @@ class Janela(wx.Frame):
         pai = pai or self
         permissoes = prov.permissoes_do_servidor(dados["guild_id"])
         menu = wx.Menu()
-        it = menu.Append(wx.ID_ANY, "Conversa direta")
-        self.Bind(wx.EVT_MENU, seguro(lambda e: self._abrir_dm_discord(dados)),
-                  it)
-        it = menu.Append(wx.ID_ANY, "Ver o perfil...")
-        self.Bind(wx.EVT_MENU, seguro(lambda e:
-                                      self._perfil_membro_discord(dados)), it)
-        it = menu.Append(wx.ID_ANY, "Mencionar")
-        self.Bind(wx.EVT_MENU, seguro(lambda e:
-                                      self._mencionar_membro_discord(dados)),
-                  it)
+
+        def item(rotulo, tratador):
+            """Os itens ficam ligados NO MENU: o popup pode aparecer em
+            qualquer janela (a lista de membros, por exemplo) e os eventos
+            seguem até aqui."""
+            it = menu.Append(wx.ID_ANY, rotulo)
+            menu.Bind(wx.EVT_MENU, seguro(lambda e, t=tratador: t()), it)
+            return it
+
+        item("Conversa direta", lambda: self._abrir_dm_discord(dados))
+        item("Ver o perfil...", lambda: self._perfil_membro_discord(dados))
+        item("Mencionar", lambda: self._mencionar_membro_discord(dados))
         if permissoes.get("moderate_members"):
-            it = menu.Append(wx.ID_ANY, "Silenciar por 10 minutos...")
-            self.Bind(wx.EVT_MENU, seguro(lambda e:
-                                          self._timeout_membro_discord(
-                                              dados, 10)), it)
-            it = menu.Append(wx.ID_ANY, "Silenciar por 1 hora...")
-            self.Bind(wx.EVT_MENU, seguro(lambda e:
-                                          self._timeout_membro_discord(
-                                              dados, 60)), it)
-            it = menu.Append(wx.ID_ANY, "Remover o silêncio do membro")
-            self.Bind(wx.EVT_MENU, seguro(lambda e:
-                                          self._timeout_membro_discord(
-                                              dados, 0)), it)
+            item("Silenciar por 10 minutos...",
+                 lambda: self._timeout_membro_discord(dados, 10))
+            item("Silenciar por 1 hora...",
+                 lambda: self._timeout_membro_discord(dados, 60))
+            item("Remover o silêncio do membro",
+                 lambda: self._timeout_membro_discord(dados, 0))
         if permissoes.get("kick_members"):
-            it = menu.Append(wx.ID_ANY, "Expulsar do servidor...")
-            self.Bind(wx.EVT_MENU, seguro(lambda e:
-                                          self._expulsar_do_servidor_discord(
-                                              dados)), it)
+            item("Expulsar do servidor...",
+                 lambda: self._expulsar_do_servidor_discord(dados))
         if permissoes.get("ban_members"):
-            it = menu.Append(wx.ID_ANY, "Banir do servidor...")
-            self.Bind(wx.EVT_MENU, seguro(lambda e:
-                                          self._banir_do_servidor_discord(
-                                              dados)), it)
+            item("Banir do servidor...",
+                 lambda: self._banir_do_servidor_discord(dados))
         if prov.quem_esta_na_sala(dados["guild_id"]):
-            it = menu.Append(wx.ID_ANY, "Desconectar da sala de voz...")
-            self.Bind(wx.EVT_MENU, seguro(lambda e:
-                                          self._desconectar_da_sala_discord(
-                                              dados)), it)
+            item("Desconectar da sala de voz...",
+                 lambda: self._desconectar_da_sala_discord(dados))
         pai.PopupMenu(menu)
         menu.Destroy()
 
@@ -6163,84 +6153,231 @@ class Janela(wx.Frame):
         cid, prov = self._conta_discord_da_vista()
         if prov is None:
             return
-        dialogo = wx.TextEntryDialog(
-            self, "Nome do canal novo em %s:" % dados["nome"], "Criar canal",
-            "")
-        if dialogo.ShowModal() != wx.ID_OK:
-            return
-        nome = dialogo.GetValue().strip()
-        dialogo.Destroy()
-        if not nome:
-            return
-        dlg_tipo = wx.SingleChoiceDialog(
-            self, "Tipo do canal %s:" % nome, "Criar canal",
-            ["Texto", "Voz", "Anúncios"])
-        if dlg_tipo.ShowModal() != wx.ID_OK:
-            return
-        tipo = ("texto", "voz", "anuncio")[dlg_tipo.GetSelection()]
-        dlg_tipo.Destroy()
-        ok = prov.criar_canal_no_servidor(dados["guild_id"], nome, tipo)
-        self.fala.falar("Canal criado." if ok else
-                        "Não consegui criar o canal.", interromper=True)
-        if ok:
-            prov.atualizar_conversas()
-            self._aplicar_filtros(falar=False)
+        dlg = wx.Dialog(None, title="Criar canal em %s" % dados["nome"],
+                        style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+                        size=(520, 560))
+        lay = wx.BoxSizer(wx.VERTICAL)
+        lay.Add(wx.StaticText(dlg, label="Nome do canal:"), 0, wx.ALL, 8)
+        cx_nome = wx.TextCtrl(dlg, name="Nome do canal")
+        lay.Add(cx_nome, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        lay.Add(wx.StaticText(dlg, label="Tipo do canal:"), 0, wx.ALL, 8)
+        tipos = ["Texto", "Voz", "Anúncios", "Palco", "Fórum"]
+        ch_tipo = wx.Choice(dlg, choices=tipos, name="Tipo do canal")
+        ch_tipo.SetSelection(0)
+        lay.Add(ch_tipo, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        lay.Add(wx.StaticText(dlg, label="Tópico do canal (opcional):"), 0,
+                wx.ALL, 8)
+        cx_topico = wx.TextCtrl(dlg, name="Tópico do canal")
+        lay.Add(cx_topico, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        categorias = ["Sem categoria"] + [
+            c["nome"] for c in prov.categorias_do_servidor(
+                dados["guild_id"]) or []]
+        lay.Add(wx.StaticText(dlg, label="Categoria:"), 0, wx.ALL, 8)
+        ch_cat = wx.Choice(dlg, choices=categorias, name="Categoria")
+        ch_cat.SetSelection(0)
+        lay.Add(ch_cat, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        cb_nsfw = wx.CheckBox(dlg, label="Idade restrita (NSFW)")
+        lay.Add(cb_nsfw, 0, wx.ALL, 8)
+        cb_privado = wx.CheckBox(dlg, label="Privado (só quem tem "
+                                 "permissão vê)")
+        lay.Add(cb_privado, 0, wx.ALL, 8)
+        botoes = wx.BoxSizer(wx.HORIZONTAL)
+        b_ok = wx.Button(dlg, label="&Criar o canal")
+        b_cancel = wx.Button(dlg, label="&Cancelar")
+        botoes.Add(b_ok, 0, wx.RIGHT, 6)
+        botoes.Add(b_cancel, 0, wx.RIGHT, 6)
+        lay.Add(botoes, 0, wx.ALL, 8)
+        dlg.SetSizer(lay)
+        cx_nome.SetFocus()
+
+        def confirmar(e=None):
+            nome = cx_nome.GetValue().strip()
+            if not nome:
+                self.fala.falar("Dê um nome ao canal.", interromper=True)
+                return
+            tipo = ("texto", "voz", "anuncio", "palco",
+                    "forum")[ch_tipo.GetSelection()]
+            k = ch_cat.GetSelection()
+            categoria = None
+            if k > 0:
+                cats = prov.categorias_do_servidor(dados["guild_id"]) or []
+                if k - 1 < len(cats):
+                    categoria = cats[k - 1]["id"]
+            dlg.Destroy()
+            ok = prov.criar_canal_no_servidor(
+                dados["guild_id"], nome, tipo, topico=cx_topico.GetValue()
+                .strip(), categoria=categoria, nsfw=cb_nsfw.GetValue(),
+                privado=cb_privado.GetValue())
+            self.fala.falar("Canal criado." if ok else
+                            "Não consegui criar o canal.", interromper=True)
+            if ok:
+                prov.atualizar_conversas()
+                self._aplicar_filtros(falar=False)
+        b_ok.Bind(wx.EVT_BUTTON, confirmar)
+        b_cancel.Bind(wx.EVT_BUTTON, lambda e: dlg.Destroy())
+        dlg.Bind(wx.EVT_CHAR_HOOK,
+                 lambda e: (confirmar() if e.GetKeyCode() == wx.WXK_RETURN
+                            else (dlg.Destroy() if e.GetKeyCode() ==
+                                  wx.WXK_ESCAPE else e.Skip())))
+        dlg.Show()
 
     def _criar_cargo_discord(self, dados):
         cid, prov = self._conta_discord_da_vista()
         if prov is None:
             return
-        dialogo = wx.TextEntryDialog(
-            self, "Nome do cargo novo em %s:" % dados["nome"], "Criar cargo",
-            "")
-        if dialogo.ShowModal() != wx.ID_OK:
-            return
-        nome = dialogo.GetValue().strip()
-        dialogo.Destroy()
-        if not nome:
-            return
-        dlg_cor = wx.SingleChoiceDialog(
-            self, "Cor do cargo %s:" % nome, "Criar cargo",
-            ["Sem cor (cinza)", "Vermelho", "Laranja", "Amarelo", "Verde",
-             "Azul", "Roxo", "Rosa"])
-        if dlg_cor.ShowModal() != wx.ID_OK:
-            return
-        cor = (None, "#ED4245", "#EE7F2D", "#FEE75C", "#57F287", "#5865F2",
-               "#EB459E", "#F47FFF")[dlg_cor.GetSelection()]
-        dlg_cor.Destroy()
-        ok = prov.criar_cargo_no_servidor(dados["guild_id"], nome, cor=cor)
-        self.fala.falar("Cargo criado." if ok else
-                        "Não consegui criar o cargo.", interromper=True)
+        dlg = wx.Dialog(None, title="Criar cargo em %s" % dados["nome"],
+                        style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+                        size=(520, 620))
+        lay = wx.BoxSizer(wx.VERTICAL)
+        lay.Add(wx.StaticText(dlg, label="Nome do cargo:"), 0, wx.ALL, 8)
+        cx_nome = wx.TextCtrl(dlg, name="Nome do cargo")
+        lay.Add(cx_nome, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        lay.Add(wx.StaticText(dlg, label="Cor do cargo:"), 0, wx.ALL, 8)
+        cores = ["Sem cor (cinza)", "Vermelho", "Laranja", "Amarelo",
+                 "Verde", "Azul", "Roxo", "Rosa"]
+        ch_cor = wx.Choice(dlg, choices=cores, name="Cor do cargo")
+        ch_cor.SetSelection(0)
+        lay.Add(ch_cor, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        cb_hoist = wx.CheckBox(dlg, label="Aparecer separado dos outros "
+                               "membros")
+        lay.Add(cb_hoist, 0, wx.ALL, 8)
+        cb_mention = wx.CheckBox(dlg, label="Qualquer pessoa pode mencionar "
+                                 "este cargo")
+        lay.Add(cb_mention, 0, wx.ALL, 8)
+        lay.Add(wx.StaticText(dlg, label="Permissões do cargo:"), 0, wx.ALL,
+                8)
+        PERMS = (("Administrador", "administrator"),
+                 ("Gerenciar o servidor", "manage_guild"),
+                 ("Gerenciar cargos", "manage_roles"),
+                 ("Gerenciar canais", "manage_channels"),
+                 ("Gerenciar mensagens", "manage_messages"),
+                 ("Expulsar membros", "kick_members"),
+                 ("Banir membros", "ban_members"),
+                 ("Silenciar membros", "moderate_members"),
+                 ("Ver os logs de auditoria", "view_audit_log"),
+                 ("Mencionar todos", "mention_everyone"),
+                 ("Conectar em salas de voz", "connect"),
+                 ("Falar em salas de voz", "speak"),
+                 ("Mover membros de sala", "move_members"))
+        checks = []
+        for rotulo_p, chave in PERMS:
+            cb = wx.CheckBox(dlg, label=rotulo_p)
+            lay.Add(cb, 0, wx.LEFT | wx.RIGHT, 12)
+            checks.append((cb, chave))
+        lay.Add(wx.StaticText(dlg, label="Enter no Criar confirma, "
+                              "Escape cancela."), 0, wx.ALL, 8)
+        botoes = wx.BoxSizer(wx.HORIZONTAL)
+        b_ok = wx.Button(dlg, label="&Criar o cargo")
+        b_cancel = wx.Button(dlg, label="&Cancelar")
+        botoes.Add(b_ok, 0, wx.RIGHT, 6)
+        botoes.Add(b_cancel, 0, wx.RIGHT, 6)
+        lay.Add(botoes, 0, wx.ALL, 8)
+        dlg.SetSizer(lay)
+        cx_nome.SetFocus()
+
+        def confirmar(e=None):
+            nome = cx_nome.GetValue().strip()
+            if not nome:
+                self.fala.falar("Dê um nome ao cargo.", interromper=True)
+                return
+            cor = (None, "#ED4245", "#EE7F2D", "#FEE75C", "#57F287",
+                   "#5865F2", "#EB459E", "#F47FFF")[ch_cor.GetSelection()]
+            permissoes_novas = {k for cb, k in checks if cb.GetValue()}
+            dlg.Destroy()
+            ok = prov.criar_cargo_no_servidor(
+                dados["guild_id"], nome, cor=cor,
+                hoist=cb_hoist.GetValue(), mentionable=cb_mention.GetValue(),
+                permissoes=permissoes_novas)
+            self.fala.falar("Cargo criado." if ok else
+                            "Não consegui criar o cargo.", interromper=True)
+        b_ok.Bind(wx.EVT_BUTTON, confirmar)
+        b_cancel.Bind(wx.EVT_BUTTON, lambda e: dlg.Destroy())
+        dlg.Bind(wx.EVT_CHAR_HOOK,
+                 lambda e: (confirmar() if e.GetKeyCode() == wx.WXK_RETURN
+                            else (dlg.Destroy() if e.GetKeyCode() ==
+                                  wx.WXK_ESCAPE else e.Skip())))
+        dlg.Show()
 
     def _editar_servidor_discord(self, dados):
         cid, prov = self._conta_discord_da_vista()
         if prov is None:
             return
-        dialogo = wx.TextEntryDialog(
-            self, "Novo nome do servidor:", "Editar o servidor",
-            dados["nome"])
-        if dialogo.ShowModal() != wx.ID_OK:
-            return
-        nome = dialogo.GetValue().strip()
-        dialogo.Destroy()
-        dialogo = wx.TextEntryDialog(
-            self, "Descrição do servidor (pode deixar vazio):",
-            "Editar o servidor",
-            getattr(prov._guild_obj(dados["guild_id"]), "description", "")
-            or "")
-        if dialogo.ShowModal() != wx.ID_OK:
-            return
-        descricao = dialogo.GetValue().strip()
-        dialogo.Destroy()
-        if not nome and not descricao:
-            return
-        ok = prov.editar_servidor(dados["guild_id"], nome=nome,
-                                  descricao=descricao)
-        self.fala.falar("Servidor editado." if ok else
-                        "Não consegui editar o servidor.", interromper=True)
-        if ok:
-            prov.atualizar_conversas()
-            self._aplicar_filtros(falar=False)
+        guild = prov._guild_obj(dados["guild_id"])
+        dlg = wx.Dialog(None, title="Editar o servidor %s" % dados["nome"],
+                        style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+                        size=(520, 480))
+        lay = wx.BoxSizer(wx.VERTICAL)
+        lay.Add(wx.StaticText(dlg, label="Nome do servidor:"), 0, wx.ALL, 8)
+        cx_nome = wx.TextCtrl(dlg, value=dados["nome"],
+                              name="Nome do servidor")
+        lay.Add(cx_nome, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        lay.Add(wx.StaticText(dlg, label="Descrição do servidor:"), 0,
+                wx.ALL, 8)
+        cx_desc = wx.TextCtrl(dlg, value=getattr(guild, "description", "")
+                              or "", name="Descrição do servidor")
+        lay.Add(cx_desc, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        lay.Add(wx.StaticText(dlg, label="Nível de verificação (para "
+                              "entrar):"), 0, wx.ALL, 8)
+        verificacoes = ["Nenhuma", "Precisa ter conta há 5 minutos",
+                        "Precisa estar no servidor há 10 minutos",
+                        "Precisa ter celular verificado",
+                        "Precisa ter celular e e-mail verificados"]
+        ch_ver = wx.Choice(dlg, choices=verificacoes,
+                           name="Nível de verificação")
+        try:
+            ch_ver.SetSelection(int(getattr(guild, "verification_level", 0)
+                                    or 0))
+        except Exception:
+            ch_ver.SetSelection(0)
+        lay.Add(ch_ver, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        lay.Add(wx.StaticText(dlg, label="Filtro de conteúdo explícito:"),
+                0, wx.ALL, 8)
+        filtros = ["Não verificar mensagens",
+                   "Verificar mensagens de quem não tem cargo",
+                   "Verificar as mensagens de todo mundo"]
+        ch_filtro = wx.Choice(dlg, choices=filtros,
+                              name="Filtro de conteúdo")
+        try:
+            ch_filtro.SetSelection(int(getattr(guild,
+                                               "explicit_content_filter", 0)
+                                       or 0))
+        except Exception:
+            ch_filtro.SetSelection(0)
+        lay.Add(ch_filtro, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        botoes = wx.BoxSizer(wx.HORIZONTAL)
+        b_ok = wx.Button(dlg, label="&Salvar")
+        b_cancel = wx.Button(dlg, label="&Cancelar")
+        botoes.Add(b_ok, 0, wx.RIGHT, 6)
+        botoes.Add(b_cancel, 0, wx.RIGHT, 6)
+        lay.Add(botoes, 0, wx.ALL, 8)
+        dlg.SetSizer(lay)
+        cx_nome.SetFocus()
+
+        def confirmar(e=None):
+            nome = cx_nome.GetValue().strip()
+            descricao = cx_desc.GetValue().strip()
+            if not nome:
+                self.fala.falar("O servidor precisa de um nome.",
+                                interromper=True)
+                return
+            dlg.Destroy()
+            ok = prov.editar_servidor(
+                dados["guild_id"], nome=nome, descricao=descricao,
+                verificacao=ch_ver.GetSelection(),
+                filtro_conteudo=ch_filtro.GetSelection())
+            self.fala.falar("Servidor editado." if ok else
+                            "Não consegui editar o servidor.",
+                            interromper=True)
+            if ok:
+                prov.atualizar_conversas()
+                self._aplicar_filtros(falar=False)
+        b_ok.Bind(wx.EVT_BUTTON, confirmar)
+        b_cancel.Bind(wx.EVT_BUTTON, lambda e: dlg.Destroy())
+        dlg.Bind(wx.EVT_CHAR_HOOK,
+                 lambda e: (confirmar() if e.GetKeyCode() == wx.WXK_RETURN
+                            else (dlg.Destroy() if e.GetKeyCode() ==
+                                  wx.WXK_ESCAPE else e.Skip())))
+        dlg.Show()
 
     def _convites_do_servidor_discord(self, dados):
         cid, prov = self._conta_discord_da_vista()
@@ -6355,6 +6492,7 @@ class Janela(wx.Frame):
 
         def refiltrar(modo):
             caixa.Clear()
+            visiveis.clear()
             for mem in membros:
                 online = mem.get("status", "") in ("online", "dnd", "idle")
                 if modo == "online" and not online:
@@ -6367,8 +6505,10 @@ class Janela(wx.Frame):
                 if mem.get("bot"):
                     rotulo_m += " [bot]"
                 caixa.Append(rotulo_m)
+                visiveis.append(mem)
             caixa.SetSelection(0)
 
+        visiveis = []
         for rotulo_b, modo in (("Todos", "todos"), ("Somente online",
                                                     "online"),
                                ("Somente offline", "offline")):
@@ -6387,16 +6527,12 @@ class Janela(wx.Frame):
 
         def membro_selecionado():
             k = caixa.GetSelection()
-            if k == wx.NOT_FOUND:
+            if k == wx.NOT_FOUND or k >= len(visiveis):
                 return None
-            rotulo_s = caixa.GetString(k)
-            for mem in membros:
-                if rotulo_s.startswith(mem["nome"]):
-                    return {"conta_id": cid, "tipo": "membro",
-                            "user_id": mem["id"],
-                            "guild_id": dados["guild_id"],
-                            "nome": mem["nome"]}
-            return None
+            mem = visiveis[k]
+            return {"conta_id": cid, "tipo": "membro",
+                    "user_id": mem["id"], "guild_id": dados["guild_id"],
+                    "nome": mem["nome"]}
 
         def abrir_dm(e=None):
             m = membro_selecionado()
@@ -7770,6 +7906,7 @@ class Janela(wx.Frame):
             "recusar": self._desligar_chamada,
             "desligar": self._desligar_chamada,
             "silenciar": self._silenciar_chamada,
+            "ensurdecer": self._alternar_ensurdecer,
             "tempo": self._falar_tempo_da_chamada,
             "permanecer": self._permanecer_na_chamada,
             "trocar": self._trocar_dispositivos,
@@ -8925,6 +9062,20 @@ class Janela(wx.Frame):
                             "a conversa.", interromper=True)
             return
         self._silenciar_chamada(not c.mudo)
+
+    @seguro
+    def _alternar_ensurdecer(self):
+        """Alt+E: deixa de ouvir a sala (o microfone continua)."""
+        c = self._chamada_em_curso()
+        p = self._provedor_de_chamada(c.conta_id) if c else None
+        if c is None or p is None or c.estado != ch.EM_CHAMADA:
+            return
+        novo = not getattr(c, "surdo", False)
+        c.surdo = novo
+        ok = p.ensurdecer_chamada(c.conversa_id, novo)
+        self.fala.falar("Sem ouvir a sala." if ok and novo else
+                        ("Ouvindo a sala de novo." if ok else
+                         "Não consegui mudar o ouvir."), interromper=True)
 
     @seguro
     def _falar_tempo_da_chamada(self):

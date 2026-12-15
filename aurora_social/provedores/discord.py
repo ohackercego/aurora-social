@@ -686,6 +686,10 @@ class ProvedorDiscord(Provedor):
             "PATCH", "/users/@me/guilds/{guild_id}/settings",
             corpo={"message_notifications": mapa.get(nivel, 1)},
             guild_id=int(gid))
+        if resposta is not None:
+            # aplica já no estado local (as conversas acalmam na hora)
+            with self._trava:
+                self._nivel_servidor[str(gid)] = mapa.get(nivel, 1)
         return resposta is not None
 
     def definir_apelido(self, gid, nick):
@@ -752,26 +756,69 @@ class ProvedorDiscord(Provedor):
         codigo = (resposta or {}).get("code") or ""
         return "https://discord.gg/%s" % codigo if codigo else ""
 
-    def criar_canal_no_servidor(self, gid, nome, tipo="texto"):
-        tipos = {"texto": "text", "voz": "voice", "anuncio": "news"}
-        ok, _ = self._lib_http(
-            "create_channel", guild_id=int(gid), name=nome,
-            type=tipos.get(tipo, "text"))
+    def categorias_do_servidor(self, gid):
+        """As categorias do servidor (para escolher onde nasce o canal)."""
+        guild = self._guild_obj(gid)
+        if guild is None:
+            return []
+        return [{"id": str(c.id), "nome": c.name}
+                for c in getattr(guild, "categories", []) or []]
+
+    def criar_canal_no_servidor(self, gid, nome, tipo="texto", topico="",
+                                categoria=None, nsfw=False, privado=False):
+        tipos = {"texto": "text", "voz": "voice", "anuncio": "news",
+                 "palco": "stage", "forum": "forum"}
+        campos = {"name": nome, "type": tipos.get(tipo, "text")}
+        if topico:
+            campos["topic"] = topico
+        if categoria:
+            campos["parent_id"] = int(categoria)
+        if nsfw:
+            campos["nsfw"] = True
+        if privado:
+            campos["permission_overwrites"] = [{
+                "id": self._client.user.id,
+                "type": 1,
+                "allow": "1024",
+            }]
+        ok, _ = self._lib_http("create_channel", guild_id=int(gid),
+                               **campos)
         return ok
 
-    def criar_cargo_no_servidor(self, gid, nome, cor=None):
-        campos = {"name": nome}
+    def criar_cargo_no_servidor(self, gid, nome, cor=None, hoist=False,
+                                mentionable=False, permissoes=None):
+        campos = {"name": nome, "hoist": bool(hoist),
+                  "mentionable": bool(mentionable)}
         if cor:
             campos["colour"] = int(cor.lstrip("#"), 16)
+        if permissoes:
+            valor = 0
+            PESOS = {
+                "administrator": 1 << 3, "manage_guild": 1 << 5,
+                "manage_roles": 1 << 28, "manage_channels": 1 << 4,
+                "manage_messages": 1 << 13, "kick_members": 1 << 1,
+                "ban_members": 1 << 2, "moderate_members": 1 << 40,
+                "view_audit_log": 1 << 6, "mention_everyone": 1 << 17,
+                "connect": 1 << 20, "speak": 1 << 21,
+                "move_members": 1 << 24,
+            }
+            for chave in permissoes:
+                valor |= PESOS.get(chave, 0)
+            campos["permissions"] = valor
         ok, _ = self._lib_http("create_role", guild_id=int(gid), **campos)
         return ok
 
-    def editar_servidor(self, gid, nome="", descricao=""):
+    def editar_servidor(self, gid, nome="", descricao="", verificacao=None,
+                        filtro_conteudo=None):
         campos = {}
         if nome:
             campos["name"] = nome
         if descricao:
             campos["description"] = descricao
+        if verificacao is not None:
+            campos["verification_level"] = int(verificacao)
+        if filtro_conteudo is not None:
+            campos["explicit_content_filter"] = int(filtro_conteudo)
         if not campos:
             return False
         ok, _ = self._lib_http("edit_guild", guild_id=int(gid), **campos)
@@ -1930,9 +1977,21 @@ class ProvedorDiscord(Provedor):
             nome = getattr(canal, "name", "") or "Sala de voz"
             grupo = True
         log.info("Discord: ligar %s (mic=%r)", nome, microfone)
+        gente = []
+        try:
+            gid = self._guild_do_canal(conversa_id)
+            if gid:
+                salas = self.quem_esta_na_sala(gid)
+                gente = salas.get(str(conversa_id), [])
+        except Exception:
+            gente = []
         self.barramento.publicar(ev.EstadoChamada(
             self.conta.id, str(conversa_id), "em chamada",
-            nome=nome, grupo=grupo))
+            nome=nome, grupo=True,
+            participantes=tuple((uid, nome_g, "conectado")
+                                for uid, nome_g in gente),
+            suporta_video=False, suporta_tela=False, suporta_som_pc=False,
+            suporta_adicionar=False, suporta_gravar=False))
         voz = self._entrar_voz(conversa_id, microfone)
         if voz is None:
             self.barramento.publicar(ev.EstadoChamada(

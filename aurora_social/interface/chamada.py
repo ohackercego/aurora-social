@@ -351,6 +351,23 @@ class DialogoChamada(wx.Dialog):
 
     def _tecla(self, evt):
         self._interagiu()
+        code = evt.GetKeyCode()
+        if evt.AltDown() and not evt.ControlDown() and \
+                not evt.ShiftDown():
+            if code in (ord("S"), ord("s")):
+                self._silenciar()
+                return
+            if code in (ord("T"), ord("t")):
+                acoes = self.acoes
+                if "tempo" in acoes:
+                    acoes["tempo"]()
+                return
+            if code in (ord("E"), ord("e")) and "ensurdecer" in self.acoes:
+                self.acoes["ensurdecer"]()
+                return
+            if code in (ord("G"), ord("g")) and "gravar" in self.acoes:
+                self.acoes["gravar"]()
+                return
         if evt.GetKeyCode() == wx.WXK_ESCAPE and not (
                 evt.AltDown() or evt.ControlDown() or evt.ShiftDown()):
             self._escape()
