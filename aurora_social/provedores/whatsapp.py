@@ -8017,9 +8017,30 @@ class ProvedorWhatsApp(Provedor):
             if destino is None:
                 destino = self.endereco_meta_ai()
             # a voz nao tem legenda: a pergunta vai numa mensagem depois
-            self._enviar_arquivo(destino, anexo,
-                                 "" if (voz or not pergunta) else pergunta,
-                                 "", None)
+            try:
+                self._enviar_arquivo(
+                    destino, anexo,
+                    "" if (voz or not pergunta) else pergunta,
+                    "", None, levantar=True)
+            except Exception as e_erro:
+                if not voz:
+                    raise RuntimeError(
+                        "não consegui enviar o arquivo: %s"
+                        % str(e_erro)[:120])
+                # a nota de voz foi recusada pelo WhatsApp (ex.: 488):
+                # manda o som como arquivo, com a pergunta na legenda
+                log.info("voz recusada (%s); tentando como documento",
+                         e_erro)
+                anexo = envio.preparar(caminho, voz=False, temporario=False)
+                try:
+                    self._enviar_arquivo(
+                        destino, anexo, pergunta or "", "", None,
+                        levantar=True)
+                except Exception as e_erro2:
+                    raise RuntimeError(
+                        "não consegui enviar o áudio: %s"
+                        % str(e_erro2)[:120])
+                voz = False
             if voz and pergunta:
                 self._enviar_texto_agora(destino, pergunta)
             log.info("pedido enviado a %s (%s)", quem, anexo.tipo)
@@ -8246,7 +8267,7 @@ class ProvedorWhatsApp(Provedor):
         return envio.como_documento(anexo)
 
     def _enviar_arquivo(self, conversa_id, anexo, legenda, resposta_a="",
-                        mencoes=None, encaminhada=False):
+                        mencoes=None, encaminhada=False, levantar=False):
         inicio = time.perf_counter()
         original = legenda
         try:
@@ -8306,6 +8327,8 @@ class ProvedorWhatsApp(Provedor):
                 ("canal: " + str(e)[:150]) if conversa_id.endswith(
                     "@newsletter") and isinstance(e, RuntimeError) else \
                 "erro do WhatsApp (%s)" % type(e).__name__
+            if levantar:
+                raise
             self.barramento.publicar(ev.EnvioFalhou(
                 self.conta.id, conversa_id, original, motivo,
                 devolver_texto=False, tipo=anexo.tipo,

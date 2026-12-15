@@ -1128,6 +1128,55 @@ class ProvedorDiscord(Provedor):
         log.info("Discord: silenciados %d servidores de uma vez", ok)
         return ok
 
+    def marcar_tudo_como_lido(self, progresso=None):
+        """Marca como lidas TODAS as conversas da conta (canais de texto
+        dos servidores e DMs) pelo ack-bulk (lotes de 100). Retorna quantos
+        canais foram marcados."""
+        if not self._pronto.is_set():
+            return 0
+        marcos = []
+        for cid in list(self._conversas):
+            try:
+                canal = self._canal(int(cid))
+                mid = getattr(canal, "last_message_id", None)
+            except Exception:
+                mid = None
+            if not mid:
+                continue
+            marcos.append({"channel_id": str(cid), "message_id": str(mid),
+                           "read_state_type": 0})
+            if progresso:
+                progresso(len(marcos))
+        feitos = 0
+        for i in range(0, len(marcos), 100):
+            lote = marcos[i:i + 100]
+            resposta = self._rest("POST", "/read-states/ack-bulk",
+                                  corpo={"read_states": lote})
+            if resposta is not None:
+                feitos += len(lote)
+            time.sleep(0.3)
+        log.info("Discord: ack-bulk em %d canais", feitos)
+        return feitos
+
+    def sair_de_servidores(self, ids, progresso=None):
+        """Sai dos servidores indicados (IDs), um a um, com pausa. Retorna
+        os que deu para deixar."""
+        feitos = []
+        for gid in ids:
+            try:
+                resposta = self._rest(
+                    "DELETE", "/users/@me/guilds/{guild_id}",
+                    guild_id=int(gid))
+                if resposta is not None:
+                    feitos.append(str(gid))
+            except Exception:
+                log.exception("não consegui sair do servidor %s", gid)
+            time.sleep(0.5)
+            if progresso:
+                progresso(len(feitos))
+        log.info("Discord: saí de %d servidores", len(feitos))
+        return feitos
+
     def _silenciar_padrao(self):
         """A opção 'silenciar todos os servidores por padrão' ligada:
         aplica ao conectar."""
@@ -1873,6 +1922,8 @@ class ProvedorDiscord(Provedor):
             self.barramento.publicar(ev.MensagemAtualizada(
                 self.conta.id, msg.conversa_id, msg, "fixada",
                 quem="Você"))
+            log.info("Discord: fixar mensagem %s fixar=%s ok",
+                     msg.id, fixar)
 
         threading.Thread(target=trabalho, daemon=True,
                          name="discord-fixar").start()
@@ -2150,14 +2201,23 @@ class ProvedorDiscord(Provedor):
         sou_eu = eu is not None and \
             str(getattr(membro, "id", "")) == str(eu)
         if sou_eu:
-            self._voz_mudo = bool(getattr(depois, "self_mute",
-                                          self._voz_mudo))
-            self._voz_surdo = bool(getattr(depois, "self_deaf",
-                                           self._voz_surdo))
+            # silenciado pelo próprio botão (self_mute) OU pela sala
+            # (mute do servidor): os dois valem para o botão da chamada
+            self._voz_mudo = bool(getattr(depois, "self_mute", False)
+                                  or getattr(depois, "mute", False))
+            self._voz_surdo = bool(getattr(depois, "self_deaf", False)
+                                   or getattr(depois, "deaf", False))
             canal_depois = getattr(getattr(depois, "channel", None), "id",
                                    None)
             if canal_depois is None:
-                return          # saí da sala: o encerrar cuida
+                antigo = str(self._chamada_canal)
+                log.info("Discord: saí da sala de voz %s (por fora)", antigo)
+                self._chamada_canal = ""
+                self._ultimos_participantes = ()
+                self._ultimo_mudo = None
+                self.barramento.publicar(ev.EstadoChamada(
+                    self.conta.id, antigo, "encerrada", motivo="normal"))
+                return
             if str(canal_depois) != str(self._chamada_canal):
                 log.info("Discord: fui movido para a sala %s (era %s)",
                          canal_depois, self._chamada_canal)

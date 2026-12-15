@@ -1263,6 +1263,11 @@ class Janela(wx.Frame):
         item(m_fer, "criar_portatil", "Criar cópia &portátil...")
         item(m_fer, "desinstalar", "&Desinstalar o %s..." % NOME)
         m_fer.AppendSeparator()
+        item(m_fer, "discord_marcar_lidos",
+             "&Marcar tudo como lido no Discord...")
+        item(m_fer, "discord_sair_servidores",
+             "S&air de servidores do Discord...")
+        m_fer.AppendSeparator()
         item(m_fer, "abrir_atalhos", "Personalizar os &atalhos...")
         item(m_fer, "esconder_janela",
              "&Minimizar a janela e continuar em segundo plano")
@@ -1497,6 +1502,8 @@ class Janela(wx.Frame):
             "atualizacoes": lambda e: self._verificar_atualizacoes(),
             "instalar": lambda e: self._instalar(),
             "criar_portatil": lambda e: self._criar_portatil(),
+            "discord_marcar_lidos": lambda e: self._ferramenta_discord_marcar_lidos(),
+            "discord_sair_servidores": lambda e: self._ferramenta_discord_sair_servidores(),
             "desinstalar": lambda e: self._desinstalar(),
             "reiniciar": lambda e: self._reiniciar(),
             "sobre": lambda e: self._sobre(),
@@ -5795,6 +5802,150 @@ class Janela(wx.Frame):
                                                 "nome": nome_m})
                         canal_item, c2 = arv.GetNextChild(servidor, c2)
             servidor, cookie = arv.GetNextChild(raiz, cookie)
+        # ramo das DMs: a conversa com a mensagem mais recente vai para o
+        # topo da lista (em tempo real), preservando a seleção
+        ramo, cr = arv.GetFirstChild(raiz)
+        while ramo and ramo.IsOk():
+            dr = arv.GetItemData(ramo)
+            if dr and dr.get("tipo") == "dm_ramo":
+                cid_dm = dr.get("conta_id")
+                filhos = []
+                f, cf = arv.GetFirstChild(ramo)
+                while f and f.IsOk():
+                    filhos.append(f)
+                    f, cf = arv.GetNextChild(ramo, cf)
+                if len(filhos) > 1:
+                    def _data_dm(item):
+                        dd = arv.GetItemData(item) or {}
+                        c = self.indice.get((cid_dm, dd.get("canal")))
+                        return getattr(c, "data", 0) or 0
+                    ordenados = sorted(filhos, key=_data_dm, reverse=True)
+                    if ordenados != filhos:
+                        sel = arv.GetSelection()
+                        sel_canal = None
+                        if sel and sel.IsOk():
+                            sd = arv.GetItemData(sel)
+                            if sd and sd.get("tipo") == "dm":
+                                sel_canal = sd.get("canal")
+                        pares = [(arv.GetItemText(f),
+                                  dict(arv.GetItemData(f) or {}))
+                                 for f in ordenados]
+                        for f in filhos:
+                            arv.Delete(f)
+                        for rot, dado in pares:
+                            novo = arv.AppendItem(ramo, rot)
+                            arv.SetItemData(novo, dado)
+                            if sel_canal and dado.get("canal") == sel_canal:
+                                arv.SelectItem(novo)
+                break
+            ramo, cr = arv.GetNextChild(raiz, cr)
+
+    def _ferramenta_discord_marcar_lidos(self):
+        """Ferramentas: marca como lidas TODAS as conversas do Discord
+        (canais dos servidores e DMs) pelo ack-bulk."""
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            self.fala.falar("Conecte uma conta do Discord primeiro.",
+                            interromper=True)
+            return
+        self.fala.falar("Marcando tudo como lido no Discord...",
+                        interromper=True)
+
+        def trabalho():
+            try:
+                feitos = prov.marcar_tudo_como_lido()
+            except Exception:
+                log.error("marcar tudo como lido:\n%s",
+                          traceback.format_exc())
+                feitos = 0
+            try:
+                prov.atualizar_conversas()
+            except Exception:
+                pass
+            wx.CallAfter(self.fala.falar,
+                         "%d canais marcados como lidos." % feitos,
+                         interromper=True)
+        threading.Thread(target=trabalho, daemon=True,
+                         name="discord-marcar-lidos").start()
+
+    def _ferramenta_discord_sair_servidores(self):
+        """Ferramentas: escolher (em caixinhas) de quais servidores sair;
+        sai em sequência com pausa e atualiza a lista."""
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            self.fala.falar("Conecte uma conta do Discord primeiro.",
+                            interromper=True)
+            return
+        guilds = sorted((getattr(prov, "_guilds", {}) or {}).items(),
+                        key=lambda kv: (kv[1].get("nome") or "").lower())
+        if not guilds:
+            self.fala.falar("Nenhum servidor encontrado.", interromper=True)
+            return
+        dlg = wx.Dialog(self, title="Sair de servidores do Discord",
+                        size=(520, 560))
+        painel = wx.Panel(dlg)
+        lay = wx.BoxSizer(wx.VERTICAL)
+        lay.Add(wx.StaticText(
+            painel, label="Marque os servidores que quer deixar e clique "
+            "em Sair dos marcados."), 0, wx.ALL, 10)
+        botoes = wx.BoxSizer(wx.HORIZONTAL)
+        b_todos = wx.Button(painel, label="Marcar todos")
+        b_nenhum = wx.Button(painel, label="Desmarcar todos")
+        b_sair = wx.Button(painel, label="Sair dos marcados")
+        b_fechar = wx.Button(painel, label="Fechar")
+        for b in (b_todos, b_nenhum, b_sair, b_fechar):
+            botoes.Add(b, 0, wx.RIGHT, 6)
+        lay.Add(botoes, 0, wx.LEFT | wx.BOTTOM, 10)
+        caixas = []
+        for gid, g in guilds:
+            cb = wx.CheckBox(painel, label=g.get("nome") or gid)
+            caixas.append((cb, gid, g))
+            lay.Add(cb, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        painel.SetSizer(lay)
+        b_todos.Bind(wx.EVT_BUTTON, lambda e: [cb.SetValue(True)
+                                               for cb, _g, _d in caixas])
+        b_nenhum.Bind(wx.EVT_BUTTON, lambda e: [cb.SetValue(False)
+                                                for cb, _g, _d in caixas])
+
+        def sair(e):
+            marcados = [gid for cb, gid, _g in caixas if cb.GetValue()]
+            if not marcados:
+                self.fala.falar("Marque pelo menos um servidor.",
+                                interromper=True)
+                return
+            if wx.MessageBox(
+                    "Sair de %d servidor(es)?" % len(marcados),
+                    "Sair de servidores",
+                    wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION,
+                    dlg) != wx.YES:
+                return
+            dlg.Close()
+            self.fala.falar("Saindo de %d servidores..." % len(marcados),
+                            interromper=True)
+
+            def trabalho():
+                try:
+                    feitos = prov.sair_de_servidores(marcados)
+                except Exception:
+                    log.error("sair de servidores:\n%s",
+                              traceback.format_exc())
+                    feitos = []
+                try:
+                    prov.atualizar_conversas()
+                except Exception:
+                    pass
+                wx.CallAfter(self.fala.falar,
+                             "Saí de %d servidores." % len(feitos),
+                             interromper=True)
+            threading.Thread(target=trabalho, daemon=True,
+                             name="discord-sair-servidores").start()
+        b_sair.Bind(wx.EVT_BUTTON, sair)
+        b_fechar.Bind(wx.EVT_BUTTON, lambda e: dlg.Close())
+        dlg.Centre()
+        try:
+            dlg.ShowModal()
+        finally:
+            dlg.Destroy()
 
     def _ajustar_vista_discord(self):
         """Com a conta do Discord escolhida, a árvore de servidores e
@@ -7984,6 +8135,7 @@ class Janela(wx.Frame):
                 # o serviço informou o estado do microfone (ex.: silenciado
                 # pela sala): o botão da janela acompanha
                 c.mudo = bool(e.mudo)
+                log.info("chamada: botão do microfone -> %s", c.mudo)
                 self._atualizar_dialogo_chamada(c)
             antes = (c.video, c.camera, c.video_remoto)
             antes_pc = (c.tela, c.som_pc)
