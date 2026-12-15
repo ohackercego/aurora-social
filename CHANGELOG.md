@@ -7,6 +7,10 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.14.7
+
+- **Discord: QR consertado** — o gateway de login remoto exige o header Origin (https://discord.com) e User-Agent de navegador; o aiohttp não mandava e o Discord devolvia 403. Corrigido e provado com o hello do protocolo.
+
 ## 2026.12.14.6
 
 - **Discord: login por QR Code** — protocolo oficial remote-auth do Discord (WebSocket + RSA + ticket), desenhado nativamente na janela; token chega sozinho depois de escanear e confirmar no celular. Sem webview.
