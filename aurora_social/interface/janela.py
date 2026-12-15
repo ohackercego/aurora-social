@@ -5732,7 +5732,7 @@ class Janela(wx.Frame):
                     rotulo += " (%d)" % c.nao_lidas
                 item = arv.AppendItem(ramo, rotulo)
                 arv.SetItemData(item, {"conta_id": cid, "canal": c.id,
-                                       "nome": c.nome, "tipo": "texto"})
+                                       "nome": c.nome, "tipo": "dm"})
         # tudo recolhido, como o dono pediu: os servidores e as DMs abrem
         # no Enter (ou na seta para a direita), um de cada vez
         try:
@@ -5752,7 +5752,7 @@ class Janela(wx.Frame):
             self.fala.falar("%s, %s." % (dados["nome"], pode),
                             interromper=True)
             return
-        if dados["tipo"] != "texto":
+        if dados["tipo"] not in ("texto", "dm"):
             if dados["tipo"] == "voz":
                 try:
                     prov_sala = self.contas.provedor(dados["conta_id"])
@@ -5959,6 +5959,10 @@ class Janela(wx.Frame):
                                           self._auditoria_do_servidor_discord(
                                               dados)), it)
         menu.AppendSeparator()
+        it = menu.Append(wx.ID_ANY, "Membros do servidor...")
+        self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                      self._membros_do_servidor_discord(
+                                          dados)), it)
         it = menu.Append(wx.ID_ANY, "Estatísticas do servidor...")
         self.Bind(wx.EVT_MENU, seguro(lambda e:
                                       self._estatisticas_do_servidor_discord(
@@ -6231,6 +6235,28 @@ class Janela(wx.Frame):
                 linha_e += " — motivo: %s" % e["motivo"]
             linhas.append(linha_e)
         self._caixa_de_leitura_discord("Auditoria do servidor", linhas)
+
+    def _membros_do_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        membros = prov.membros_do_servidor(dados["guild_id"]) or []
+        linhas = ["Membros de %s" % dados["nome"],
+                  "(a lista é o que a conta recebeu do gateway — servidores "
+                  "sem interação podem vir vazios)", ""]
+        if not membros:
+            linhas.append("(nenhum membro recebido até agora)")
+        for m in membros:
+            linha_m = m["nome"]
+            partes = []
+            if m.get("cargo"):
+                partes.append(m["cargo"])
+            if m.get("bot"):
+                partes.append("bot")
+            if partes:
+                linha_m += " (%s)" % ", ".join(partes)
+            linhas.append(linha_m)
+        self._caixa_de_leitura_discord("Membros do servidor", linhas)
 
     def _ler_canal_discord(self, dados):
         cid, prov = self._conta_discord_da_vista()
