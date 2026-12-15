@@ -196,7 +196,8 @@ class ProvedorDiscord(Provedor):
         silenciados — sem esperar futuros do próprio loop."""
         try:
             self._carregar_guilds()
-            self._sincronizar_dms()
+            canais = await self._dm_canais_async()
+            self._sincronizar_dms(canais)
             self._sincronizar_lidas()
             self._sincronizar_silenciados()
         except Exception:
@@ -254,17 +255,25 @@ class ProvedorDiscord(Provedor):
         self._carregar_membros()
         self._publicar_conversas()
 
-    def _sincronizar_dms(self):
+    async def _dm_canais_async(self):
+        """(no event loop) A lista de canais privados da conta."""
+        from discord import http as http_mod
+        return await self._client.http.request(http_mod.Route(
+            "GET", "/users/@me/channels"))
+
+    def _sincronizar_dms(self, canais=None):
         """As DMs da conta, pela rota REST de canais privados (o READY da
-        biblioteca não traz a lista completa)."""
-        if not self._pronto.is_set():
-            return
-        resposta = self._rest("GET", "/users/@me/channels")
-        if resposta is None:
+        biblioteca não traz a lista completa). `canais`: a lista já lida
+        quando a chamada vem do event loop (evita o deadlock do _rest)."""
+        if canais is None:
+            if not self._pronto.is_set():
+                return
+            canais = self._rest("GET", "/users/@me/channels")
+        if canais is None:
             return
         novas = []
         with self._trava:
-            for canal in resposta or []:
+            for canal in canais or []:
                 if canal.get("type") not in (1, 3):
                     continue
                 cid = str(canal.get("id") or "")
