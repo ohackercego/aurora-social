@@ -18,6 +18,7 @@ def test_categorias_sem_repeticao_e_com_todas_as_opcoes(mod):
     assert len(cats) == len(set(cats))
     mod.cfg.salvar_conta({"id": "w1", "servico": "whatsapp"})
     mod.cfg.salvar_conta({"id": "t1", "servico": "telegram"})
+    mod.cfg.salvar_conta({"id": "d1", "servico": "discord"})
     todas = [o for c in cats for o in mod.opcoes(c)] + [
         o for c in cats for g in mod.grupos(c)
         for o in mod.opcoes_do_grupo(c, g)]

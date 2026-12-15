@@ -1902,12 +1902,20 @@ class Janela(wx.Frame):
         self.cx_filtro.Bind(wx.EVT_CHOICE, seguro(self._ao_filtro_pers))
         rot_conv = wx.StaticText(painel, label="Conversas")
         self.lista_conv = ListaDeTextos(painel, name="Conversas")
+        self.botao_perfil_discord = wx.Button(
+            painel, label="Perfil do Discord")
+        self.botao_perfil_discord.Bind(wx.EVT_BUTTON,
+                                       seguro(self._perfil_discord))
         self.arvore_discord = wx.TreeCtrl(painel, size=(280, 0),
                                           style=wx.TR_HAS_BUTTONS
                                           | wx.TR_HIDE_ROOT,
                                           name="Discord")
         self.arvore_discord.Bind(wx.EVT_TREE_ITEM_ACTIVATED,
                                  seguro(self._abrir_do_arvore_discord))
+        self.arvore_discord.Bind(wx.EVT_TREE_SEL_CHANGED,
+                                 seguro(self._selecionado_do_arvore_discord))
+        self.arvore_discord.Bind(wx.EVT_TREE_ITEM_CONTEXT_MENU,
+                                 seguro(self._menu_do_arvore_discord))
         self.rot_msgs = wx.StaticText(painel, label="Mensagens")
         if self.modo_exibicao == aparencia.VISUAL:
             from aurora_social.interface.lista_visual import ListaVisual
@@ -2001,8 +2009,10 @@ class Janela(wx.Frame):
         esq.Add(self.botao_sair, 0, wx.BOTTOM, 6)
         esq.Add(rot_conv, 0, wx.BOTTOM, 4)
         esq.Add(self.lista_conv, 1, wx.EXPAND)
+        esq.Add(self.botao_perfil_discord, 0, wx.EXPAND | wx.BOTTOM, 4)
         esq.Add(self.arvore_discord, 1, wx.EXPAND)
         self.arvore_discord.Hide()
+        self.botao_perfil_discord.Hide()
         dir_ = wx.BoxSizer(wx.VERTICAL)
         dir_.Add(self.rot_msgs, 0, wx.BOTTOM, 4)
         dir_.Add(self.lista_msgs, 3, wx.EXPAND)
@@ -5613,26 +5623,38 @@ class Janela(wx.Frame):
     def _ajustar_vista_discord(self):
         """Com a conta do Discord escolhida, a árvore de servidores e
         canais substitui a lista de conversas (as DMs entram num ramo
-        próprio); nos outros filtros, a lista volta."""
+        próprio); nos outros filtros, a lista volta. O ramo DM pode pôr a
+        lista de conversas de volta (`_vista_discord_manual`)."""
         if not hasattr(self, "arvore_discord"):
             return
         cid, prov = self._conta_discord_da_vista()
         if prov is not None:
+            if getattr(self, "_vista_discord_manual", "") == "lista":
+                self.arvore_discord.Hide()
+                self.botao_perfil_discord.Hide()
+                self.lista_conv.Show()
+                return
             if not self.arvore_discord.IsShown():
                 self.lista_conv.Hide()
                 self.arvore_discord.Show()
+                self.botao_perfil_discord.Show()
+                self.botao_perfil_discord.SetLabel(
+                    "Perfil: %s" % (prov.meu_perfil() or {}).get("nome", "")
+                    or "Perfil do Discord")
                 self.Layout()
                 self.fala.falar("Árvore do Discord.", interromper=True)
             self._popular_arvore_discord(cid, prov)
             return
         if self.arvore_discord.IsShown():
             self.arvore_discord.Hide()
+            self.botao_perfil_discord.Hide()
             self.lista_conv.Show()
             self.Layout()
 
     def _popular_arvore_discord(self, cid, prov):
-        """A árvore: um ramo por servidor com os canais, e o ramo das
-        mensagens diretas; a contagem de não lidas vem da conversa."""
+        """A árvore: um ramo por servidor com os canais, o ramo das
+        mensagens diretas e, configurável, o ramo de membros; a contagem de
+        não lidas vem da conversa."""
         arv = self.arvore_discord
         arv.DeleteAllItems()
         raiz = arv.AddRoot("Discord")
@@ -5640,11 +5662,18 @@ class Janela(wx.Frame):
         for gid, g in sorted(guilds.items(),
                              key=lambda x: x[1]["nome"].lower()):
             servidor = arv.AppendItem(raiz, g["nome"])
+            arv.SetItemData(servidor, {"conta_id": cid, "tipo": "servidor",
+                                       "guild_id": gid, "nome": g["nome"]})
             for canal in g["canais"]:
                 if canal["tipo"] == "texto":
                     rotulo = "# %s" % canal["nome"]
+                    if conv is not None and conv.somente_leitura:
+                        rotulo = "leitura, %s" % rotulo
                 else:
-                    rotulo = "🔊 %s" % canal["nome"]
+                    rotulo = "🔊 %s, %s" % (
+                        canal["nome"],
+                        "pode falar" if canal.get("pode_falar")
+                        else "só ouvir")
                 conv = self.indice.get((cid, canal["id"]))
                 if conv is not None and conv.nao_lidas:
                     rotulo += " (%d)" % conv.nao_lidas
@@ -5652,7 +5681,29 @@ class Janela(wx.Frame):
                 arv.SetItemData(item, {"conta_id": cid,
                                        "canal": canal["id"],
                                        "nome": canal["nome"],
-                                       "tipo": canal["tipo"]})
+                                       "tipo": canal["tipo"],
+                                       "pode_falar":
+                                           canal.get("pode_falar", False)})
+            if self.cfg.get("discord_mostrar_membros"):
+                membros = []
+                try:
+                    membros = prov.membros_do_servidor(gid) or []
+                except Exception:
+                    membros = []
+                if membros:
+                    ramo_m = arv.AppendItem(servidor, "Membros (%d)"
+                                            % len(membros))
+                    for mem in membros:
+                        rotulo_m = mem["nome"]
+                        if mem.get("cargo"):
+                            rotulo_m = "%s: %s" % (mem["cargo"], rotulo_m)
+                        if mem.get("bot"):
+                            rotulo_m += " [bot]"
+                        item_m = arv.AppendItem(ramo_m, rotulo_m)
+                        arv.SetItemData(item_m, {
+                            "conta_id": cid, "tipo": "membro",
+                            "user_id": mem["id"], "guild_id": gid,
+                            "nome": mem["nome"]})
         dms = []
         try:
             dms = [c for c in self.banco.conversas(cid)
@@ -5661,6 +5712,8 @@ class Janela(wx.Frame):
             dms = []
         if dms:
             ramo = arv.AppendItem(raiz, "Mensagens diretas")
+            arv.SetItemData(ramo, {"conta_id": cid, "tipo": "dm_ramo",
+                                   "nome": "Mensagens diretas"})
             for c in sorted(dms, key=lambda x: -x.data):
                 rotulo = c.nome
                 if c.nao_lidas:
@@ -5668,10 +5721,36 @@ class Janela(wx.Frame):
                 item = arv.AppendItem(ramo, rotulo)
                 arv.SetItemData(item, {"conta_id": cid, "canal": c.id,
                                        "nome": c.nome, "tipo": "texto"})
+        # tudo recolhido, como o dono pediu: os servidores e as DMs abrem
+        # no Enter (ou na seta para a direita), um de cada vez
         try:
-            arv.ExpandAll()
+            arv.CollapseAll()
         except Exception:
             pass
+
+    def _selecionado_do_arvore_discord(self, evento):
+        """A seta andou na árvore: canal de texto abre na hora (a lista de
+        mensagens aparece sem precisar clicar); canal de voz só anuncia —
+        só o Enter entra."""
+        dados = self.arvore_discord.GetItemData(evento.GetItem())
+        if dados is None:
+            return
+        if dados["tipo"] not in ("texto", "dm_ramo", "membro"):
+            pode = "pode falar" if dados.get("pode_falar") else "só ouvir"
+            self.fala.falar("%s, %s." % (dados["nome"], pode),
+                            interromper=True)
+            return
+        if dados["tipo"] != "texto":
+            self.fala.falar(dados["nome"], interromper=True)
+            return
+        conv = self.indice.get((dados["conta_id"], dados["canal"]))
+        if conv is None:
+            try:
+                conv = next(c for c in self.banco.conversas(dados["conta_id"])
+                            if c.id == dados["canal"])
+            except StopIteration:
+                return
+        self._abrir_conversa(conv)
 
     def _abrir_do_arvore_discord(self, evento):
         """Abriu um canal de texto (ou DM) na árvore: abre a conversa;
@@ -5679,16 +5758,36 @@ class Janela(wx.Frame):
         dados = self.arvore_discord.GetItemData(evento.GetItem())
         if dados is None:
             return
+        if dados.get("tipo") == "dm_ramo":
+            # o ramo das mensagens diretas volta à lista de conversas
+            # padrão (a árvore reaparece ao escolher o Discord de novo
+            # na caixa de serviço ou conta)
+            self._vista_discord_manual = "lista"
+            self.arvore_discord.Hide()
+            self.botao_perfil_discord.Hide()
+            self.lista_conv.Show()
+            self.Layout()
+            self.fala.falar("Lista de conversas do Discord.", interromper=True)
+            return
+        if dados.get("tipo") == "membro":
+            self._abrir_dm_discord(dados)
+            return
         conta_id = dados["conta_id"]
         if dados["tipo"] == "voz":
             try:
                 prov = self.contas.provedor(conta_id)
             except Exception:
                 prov = None
-            if prov is not None:
-                prov._entrar_voz(dados["canal"])
-                self.fala.falar("Entrando no canal de voz %s."
-                                % dados["nome"], interromper=True)
+            if prov is None:
+                return
+            if wx.MessageBox("Entrar no canal de voz %s?" % dados["nome"],
+                             "Discord", wx.YES_NO | wx.ICON_QUESTION,
+                             self) != wx.YES:
+                return
+            microfone, saida = self._dispositivos_da_chamada()[:2]
+            prov._entrar_voz(dados["canal"], microfone)
+            self.fala.falar("Entrando no canal de voz %s." % dados["nome"],
+                            interromper=True)
             return
         conv = self.indice.get((conta_id, dados["canal"]))
         if conv is None:
@@ -5698,6 +5797,255 @@ class Janela(wx.Frame):
             except StopIteration:
                 return
         self._abrir_conversa(conv)
+
+    # ----------------- aplicações do servidor, membros e perfil ----------
+    def _menu_do_arvore_discord(self, evento):
+        """O menu de aplicações da árvore: ações do servidor, dos membros
+        e (no canal) o silenciamento rápido."""
+        item = self.arvore_discord.GetSelection()
+        if item is None or not item.IsOk():
+            return
+        dados = self.arvore_discord.GetItemData(item)
+        if dados is None:
+            return
+        tipo = dados.get("tipo")
+        if tipo == "servidor":
+            self._menu_servidor_discord(dados)
+        elif tipo == "membro":
+            self._menu_membro_discord(dados)
+        elif tipo == "texto":
+            self._menu_canal_discord(dados)
+
+    def _menu_servidor_discord(self, dados):
+        """As aplicações do servidor: silenciar, estatísticas, sair (com
+        confirmação; sair só aparece, e o resto sempre)."""
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        gid = dados["guild_id"]
+        menu = wx.Menu()
+        try:
+            mudo = prov.silenciado_servidor(gid)
+        except Exception:
+            mudo = False
+        rotulo_sil = ("Reativar o som do servidor" if mudo
+                      else "Silenciar o servidor")
+        it = menu.Append(wx.ID_ANY, rotulo_sil)
+        self.Bind(wx.EVT_MENU, seguro(lambda e, s=not mudo:
+                                      self._silenciar_servidor_discord(
+                                          dados, s)), it)
+        it = menu.Append(wx.ID_ANY, "Estatísticas do servidor...")
+        self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                      self._estatisticas_do_servidor_discord(
+                                          dados)), it)
+        if prov.sou_admin_do_servidor(gid):
+            it = menu.Append(wx.ID_ANY, "Sair do servidor...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._sair_do_servidor_discord(
+                                              dados)), it)
+        self.PopupMenu(menu)
+        menu.Destroy()
+
+    def _menu_canal_discord(self, dados):
+        """O menu do canal na árvore: silenciar a conversa (grava no
+        servidor)."""
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        conv = self.indice.get((cid, dados["canal"]))
+        mudo = bool(conv is not None and conv.silenciada())
+        menu = wx.Menu()
+        rotulo = ("Reativar o som do canal" if mudo
+                  else "Silenciar o canal")
+        it = menu.Append(wx.ID_ANY, rotulo)
+        self.Bind(wx.EVT_MENU, seguro(lambda e: self._silenciar_canal_discord(
+            dados, not mudo)), it)
+        self.PopupMenu(menu)
+        menu.Destroy()
+
+    def _menu_membro_discord(self, dados):
+        """O menu do membro: conversa direta sempre; expulsar e banir só
+        quando a conta administra o servidor."""
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        menu = wx.Menu()
+        it = menu.Append(wx.ID_ANY, "Conversa direta")
+        self.Bind(wx.EVT_MENU, seguro(lambda e: self._abrir_dm_discord(dados)),
+                  it)
+        if prov.sou_admin_do_servidor(dados["guild_id"]):
+            it = menu.Append(wx.ID_ANY, "Expulsar do servidor...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._expulsar_do_servidor_discord(
+                                              dados)), it)
+            it = menu.Append(wx.ID_ANY, "Banir do servidor...")
+            self.Bind(wx.EVT_MENU, seguro(lambda e:
+                                          self._banir_do_servidor_discord(
+                                              dados)), it)
+        self.PopupMenu(menu)
+        menu.Destroy()
+
+    def _silenciar_servidor_discord(self, dados, silenciar):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        ok = prov.silenciar_servidor(dados["guild_id"], silenciar)
+        self.fala.falar("Servidor %s." % ("silenciado" if ok and silenciar
+                                          else "com o som reativado" if ok
+                                          else "sem mudança"), interromper=True)
+        self._aplicar_filtros(falar=False)
+
+    def _silenciar_canal_discord(self, dados, silenciar):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        ok = prov.silenciar_conversa(dados["canal"], silenciar, 0)
+        conv = self.indice.get((cid, dados["canal"]))
+        if conv is not None:
+            conv.silenciada_ate = (-1.0 if silenciar else 0.0)
+            self.banco.salvar_conversas([conv])
+        self.fala.falar("Canal %s." % ("silenciado" if ok and silenciar
+                                       else "com o som reativado" if ok
+                                       else "sem mudança no Discord; ficou "
+                                       "só no Aurora Social"),
+                        interromper=True)
+        self._aplicar_filtros(falar=False)
+
+    def _estatisticas_do_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        st = prov.estatisticas_do_servidor(dados["guild_id"])
+        if st is None:
+            wx.MessageBox("Não consegui ler as estatísticas do servidor.",
+                          "Discord", wx.OK | wx.ICON_WARNING, self)
+            return
+        linhas = ["Estatísticas de %s" % st["nome"], ""]
+        for rotulo, chave in (("Membros", "membros"),
+                              ("Canais de texto", "canais_texto"),
+                              ("Canais de voz", "canais_voz"),
+                              ("Cargos", "cargos"), ("Dono", "dono"),
+                              ("Criado em", "criado_em"),
+                              ("Descrição", "descricao")):
+            if st.get(chave) not in (None, ""):
+                linhas.append("%s: %s" % (rotulo, st[chave]))
+        self._caixa_de_leitura_discord(
+            "Estatísticas — %s" % st["nome"], linhas)
+
+    def _sair_do_servidor_discord(self, dados):
+        if wx.MessageBox("Sair do servidor %s? Esta ação não se desfaz."
+                         % dados["nome"], "Discord", wx.YES_NO
+                         | wx.ICON_WARNING, self) != wx.YES:
+            return
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        ok = prov.sair_do_servidor(dados["guild_id"])
+        self.fala.falar("Saí do servidor." if ok else
+                        "Não consegui sair do servidor.", interromper=True)
+        if ok:
+            try:
+                prov.atualizar_conversas()
+            except Exception:
+                log.exception("erro ao recarregar após sair")
+            self._aplicar_filtros(falar=False)
+
+    def _abrir_dm_discord(self, dados):
+        """Abre (ou acha) a conversa direta com o membro."""
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        ok, conv_id, nome = prov.abrir_dm_com(dados["user_id"])
+        if not ok:
+            self.fala.falar("Não consegui abrir a conversa direta com %s."
+                            % dados["nome"], interromper=True)
+            return
+        conv = self.indice.get((cid, conv_id))
+        if conv is None:
+            try:
+                conv = next(c for c in self.banco.conversas(cid)
+                            if c.id == conv_id)
+            except StopIteration:
+                from aurora_social.nucleo import modelos
+                conv = modelos.Conversa(conta_id=cid, id=conv_id, nome=nome,
+                                        servico="discord", tipo="privada")
+                self.indice[(cid, conv_id)] = conv
+        self._abrir_conversa(conv)
+
+    def _expulsar_do_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        if wx.MessageBox("Expulsar %s do servidor %s?" % (dados["nome"],
+                                                          dados.get("guild",
+                                                                    "")),
+                         "Discord", wx.YES_NO | wx.ICON_WARNING,
+                         self) != wx.YES:
+            return
+        ok = prov.expulsar_do_servidor(dados["guild_id"], dados["user_id"])
+        self.fala.falar("Expulsei %s." % dados["nome"] if ok else
+                        "Não consegui expulsar %s." % dados["nome"],
+                        interromper=True)
+
+    def _banir_do_servidor_discord(self, dados):
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        if wx.MessageBox("Banir %s do servidor? Esta ação é permanente."
+                         % dados["nome"], "Discord", wx.YES_NO
+                         | wx.ICON_WARNING, self) != wx.YES:
+            return
+        ok = prov.banir_do_servidor(dados["guild_id"], dados["user_id"])
+        self.fala.falar("Bani %s." % dados["nome"] if ok else
+                        "Não consegui banir %s." % dados["nome"],
+                        interromper=True)
+
+    def _perfil_discord(self, evento=None):
+        """A caixa de leitura do perfil da conta do Discord: as informações
+        estruturadas e o estado das configurações do Discord."""
+        cid, prov = self._conta_discord_da_vista()
+        if prov is None:
+            return
+        perfil = prov.meu_perfil() or {}
+        linhas = ["Perfil da conta do Discord", ""]
+        for rotulo, chave in (("Nome", "nome"), ("Usuário", "usuario"),
+                              ("Id", "id"), ("Criado em", "criado_em"),
+                              ("Servidores", "servidores"),
+                              ("Canais de texto", "canais_texto"),
+                              ("Mensagens diretas", "conversas_diretas")):
+            if perfil.get(chave) not in (None, ""):
+                linhas.append("%s: %s" % (rotulo, perfil[chave]))
+        linhas.append("")
+        linhas.append("Configurações do Discord")
+        linhas.append("(Ferramentas > Configurações > Discord)")
+        for chave, rotulo in (("discord_sincronizar_lidas",
+                               "Sincronizar as não lidas"),
+                              ("discord_sincronizar_silenciados",
+                               "Puxar os silenciados"),
+                              ("discord_mostrar_membros",
+                               "Mostrar a lista de membros")):
+            linhas.append("%s: %s" % (rotulo,
+                                      "sim" if self.cfg.get(chave)
+                                      else "não"))
+        self._caixa_de_leitura_discord("Perfil do Discord", linhas)
+
+    def _caixa_de_leitura_discord(self, titulo, linhas):
+        """A caixa somente leitura (perfil, estatísticas): o texto inteiro
+        numa caixa que o leitor de tela lê como campo só de leitura."""
+        dlg = wx.Dialog(self, title=titulo, size=(560, 480))
+        painel = wx.Panel(dlg)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        caixa = wx.TextCtrl(painel, size=(-1, 400),
+                            style=wx.TE_MULTILINE | wx.TE_READONLY)
+        caixa.SetValue("\n".join(linhas))
+        sizer.Add(caixa, 1, wx.EXPAND | wx.ALL, 10)
+        fechar = wx.Button(painel, wx.ID_OK, "Fechar")
+        fechar.SetDefault()
+        fechar.Bind(wx.EVT_BUTTON, lambda e: dlg.EndModal(wx.ID_OK))
+        sizer.Add(fechar, 0, wx.ALIGN_RIGHT | wx.ALL, 8)
+        painel.SetSizer(sizer)
+        dlg.ShowModal()
+        dlg.Destroy()
 
     def _aplicar_filtros(self, falar=True):
         self._ordenar()

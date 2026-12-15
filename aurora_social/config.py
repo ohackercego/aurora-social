@@ -1517,6 +1517,26 @@ OPCOES = (
           ((50, "50 MB"), (100, "100 MB"), (500, "500 MB"),
            (100000, "Nunca perguntar")),
           grupo="Download de mídias"),
+    Opcao("discord_sincronizar_lidas", "Sincronizar as não lidas com o Discord",
+          "Discord", True,
+          "Ao conectar e a cada atualização, o Aurora Social pergunta ao "
+          "read-state do Discord o que você já leu e conta as mensagens que "
+          "ficam depois disso. Desligado, vale a contagem feita aqui.",
+          servico="discord"),
+    Opcao("discord_sincronizar_silenciados",
+          "Puxar os silenciados do Discord", "Discord", True,
+          "A leitura das configurações do usuário em cada servidor traz o "
+          "que está silenciado lá: os canais silenciados chegam em silêncio "
+          "(sem aviso de mensagem nova). Desligado, vale o silenciamento "
+          "feito aqui. A sincronia roda ao conectar e na atualização das "
+          "conversas.",
+          servico="discord"),
+    Opcao("discord_mostrar_membros", "Mostrar a lista de membros na árvore",
+          "Discord", False,
+          "Cada servidor ganha um ramo Membros na árvore, com a lista do "
+          "servidor. No menu de um membro: abrir conversa direta; se você "
+          "for administrador do servidor, também expulsar e banir.",
+          servico="discord"),
 )
 
 from aurora_social.nucleo import aparencia as _aparencia  # noqa: E402

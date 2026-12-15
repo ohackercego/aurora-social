@@ -36,6 +36,8 @@ WXK_UP, WXK_DOWN, WXK_HOME, WXK_END, WXK_PAGEUP, WXK_PAGEDOWN = range(
 LC_REPORT = LC_SINGLE_SEL = LC_NO_HEADER = LC_VIRTUAL = 0
 EVT_LIST_ITEM_ACTIVATED = object()
 EVT_TREE_ITEM_ACTIVATED = object()
+EVT_TREE_SEL_CHANGED = object()
+EVT_TREE_ITEM_CONTEXT_MENU = object()
 EVT_CLOSE = EVT_CHAR_HOOK = EVT_MENU = EVT_LISTBOX_DCLICK = object()
 EVT_CONTEXT_MENU = EVT_KEY_DOWN = EVT_BUTTON = EVT_LISTBOX = EVT_KILL_FOCUS = object()
 EVT_CHILD_FOCUS = EVT_LEFT_DOWN = object()
@@ -104,7 +106,13 @@ class Janela:
                 self.ligacoes_por_id[(a[0], id_)] = a[1]
 
     def Show(self, v=True):
-        self.visivel = v
+        self.visivel = bool(v)
+
+    def Hide(self):
+        self.visivel = False
+
+    def IsShown(self):
+        return bool(getattr(self, "visivel", True))
 
     def Layout(self):
         pass

@@ -26,7 +26,10 @@ import json
 import logging
 import os
 import threading
+import time
 from collections import deque
+
+from aurora_social import config as config_global
 
 from aurora_social.provedores.base import (Provedor, ErroMidia,
                                            DownloadCancelado)
@@ -73,6 +76,8 @@ class ProvedorDiscord(Provedor):
         self._enviadas = deque(maxlen=200)   # ids publicados naqui (eco vira)
         self._voz = None
         self._nomes = {}           # id do usuário -> nome (cache p/ reações)
+        self._membros = {}         # id do servidor -> [{id, nome, cargo, bot}]
+        self._admin = {}           # id do servidor -> bool
 
     # ------------------------------------------------------------ ciclo
     def iniciar(self):
@@ -213,14 +218,31 @@ class ProvedorDiscord(Provedor):
         self._guilds = {}
         for guild in self._client.guilds:
             canais = []
+            eu = getattr(guild, "me", None)
             for canal in guild.text_channels:
+                posso = True
+                if eu is not None:
+                    try:
+                        posso = bool(canal.permissions_for(
+                            eu).send_messages)
+                    except Exception:
+                        posso = True
                 canais.append({"id": str(canal.id), "nome": canal.name,
-                               "tipo": "texto"})
+                               "tipo": "texto", "posso_enviar": posso})
             for canal in guild.voice_channels:
+                pode_falar = False
+                if eu is not None:
+                    try:
+                        permissoes = canal.permissions_for(eu)
+                        pode_falar = bool(permissoes.connect
+                                          and permissoes.speak)
+                    except Exception:
+                        pode_falar = False
                 canais.append({"id": str(canal.id), "nome": canal.name,
-                               "tipo": "voz"})
+                               "tipo": "voz", "pode_falar": pode_falar})
             self._guilds[str(guild.id)] = {
                 "nome": guild.name, "canais": canais}
+        self._carregar_membros()
         self._publicar_conversas()
 
     def _sincronizar_dms(self):
@@ -265,6 +287,8 @@ class ProvedorDiscord(Provedor):
     def _sincronizar_lidas(self):
         """As não lidas do read-state do Discord (last_acked_id) sobre as
         guardadas aqui: conta as mensagens dos outros depois do último ack."""
+        if not config_global.get("discord_sincronizar_lidas"):
+            return
         if self._client is None:
             return
         try:
@@ -303,6 +327,8 @@ class ProvedorDiscord(Provedor):
                 self.banco.salvar_conversas(mudaram)
             except Exception:
                 log.exception("erro ao salvar as não lidas")
+            log.info("Discord: não lidas sincronizadas em %d conversas",
+                     len(mudaram))
             self.barramento.publicar(ev.ConversasAtualizadas(self.conta.id))
 
     def _rest(self, metodo, rota, corpo=None, **params):
@@ -328,6 +354,8 @@ class ProvedorDiscord(Provedor):
     def _sincronizar_silenciados(self):
         """(thread do provedor) Os silenciados da conta do Discord, via REST
         sincronizada (o atualizar_conversas chama daqui, não do loop)."""
+        if not config_global.get("discord_sincronizar_silenciados"):
+            return
         mudaram = []
         for gid, convs in self._guilds_com_conversas().items():
             ajustes = self._rest(
@@ -400,6 +428,170 @@ class ProvedorDiscord(Provedor):
                 return gid
         return ""
 
+    # ------------------------------------------------------ servidor/membros
+    def _guild_obj(self, gid):
+        if self._client is None:
+            return None
+        try:
+            return self._client.get_guild(int(gid))
+        except (ValueError, TypeError):
+            return None
+
+    def _carregar_membros(self):
+        """A lista de membros por servidor (com o cargo principal) e se a
+        conta é administradora — para a árvore e para os menus."""
+        self._membros = {}
+        self._admin = {}
+        if self._client is None:
+            return
+        for guild in self._client.guilds:
+            gid = str(guild.id)
+            try:
+                self._admin[gid] = bool(guild.me.guild_permissions
+                                        .administrator or
+                                        guild.me.guild_permissions
+                                        .manage_guild)
+            except Exception:
+                self._admin[gid] = False
+            membros = []
+            for membro in list(getattr(guild, "members", []) or [])[:2000]:
+                cargo = ""
+                try:
+                    cargo = getattr(membro.top_role, "name", "") or ""
+                    if cargo == "@everyone":
+                        cargo = ""
+                except Exception:
+                    cargo = ""
+                nome = getattr(membro, "display_name", "") or ""
+                with self._trava:
+                    self._nomes[str(membro.id)] = nome
+                membros.append({"id": str(membro.id), "nome": nome,
+                                "cargo": cargo,
+                                "bot": bool(getattr(membro, "bot", False))})
+            self._membros[gid] = membros
+
+    def membros_do_servidor(self, gid):
+        """[(id, nome, cargo, bot)] dos membros do servidor."""
+        return list(self._membros.get(str(gid), []))
+
+    def sou_admin_do_servidor(self, gid):
+        return bool(self._admin.get(str(gid)))
+
+    def sair_do_servidor(self, gid):
+        """Sai (deixa) o servidor: DELETE /users/@me/guilds/{id}."""
+        resposta = self._rest("DELETE", "/users/@me/guilds/{guild_id}",
+                              guild_id=int(gid))
+        return resposta is not None
+
+    def expulsar_do_servidor(self, gid, user_id):
+        """Expulsa o membro do servidor (precisa ser administrador)."""
+        resposta = self._rest(
+            "DELETE", "/guilds/{guild_id}/members/{user_id}",
+            guild_id=int(gid), user_id=int(user_id))
+        return resposta is not None
+
+    def banir_do_servidor(self, gid, user_id, motivo=""):
+        """Bane o membro do servidor (precisa ser administrador)."""
+        resposta = self._rest(
+            "PUT", "/guilds/{guild_id}/bans/{user_id}",
+            corpo={"reason": motivo or ""} if motivo else None,
+            guild_id=int(gid), user_id=int(user_id))
+        return resposta is not None
+
+    def silenciado_servidor(self, gid):
+        """O mute atual do servidor nas configurações do usuário
+        (False quando não deu para ler)."""
+        ajustes = self._rest(
+            "GET", "/users/@me/guilds/{guild_id}/settings", guild_id=int(gid))
+        if ajustes is None:
+            return False
+        return bool((ajustes or {}).get("muted"))
+
+    def silenciar_servidor(self, gid, silenciar):
+        """Muda o mute do servidor todo nas configurações do usuário."""
+        ajustes = self._rest(
+            "GET", "/users/@me/guilds/{guild_id}/settings", guild_id=int(gid))
+        if ajustes is None:
+            return False
+        corpo = {"muted": bool(silenciar)}
+        if silenciar:
+            corpo["mute_config"] = {"end_time": None,
+                                    "selected_time_window": None}
+        resposta = self._rest(
+            "PATCH", "/users/@me/guilds/{guild_id}/settings", corpo=corpo,
+            guild_id=int(gid))
+        return resposta is not None
+
+    def estatisticas_do_servidor(self, gid):
+        """As contagens do servidor, para a caixa de estatísticas."""
+        guild = self._guild_obj(gid)
+        if guild is None:
+            return None
+        dono = ""
+        try:
+            dono = getattr(guild.owner, "display_name", "") or ""
+        except Exception:
+            dono = ""
+        return {
+            "nome": guild.name,
+            "membros": int(getattr(guild, "member_count", 0) or 0),
+            "canais_texto": len(getattr(guild, "text_channels", []) or []),
+            "canais_voz": len(getattr(guild, "voice_channels", []) or []),
+            "cargos": len(getattr(guild, "roles", []) or []),
+            "dono": dono,
+            "criado_em": (guild.created_at.strftime("%d/%m/%Y")
+                          if getattr(guild, "created_at", None) else ""),
+            "descricao": getattr(guild, "description", "") or "",
+        }
+
+    async def _dm_async(self, user_id):
+        usuario = await self._client.fetch_user(int(user_id))
+        canal = await usuario.create_dm()
+        return canal
+
+    def abrir_dm_com(self, user_id):
+        """Abre (ou acha) a conversa direta com a pessoa. Devolve
+        (ok, conversa_id, nome) — ok falso quando o Discord recusou."""
+        if not self._pronto.is_set():
+            return False, "", ""
+        futuro = asyncio.run_coroutine_threadsafe(
+            self._dm_async(user_id), self._loop)
+        try:
+            canal = futuro.result(20)
+        except Exception:
+            log.exception("erro ao abrir a conversa direta no Discord")
+            return False, "", ""
+        if canal is None:
+            return False, "", ""
+        cid = str(canal.id)
+        nome = (getattr(getattr(canal, "recipient", None),
+                        "display_name", None)
+                or getattr(self, "_nomes", {}).get(str(user_id))
+                or "Conversa direta")
+        self._conversa_de(cid, nome, "privada")
+        return True, cid, nome
+
+    def meu_perfil(self):
+        """O perfil da conta (nome, id, contagens) para a caixa de leitura."""
+        if self._client is None or self._client.user is None:
+            return None
+        usuario = self._client.user
+        perfil = {
+            "nome": getattr(usuario, "display_name", "") or "",
+            "usuario": getattr(usuario, "name", "") or "",
+            "id": str(getattr(usuario, "id", "") or ""),
+            "servidores": len(self._client.guilds),
+            "canais_texto": sum(len(g["canais"]) for g in
+                                self._guilds.values()),
+            "conversas_diretas": len(self._membros) and sum(
+                len(v) for v in self._membros.values()) or 0,
+        }
+        try:
+            perfil["criado_em"] = usuario.created_at.strftime("%d/%m/%Y")
+        except Exception:
+            perfil["criado_em"] = ""
+        return perfil
+
     def _publicar_conversas(self):
         """Os canais de texto como conversas do Aurora (a lista de conversas
         da interface usa o mesmo caminho dos outros serviços). Preserva
@@ -428,6 +620,7 @@ class ProvedorDiscord(Provedor):
                     conv.nome = nome
                     conv.tipo = "grupo"
                     conv.servico = "discord"
+                    conv.somente_leitura = not canal.get("posso_enviar", True)
                 convs.append(conv)
         if convs:
             try:
@@ -524,6 +717,21 @@ class ProvedorDiscord(Provedor):
             self.banco.salvar_mensagens([msg])
         except Exception:
             log.exception("erro ao salvar a mensagem enviada")
+        if anexo and getattr(anexo, "caminho", None) and \
+                os.path.isfile(anexo.caminho):
+            # a cópia da mídia enviada: sem registrar, a mensagem fica
+            # "não abrível" (o gerente de mídias acha que falta baixar)
+            try:
+                from aurora_social.midia import armazem
+                destino = armazem.guardar_enviada(
+                    msg, anexo.caminho,
+                    mover=bool(getattr(anexo, "temporario", False)))
+                self.banco.registrar_midia(
+                    msg.conta_id, msg.conversa_id, msg.id, msg.tipo, destino,
+                    os.path.getsize(destino), time.time())
+            except Exception:
+                log.exception("não consegui guardar a cópia da mídia enviada",
+                              exc_info=True)
         conv = self._conversas.get(conversa_id)
         self.barramento.publicar(ev.MensagemNova(
             msg, conversa=conv, enviada_daqui=True))
@@ -572,7 +780,8 @@ class ProvedorDiscord(Provedor):
         except Exception:
             log.exception("erro ao guardar a mensagem")
         self.barramento.publicar(ev.MensagemNova(
-            msg, conversa=conv, enviada_daqui=False))
+            msg, conversa=conv, enviada_daqui=False,
+            silenciosa=conv.silenciada()))
 
     def _mensagem_do_discord(self, conversa_id, m):
         tipo = modelos.TEXTO
