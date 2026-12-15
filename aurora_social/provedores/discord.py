@@ -1582,6 +1582,32 @@ class ProvedorDiscord(Provedor):
         # o texto legível: emojis custom (<:nome:id>) viram :nome: e as
         # menções de usuário/canal resolvem pelo que a conta conhece
         texto = m.content or ""
+        # mensagens de sistema do Discord (tipo diferente de 0, como "tal
+        # pessoa fixou uma mensagem neste canal") vêm SEM conteúdo: sem
+        # isto a linha na lista fica só com a hora ("15:17")
+        if not texto:
+            try:
+                tipo_msg = int(getattr(m.type, "value", m.type or 0))
+            except Exception:
+                tipo_msg = 0
+            texto = {
+                1: "entrou na conversa",
+                2: "saiu da conversa",
+                3: "iniciou uma chamada",
+                4: "mudou o nome do canal",
+                5: "mudou o ícone do canal",
+                6: "fixou uma mensagem neste canal",
+                7: "entrou no servidor",
+                8: "impulsionou o servidor",
+                9: "impulsionou o servidor",
+                10: "impulsionou o servidor",
+                11: "impulsionou o servidor",
+                12: "seguiu este canal",
+                18: "criou um tópico",
+                27: "iniciou uma apresentação",
+                28: "encerrou a apresentação",
+                46: "encerrou uma enquete",
+            }.get(tipo_msg, "") if tipo_msg else ""
         texto = re.sub(r"<a?:([^\W\d_][\w]*):\d+>", r":\1:", texto)
 
         def _nome_da_mencao(match):
