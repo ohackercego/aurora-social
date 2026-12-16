@@ -756,6 +756,11 @@ class Janela(wx.Frame):
         dialogos.abrir_por_dentro = self._abrir_link_por_dentro
         self.rascunhos = {}           # texto nao enviado de cada conversa
         self.indice = {}              # chave -> Conversa
+        # comunidades do WhatsApp agrupadas na lista (so na memoria, refeitas
+        # a cada _ordenar): item da comunidade e seus grupos
+        self._comunidades = {}        # chave da comunidade -> Conversa
+        self._membros = {}            # chave da comunidade -> [Conversa]
+        self._ocultas = set()         # chaves dos grupos dentro delas
         self.previas = {}      # chave -> (data, trecho, autor, estado da ultima)
         self._previa_ids = {}  # chave -> id da mensagem da previa (desempate)
         self._previas_lidas = False   # as do banco ja foram lidas?
@@ -3265,6 +3270,8 @@ class Janela(wx.Frame):
     def _topicos_de(self, conv):
         """Conversas dos topicos de um grupo com topicos (Telegram), as
         fixadas e mais recentes primeiro; vazio nas outras conversas."""
+        if conv.chave in self._membros:
+            return self._membros[conv.chave]
         prefixo = conv.id + "#"
         return sorted((c for c in self.indice.values()
                        if c.conta_id == conv.conta_id
@@ -3278,11 +3285,15 @@ class Janela(wx.Frame):
         topicos = self._topicos_de(conv)
         if not topicos:
             return conv
-        rotulos = [t.nome.split(" › ", 1)[-1] + (
+        da_comunidade = conv.chave in self._membros
+        rotulos = [("Avisos" if da_comunidade and t.nome.startswith(
+            "Avisos - ") else t.nome.split(" › ", 1)[-1]) + (
             ", %d não lidas" % t.nao_lidas if t.nao_lidas > 1 else
             ", 1 não lida" if t.nao_lidas == 1 else "") for t in topicos]
         dlg = wx.SingleChoiceDialog(
-            self, "Escolha o tópico de %s." % conv.nome, "Tópicos", rotulos)
+            self, "Escolha o grupo de %s." % conv.nome if da_comunidade
+            else "Escolha o tópico de %s." % conv.nome,
+            "Grupos da comunidade" if da_comunidade else "Tópicos", rotulos)
         try:
             if dlg.ShowModal() != wx.ID_OK:
                 return None
@@ -3312,6 +3323,7 @@ class Janela(wx.Frame):
         posicoes = self._posicoes_das_fixadas() \
             if self.cfg.get("manter_posicao_fixadas") else None
         self._online_set = frozenset(self.online.online())
+        self._agrupar_comunidades()
         if self._online_atual():
             # contatos online: em ordem alfabetica, e tambem as pessoas dos
             # grupos que ainda nao tem conversa
@@ -3327,13 +3339,49 @@ class Janela(wx.Frame):
             self._atualizar_titulo()
             return
         self.conversas = sorted(
-            (c for c in self.indice.values()
-             if "#" not in c.id and (
+            (c for c in (*self.indice.values(), *self._comunidades.values())
+             if "#" not in c.id and c.chave not in self._ocultas and (
                  c.chave == self.atual
                  or self._passa_nos_filtros(c, favoritas))),
             key=lambda c: (not c.fixada, posicoes.get(_chave_em_texto(c), 0)
                            if posicoes is not None and c.fixada else -c.data))
         self._atualizar_titulo()
+
+    def _agrupar_comunidades(self):
+        """Opcao "Agrupar os grupos de uma comunidade": os grupos da mesma
+        comunidade do WhatsApp (ao menos dois) saem da lista e entram num item
+        so, com a soma das nao lidas. O item existe so aqui, na memoria.
+        Com busca, nas arquivadas e nas trancadas, ficam soltos."""
+        self._comunidades, self._membros, self._ocultas = {}, {}, set()
+        if not self.cfg.get("agrupar_comunidades") or self.busca or \
+                self._online_atual():
+            return
+        grupos = {}
+        for c in self.indice.values():
+            if c.comunidade_pai and not c.arquivada and not c.trancada \
+                    and "#" not in c.id:
+                grupos.setdefault((c.conta_id, c.comunidade_pai),
+                                  []).append(c)
+        for chave, filhos in grupos.items():
+            if len(filhos) < 2 or chave in self.indice:
+                continue
+            filhos.sort(key=lambda c: (not c.nome.startswith("Avisos - "),
+                                       not c.fixada, -c.data))
+            recente = max(filhos, key=lambda c: c.data)
+            nome = next((c.comunidade_nome for c in filhos
+                         if c.comunidade_nome), "") or "Comunidade"
+            item = m.Conversa(
+                chave[0], chave[1], nome, filhos[0].servico, "grupo",
+                nao_lidas=sum(c.nao_lidas for c in filhos),
+                data=recente.data, comunidade=True,
+                citacoes=sum(min(c.citacoes, c.nao_lidas) for c in filhos),
+                silenciada_ate=-1 if all(c.silenciada() for c in filhos)
+                else 0)
+            self._comunidades[chave] = item
+            self._membros[chave] = filhos
+            self._ocultas.update(c.chave for c in filhos)
+            if recente.chave in self.previas:
+                self.previas[item.chave] = self.previas[recente.chave]
 
     def _posicoes_das_fixadas(self):
         """{"conta|conversa": posicao} das conversas fixadas, na ordem
@@ -3889,6 +3937,9 @@ class Janela(wx.Frame):
                 ", algumas só no TeleZapp" if so_aqui else "")
         elif acao == "fixar":
             fixar = not all(c.fixada for c in convs)
+            if fixar and not self._confirmar_limite_de_fixadas(convs):
+                self.fala.falar("Não fixei.", interromper=True)
+                return
             for c in convs:
                 self._aplicar_fixar(c, fixar)
             texto = "%s %s." % (quantas, "fixadas" if fixar else "desafixadas")
@@ -4161,6 +4212,18 @@ class Janela(wx.Frame):
             return
         conv = conv or self._conversa_em_foco()
         if conv is None:
+            i = self.lista_conv.GetSelection()
+            pai = self._comunidades.get(self._chaves_conv[i]) \
+                if 0 <= i < len(self._chaves_conv) else None
+            if pai is not None:
+                lidos = [f for f in self._membros[pai.chave] if f.nao_lidas]
+                for filho in lidos:
+                    self._avisar_leitura(filho)
+                    self._depois_de_mudar_conversa(filho)
+                self.fala.falar("Grupos da comunidade marcados como lidos."
+                                if lidos else "Esta comunidade não tem "
+                                "mensagens não lidas.", interromper=True)
+                return
             self.fala.falar("Nenhuma conversa selecionada.")
             return
         if not conv.nao_lidas:
@@ -4252,6 +4315,39 @@ class Janela(wx.Frame):
             "O serviço não aceitou. A mudança ficou só no TeleZapp.")
         return desarquivar
 
+    MAX_CONVERSAS_FIXADAS_WHATSAPP = 3
+
+    def _passa_do_limite_de_fixadas(self, convs):
+        """True se fixar `convs` deixa alguma conta do WhatsApp com mais de
+        3 conversas fixadas: o WhatsApp so aceita 3 e desfixa a mais
+        antiga."""
+        por_conta = {}
+        for c in convs:
+            if c.servico == "whatsapp" and not c.fixada:
+                por_conta.setdefault(c.conta_id, set()).add(c.chave)
+        for conta, novas in por_conta.items():
+            ja = sum(1 for c in self.indice.values()
+                     if c.conta_id == conta and c.fixada
+                     and c.servico == "whatsapp" and c.chave not in novas)
+            if ja + len(novas) > self.MAX_CONVERSAS_FIXADAS_WHATSAPP:
+                return True
+        return False
+
+    def _confirmar_limite_de_fixadas(self, convs):
+        """Pergunta antes de fixar alem do limite do WhatsApp. True segue."""
+        if not self._passa_do_limite_de_fixadas(convs):
+            return True
+        log.info("fixar: limite de 3 do WhatsApp, pergunta aberta")
+        r = wx.MessageBox(
+            "O WhatsApp só permite 3 conversas fixadas, e já há 3 "
+            "(ou esta escolha passa de 3). Se continuar, o WhatsApp "
+            "desafixa a fixada mais antiga. Quer fixar mesmo assim?",
+            "Limite de conversas fixadas",
+            wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING, self)
+        log.info("fixar: limite respondido (%s)",
+                 "sim" if r == wx.YES else "não")
+        return r == wx.YES
+
     def _fixar_conversa(self, conv=None):
         """Fixa a conversa no topo da lista, ou a desafixa; o servico e
         avisado."""
@@ -4262,6 +4358,9 @@ class Janela(wx.Frame):
             self.fala.falar("Nenhuma conversa selecionada.")
             return
         fixar = not conv.fixada
+        if fixar and not self._confirmar_limite_de_fixadas([conv]):
+            self.fala.falar("Não fixei.", interromper=True)
+            return
         desarquivou = self._aplicar_fixar(conv, fixar)
         self._depois_de_mudar_conversa(conv)
         self.fala.falar("Conversa fixada e desarquivada." if desarquivou
@@ -8166,6 +8265,11 @@ class Janela(wx.Frame):
         conv = self._conversa_selecionada()
         if conv is None:
             i = self.lista_conv.GetSelection()
+            conv = self._comunidades.get(self._chaves_conv[i]) \
+                if 0 <= i < len(self._chaves_conv) else None
+            if conv is not None:
+                self._abrir_conversa(conv)
+                return
             extra = self._online_extras.get(self._chaves_conv[i]) \
                 if 0 <= i < len(self._chaves_conv) else None
             if extra is None:
@@ -8293,7 +8397,16 @@ class Janela(wx.Frame):
         para a lista de topicos do grupo, sem sair dele; Esc ali fecha."""
         aberta = self.atual
         self._fechar_conversa()
-        if aberta is None or "#" not in aberta[1]:
+        if aberta is None:
+            return
+        if "#" not in aberta[1]:
+            # grupo de uma comunidade agrupada: volta a escolher o grupo
+            filho = self.indice.get(aberta)
+            pai = (aberta[0], filho.comunidade_pai) if filho else None
+            if pai in self._comunidades and aberta in self._ocultas:
+                self._abrir_conversa(self._comunidades[pai])
+                if self.atual is None and pai in self._chaves_conv:
+                    self.lista_conv.SetSelection(self._chaves_conv.index(pai))
             return
         grupo = (aberta[0], aberta[1].split("#")[0])
         conv = self.indice.get(grupo)

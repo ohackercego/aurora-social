@@ -6399,6 +6399,48 @@ def test_esc_no_topico_volta_para_a_lista_de_topicos_do_grupo(j):
     assert j.lista_conv.GetSelection() == j._chaves_conv.index(("t1", "-100"))
 
 
+def _grupo_da_comunidade(id, nome, nao_lidas, data, pai="99@g.us"):
+    c = m.Conversa("t1", id, nome, "whatsapp", "grupo",
+                   nao_lidas=nao_lidas, data=data)
+    c.comunidade, c.comunidade_pai, c.comunidade_nome = True, pai, "BETCLUB"
+    return c
+
+
+def test_comunidade_vira_um_item_na_lista_e_pergunta_o_grupo(j):
+    j.b.publicar(ev.ConversasAtualizadas("t1", [
+        conv("10", "Ana", data=AGORA - 10),
+        _grupo_da_comunidade("1@g.us", "Avisos - BETCLUB", 2, AGORA - 50),
+        _grupo_da_comunidade("2@g.us", "Entradas", 1, AGORA - 5)]))
+    assert j.lista_conv.itens[0].startswith("BETCLUB")
+    assert "3 não lidas" in j.lista_conv.itens[0]
+    assert len(j.lista_conv.itens) == 2
+    wx_falso.escolha_lista[0] = 0               # o primeiro: Avisos
+    try:
+        j._abrir_conversa(j._comunidades[("t1", "99@g.us")])
+        assert j.atual == ("t1", "1@g.us")
+        wx_falso.escolha_lista[0] = 1           # Esc: escolhe Entradas
+        j._esc_da_conversa()
+        assert j.atual == ("t1", "2@g.us")
+        wx_falso.resposta_lista[0] = wx_falso.ID_CANCEL
+        j._esc_da_conversa()                    # Esc na lista de grupos
+    finally:
+        wx_falso.escolha_lista[0] = 0
+        wx_falso.resposta_lista[0] = wx_falso.ID_OK
+    assert j.atual is None
+
+
+def test_comunidade_fica_solta_sem_a_opcao_ou_com_um_grupo_so(j):
+    lista = [conv("10", "Ana", data=AGORA - 10),
+             _grupo_da_comunidade("1@g.us", "Avisos - BETCLUB", 0, AGORA - 50),
+             _grupo_da_comunidade("2@g.us", "Entradas", 0, AGORA - 5)]
+    j.cfg.set("agrupar_comunidades", False)
+    j.b.publicar(ev.ConversasAtualizadas("t1", lista))
+    assert len(j.lista_conv.itens) == 3 and not j._comunidades
+    j.cfg.set("agrupar_comunidades", True)
+    j.b.publicar(ev.ConversasAtualizadas("t1", lista[:2]))
+    assert len(j.lista_conv.itens) == 2 and not j._comunidades
+
+
 def test_gerenciar_contatos_busca_por_nome_e_telefone(monkeypatch):
     from telezapp.interface import contatos
 
@@ -7889,6 +7931,35 @@ def test_fixar_pede_o_prazo_quando_o_servico_exige(j, monkeypatch):
     m.atualizar_extras(x, fixada=True)
     j._fixar_mensagem(x)               # desafixar nao pergunta
     assert pedidos[-1] == ("5", False, 0)
+
+
+def test_fixar_a_quarta_do_whatsapp_pergunta(j):
+    convs = [m.Conversa("w1", "%d@s.whatsapp.net" % i, "C%d" % i, "whatsapp")
+             for i in range(4)]
+    for c in convs[:3]:
+        c.fixada = True
+    for c in convs:
+        j.indice[c.chave] = c
+    avisos = []
+    j._avisar_conta = lambda *a, **k: avisos.append(a)
+    j._depois_de_mudar_conversa = lambda c: None
+    antes = len(wx_falso.mensagens)
+    wx_falso.resposta_messagebox[0] = wx_falso.NO
+    j._fixar_conversa(convs[3])
+    assert len(wx_falso.mensagens) == antes + 1
+    assert "desafixa" in wx_falso.mensagens[-1]
+    assert not convs[3].fixada and avisos == []
+    wx_falso.resposta_messagebox[0] = wx_falso.YES
+    j._fixar_conversa(convs[3])
+    assert convs[3].fixada and len(avisos) == 1
+    # a terceira nao pergunta, nem desafixar
+    convs[2].fixada = False
+    convs[3].fixada = False
+    wx_falso.resposta_messagebox[0] = wx_falso.NO
+    n = len(wx_falso.mensagens)
+    j._fixar_conversa(convs[3])
+    assert len(wx_falso.mensagens) == n and convs[3].fixada
+    wx_falso.resposta_messagebox[0] = wx_falso.NO
 
 
 def test_fixar_sem_servico_avisa(j):
