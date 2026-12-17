@@ -139,7 +139,8 @@ class DialogoContas(wx.Dialog):
 
     def _ativou(self, evt):
         evt.Skip()
-        if evt.GetActive() and not self.IsDestroyed():
+        # objeto wx ja destruido e falso (wx nao tem IsDestroyed)
+        if evt.GetActive() and self:
             self._preencher(self.lista.GetSelection())
 
     def _clicou_excluir(self, evt):

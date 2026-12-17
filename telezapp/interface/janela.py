@@ -97,6 +97,7 @@ from telezapp.nucleo import codigo_secreto
 from telezapp.nucleo import lista_conversas as lista_conv_nucleo
 from telezapp.nucleo import online as online_nucleo
 from telezapp.nucleo import lista_mensagens as lista_msg_nucleo
+from telezapp.nucleo import threads as threads_nucleo
 from telezapp.nucleo import depuracao
 from telezapp.nucleo import trazer_contatos
 from telezapp.nucleo import grupo as ng
@@ -775,6 +776,8 @@ class Janela(wx.Frame):
         self.marcador_id = None       # id da 1a nao lida (quando conhecido)
         self._formas_cache = {}       # (conta, remetente) -> enderecos dele
         self._filtro_autor = None     # {"nome", "formas", "minha"}: so as dele
+        self._thread = None           # id da raiz da thread aberta
+        self._respostas_das_raizes = {}   # raiz -> respostas (so com threads)
         self.esperando_servidor = False
         self.selecao_automatica = True
         self._itens_msgs = []         # texto de cada item da lista
@@ -6071,6 +6074,8 @@ class Janela(wx.Frame):
         if self._conversa_muda(conv, aberta):
             return        # arquivada ou trancada: sem som, fala nem aviso
         aviso = self._texto_do_aviso(msg, conv, aberta)
+        if aberta and msg.id not in self.mapa and self._threads_ativas():
+            aviso += " (em uma thread)"   # a lista nao a mostra agora
         proprio = (aberta and pacotes_de_som.arquivo_da_conversa(
             self.cfg, chave, "nova_aberta")) or \
             pacotes_de_som.arquivo_da_conversa(self.cfg, chave)
@@ -8011,6 +8016,7 @@ class Janela(wx.Frame):
                     # nos botoes depois da lista, o mesmo que na lista
                     if not self._cancelar_download() and \
                             not self._limpar_filtro_autor() and \
+                            not self._fechar_thread() and \
                             not self._voltar_da_respondida():
                         self._esc_da_conversa()
                     return
@@ -8293,6 +8299,7 @@ class Janela(wx.Frame):
             return
         self._busca_global_volta = None
         self._filtro_autor = None
+        self._thread = None
         self.atual = conv.chave
         self.reacoes_novas.pop(conv.chave, None)
         self.quem_reagiu.pop(conv.chave, None)
@@ -8500,7 +8507,8 @@ class Janela(wx.Frame):
         inicio = self.lista_conv.GetSelection() + 1
         for k in range(n):
             i = (inicio + k) % n
-            conv = self.indice.get(self._chaves_conv[i])
+            conv = self.indice.get(self._chaves_conv[i]) or \
+                self._comunidades.get(self._chaves_conv[i])
             if conv is not None and conv.nao_lidas > 0:
                 self.lista_conv.SetSelection(i)
                 self.lista_conv.SetFocus()
@@ -8812,7 +8820,7 @@ class Janela(wx.Frame):
         NVDA ler a linha de novo, por cima do que se esta ouvindo."""
         if self.atual is None:
             return
-        msgs = self._mensagens_atuais()
+        msgs, respostas = self._em_threads(self._mensagens_atuais())
         antes = self._chave_selecionada()
         # com todas: resposta a quem foi silenciado continua dizendo a quem
         todas = self.cache.get(self.atual, [])
@@ -8838,15 +8846,16 @@ class Janela(wx.Frame):
                 info.append(("minha" if x.minha else "outra",
                              aparencia.rotulo_do_dia(x.data),
                              (x.estado or "") if x.minha else ""))
-            itens.append(self._com_marca(
-                m.formatar(x, m.ESTILO_AUTOR_PRIMEIRO, anterior,
-                           quem=self._quem_enviou(x), itens=itens_linha,
-                           autor_so_quando_muda=so_quando_muda,
-                           respondida=self._original(x, porid)
-                           or self._resposta_de_grupo(x)
-                           or self._motivo_do_original_ausente(x)
-                           or None),
-                x.id in self.marc_msg))
+            texto = m.formatar(x, m.ESTILO_AUTOR_PRIMEIRO, anterior,
+                               quem=self._quem_enviou(x), itens=itens_linha,
+                               autor_so_quando_muda=so_quando_muda,
+                               respondida=self._original(x, porid)
+                               or self._resposta_de_grupo(x)
+                               or self._motivo_do_original_ausente(x)
+                               or None)
+            if self._thread is None and x.id in respostas:
+                texto += " (%s)" % threads_nucleo.rotulo(respostas[x.id])
+            itens.append(self._com_marca(texto, x.id in self.marc_msg))
             mapa.append(x.id)
             anterior = x
         if not itens:
@@ -8898,6 +8907,80 @@ class Janela(wx.Frame):
                 sel = min(i_antes, len(itens) - 1)   # perto de onde estava
         self.lista_msgs.SetSelection(sel)
         self._atualizar_botoes()
+
+    # ---- threads
+    def _threads_ativas(self):
+        conv = self.indice.get(self.atual) if self.atual else None
+        return bool(self.cfg.get("conversas_em_threads") and conv is not None
+                    and conv.tipo == "grupo")
+
+    def _em_threads(self, msgs):
+        """(mensagens que a lista mostra, {raiz: respostas}). Sem a opcao, ou
+        fora de grupo, e tudo como esta."""
+        if not self._threads_ativas():
+            self._thread = None
+            self._respostas_das_raizes = {}
+            return msgs, {}
+        visiveis, respostas = threads_nucleo.visiveis(msgs, self._thread)
+        if self._thread is not None and self._thread not in respostas:
+            self._thread = None      # a thread esvaziou ou a raiz sumiu
+            visiveis, respostas = threads_nucleo.visiveis(msgs)
+        self._respostas_das_raizes = respostas
+        return visiveis, respostas
+
+    def _abrir_thread_selecionada(self):
+        """Enter numa raiz com respostas abre a thread. False se a mensagem
+        selecionada nao e uma."""
+        if self._thread is not None or not self._threads_ativas():
+            return False
+        x = self._mensagem_selecionada()
+        if x is None or x.id not in self._respostas_das_raizes:
+            return False
+        self._abrir_thread(x)
+        return True
+
+    def _abrir_thread(self, x):
+        n = self._respostas_das_raizes.get(x.id, 0)
+        self._thread = x.id
+        self._preencher_mensagens(x.id)
+        self.selecao_automatica = False
+        nome = "você" if x.minha else (self._quem_enviou(x) or x.autor
+                                       or "mensagem")
+        self.fala.falar("Thread de %s, %s. Esc volta ao grupo." % (
+            nome, self._plural(n, "resposta", "respostas")),
+            interromper=True)
+
+    def _fechar_thread(self, falar=True):
+        """Esc na thread: volta a lista do grupo, na raiz. False se nao havia
+        thread aberta."""
+        if self._thread is None:
+            return False
+        raiz = self._thread
+        self._thread = None
+        if self.atual is not None:
+            self._preencher_mensagens(raiz)
+            self.selecao_automatica = False
+            if falar:
+                self.fala.falar("Grupo.", interromper=True)
+        return True
+
+    def _expor_na_lista(self, id_):
+        """Antes de ir a uma mensagem (busca, resposta, citacao): se ela esta
+        numa thread que a lista nao mostra agora, abre essa thread. True se
+        isso mudou o que a lista mostra."""
+        if not self._threads_ativas():
+            return False
+        porid = {x.id: x for x in self._mensagens_atuais()}
+        if id_ not in porid:
+            return False
+        raiz = threads_nucleo.raiz_de(porid[id_], porid)
+        antes = self._thread
+        if raiz == id_:
+            if self._thread not in (None, id_):
+                self._thread = None
+        elif self._thread != raiz:
+            self._thread = raiz
+        return self._thread != antes
 
     def _marcador_visivel(self, msgs, todas):
         """A 1a nao lida pode ser de quem foi silenciado: vale a seguinte."""
@@ -9031,6 +9114,8 @@ class Janela(wx.Frame):
         if self._chave_selecionada() == MARCADOR:
             self.fala.falar("Marcador. As mensagens não lidas começam na "
                             "próxima.")
+            return
+        if self._abrir_thread_selecionada():
             return
         x = self._mensagem_selecionada()
         if x is not None and not x.id.startswith("local-"):
@@ -12407,10 +12492,12 @@ class Janela(wx.Frame):
                     "A mensagem original não está guardada no TeleZapp.")
                 return
             self._mesclar(self.atual, [o])
+            self._expor_na_lista(o.id)
             self._preencher_mensagens(x.id)
         self.selecao_automatica = False
         self.volta_para.append(x.id)
-        self.lista_msgs.SetSelection(self.mapa.index(x.resposta_a))
+        if x.resposta_a in self.mapa:
+            self.lista_msgs.SetSelection(self.mapa.index(x.resposta_a))
         self.lista_msgs.SetFocus()
 
     def _ir_para_citacao(self, depois):
@@ -12430,6 +12517,8 @@ class Janela(wx.Frame):
         for alvo in achadas if depois else reversed(achadas):
             if alvo.id not in self.mapa and not self._trazer_ate(alvo):
                 return
+            if alvo.id not in self.mapa and self._expor_na_lista(alvo.id):
+                self._preencher_mensagens()
             if alvo.id in self.mapa:     # senao: de quem foi silenciado
                 self.selecao_automatica = False
                 if x is not None:
@@ -12475,6 +12564,7 @@ class Janela(wx.Frame):
         banco se estiver fora da lista, e deixa o foco nas mensagens."""
         if o.id not in self.mapa:
             self._mesclar(self.atual, [o])
+        self._expor_na_lista(o.id)
         self.alvo_inicial = o.id
         self.marcador_id = None
         self._preencher_mensagens(o.id)
@@ -12767,6 +12857,7 @@ class Janela(wx.Frame):
                 self.fala.falar("Esta mensagem não está mais guardada.")
                 return
             self._mesclar(self.atual, [o])
+        if self._expor_na_lista(x.id) or x.id not in self.mapa:
             self._preencher_mensagens(x.id)
         if x.id in self.mapa:
             self.selecao_automatica = False
@@ -13220,6 +13311,13 @@ class Janela(wx.Frame):
         if self._mensagem_selecionada().resposta_a:
             opcoes.insert(1, ("Ir para a mensagem respondida",
                               self._ir_para_respondida))
+        if self._thread is not None:
+            opcoes.insert(0, ("Fechar a thread e voltar ao grupo",
+                              self._fechar_thread))
+        elif sel.id in self._respostas_das_raizes:
+            opcoes.insert(0, ("Abrir a thread (%s)" % self._plural(
+                self._respostas_das_raizes[sel.id], "resposta", "respostas"),
+                self._abrir_thread_selecionada))
         # transcrever/descrever e o primeiro item do menu; depois, abrir ou
         # reproduzir a midia (o Enter pode estar configurado para a IA)
         opcoes[0:0] = self._opcoes_ia(sel) + self._opcoes_midia(sel)
@@ -14776,6 +14874,10 @@ class Janela(wx.Frame):
             self._carregar_previas()      # guardam o autor ja escrito
             self._preencher_conversas()
             self._preencher_mensagens()
+        elif chave == "conversas_em_threads":
+            self.cfg.set(chave, valor)
+            self._thread = None
+            self._preencher_mensagens()
         elif chave == "mostrar_avisos_de_membros":
             self.cfg.set(chave, valor)
             self._previas_lidas = False
@@ -15011,8 +15113,17 @@ class Janela(wx.Frame):
     @seguro
     def _feedback(self):
         from telezapp.interface.relato import mostrar_relato
+        contas = {"whatsapp": [], "telegram": []}
+        for c in list(self.contas.contas.values()):
+            if c.servico == "whatsapp" and c.telefone:
+                contas["whatsapp"].append((c.nome or "WhatsApp", c.telefone))
+            elif c.servico == "telegram":
+                prov = self.contas.provedores.get(c.id)
+                usuario = getattr(prov, "usuario", "")
+                if usuario:
+                    contas["telegram"].append((c.nome or "Telegram", usuario))
         mostrar_relato(self, self.cfg, lambda texto: self.fala.falar(
-            texto, interromper=True))
+            texto, interromper=True), contas)
 
     @seguro
     def _exportar_logs(self):
