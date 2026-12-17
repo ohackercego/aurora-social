@@ -139,6 +139,14 @@ def main():
     print("ultima release do original:", ultima)
     if ancestral.returncode == 0:
         print("sem atualizacao: fork ja contem a ultima release.")
+        # o rebrand ainda roda: a identidade do fork (nome, site, página) tem
+        # que valer mesmo quando não veio release nova
+        n = rebrand()
+        if n:
+            sh(["git", "add", "-A"])
+            sh(["git", "commit", "-m", "rebrand Aurora Social (sem atualizacao upstream)"])
+            sh(["git", "push", push_remote, "HEAD:main"])
+        print("rebrand em", n, "arquivos")
         return
     upref = ultima  # merge ate o commit marcado pela tag (versao estavel)
 
