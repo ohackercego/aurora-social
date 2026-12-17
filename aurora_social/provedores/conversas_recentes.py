@@ -4,7 +4,7 @@ Um iPhone corta o primeiro pacote do pareamento (INITIAL_BOOTSTRAP) em cerca
 de 399 conversas; o resto, inclusive grupos de comunidade, so chega se o
 celular quiser mandar. O WhatsApp Web pede mais conversas com a operacao
 RECENT_CONVERSATIONS_ON_DEMAND_REQUEST (tipo 15 do PeerDataOperationRequest),
-e o celular responde com blocos de historico de tipo 9, que o TeleZapp ja
+e o celular responde com blocos de historico de tipo 9, que o Aurora Social ja
 guarda como qualquer bloco de conversas.
 
 O neonize 0.10 nao conhece o tipo 15 nem o campo 13 da mensagem, entao o
