@@ -14,7 +14,7 @@ from telezapp.nucleo import lista_conversas as lc             # noqa: E402
 from telezapp.nucleo import modelos as m                      # noqa: E402
 from telezapp.nucleo.configuracoes import ModeloConfiguracoes  # noqa: E402
 
-TODOS = {"ordem": ["nome", "servico", "nao_lidas", "autor", "previa", "reacoes",
+TODOS = {"ordem": ["nome", "servico", "tipo", "nao_lidas", "autor", "previa", "reacoes",
                    "quem_reagiu"],
          "ocultos": []}
 
@@ -34,21 +34,22 @@ def msg(texto="oi", minha=False, autor="", **k):
 # ---------------------------------------------------------------- regras
 def test_normalizar_corrige_o_que_veio_guardado():
     assert lc.normalizar(None) == {
-        "ordem": ["nome", "servico", "nao_lidas", "autor", "previa",
-                  "estado", "reacoes", "quem_reagiu"],
-        "ocultos": ["autor", "previa", "estado", "reacoes",
+        "ordem": ["nome", "servico", "tipo", "nao_lidas", "autor",
+                  "previa", "estado", "reacoes", "quem_reagiu"],
+        "ocultos": ["tipo", "autor", "previa", "estado", "reacoes",
                     "quem_reagiu"]}       # o padrao
     assert lc.normalizar({"ordem": ["previa", "x", "nome", "nome"],
                           "ocultos": ["y", "previa"]}) == {
-        "ordem": ["autor", "previa", "estado", "nome", "servico",
+        "ordem": ["autor", "previa", "estado", "nome", "servico", "tipo",
                   "nao_lidas", "reacoes", "quem_reagiu"],
-        "ocultos": ["autor", "previa", "estado", "reacoes", "quem_reagiu"]}
+        "ocultos": ["autor", "previa", "estado", "tipo", "reacoes",
+                    "quem_reagiu"]}
     # item novo que falta no que estava guardado entra desligado
     assert lc.normalizar({"ordem": ["nome", "servico", "nao_lidas",
                                     "previa"], "ocultos": []}) == {
-        "ordem": ["nome", "servico", "nao_lidas", "autor", "previa",
-                  "estado", "reacoes", "quem_reagiu"],
-        "ocultos": ["estado", "reacoes", "quem_reagiu"]}
+        "ordem": ["nome", "servico", "tipo", "nao_lidas", "autor",
+                  "previa", "estado", "reacoes", "quem_reagiu"],
+        "ocultos": ["tipo", "estado", "reacoes", "quem_reagiu"]}
     # tudo oculto deixaria a lista vazia: voltam todos
     assert lc.normalizar({"ordem": list(lc.CHAVES),
                           "ocultos": list(lc.CHAVES)})["ocultos"] == []
@@ -59,8 +60,8 @@ def test_normalizar_corrige_o_que_veio_guardado():
 
 def test_nunca_deixa_a_lista_sem_item_ativado():
     lay = {"ordem": list(lc.CHAVES), "ocultos": [
-        "servico", "nao_lidas", "autor", "previa", "estado", "reacoes",
-        "quem_reagiu"]}
+        "servico", "tipo", "nao_lidas", "autor", "previa", "estado",
+        "reacoes", "quem_reagiu"]}
     novo, ativado = lc.alternar(lay, "nome")        # o unico ativado
     assert ativado is None and novo["ocultos"] == lay["ocultos"]
     novo, ativado = lc.alternar(lay, "previa")      # ligar sempre pode
@@ -73,11 +74,11 @@ def test_nunca_deixa_a_lista_sem_item_ativado():
 def test_mover_troca_de_lugar_e_para_nas_pontas():
     lay = lc.normalizar(TODOS)
     novo, pos = lc.mover(lay, "previa", -1)
-    assert pos == 3 and novo["ordem"] == ["nome", "servico", "nao_lidas",
-                                          "previa", "autor", "estado",
-                                          "reacoes", "quem_reagiu"]
+    assert pos == 4 and novo["ordem"] == ["nome", "servico", "tipo",
+                                          "nao_lidas", "previa", "autor",
+                                          "estado", "reacoes", "quem_reagiu"]
     assert lc.mover(lay, "nome", -1) == (lay, 0)
-    assert lc.mover(lay, "quem_reagiu", 1) == (lay, 7)
+    assert lc.mover(lay, "quem_reagiu", 1) == (lay, 8)
     assert lc.eh_padrao(lc.padrao()) and not lc.eh_padrao(novo)
 
 
@@ -175,7 +176,7 @@ class Cfg:
 def test_modelo_guarda_a_lista_pendente_ate_aplicar():
     mod = ModeloConfiguracoes(Cfg())
     assert mod.lista_em_uso() == lc.padrao()
-    novo = {"ordem": ["servico", "nome", "nao_lidas", "autor", "previa",
+    novo = {"ordem": ["servico", "tipo", "nome", "nao_lidas", "autor", "previa",
                       "estado", "reacoes", "quem_reagiu"],
             "ocultos": []}
     mod.lista_definir(novo)
@@ -248,28 +249,28 @@ def dialogo(valor=None):
 
 def test_dialogo_ativa_desativa_e_recusa_o_ultimo():
     d, g, fala = dialogo({"ordem": list(lc.CHAVES),
-                          "ocultos": ["servico", "nao_lidas", "autor",
+                          "ocultos": ["servico", "tipo", "nao_lidas", "autor",
                                       "previa", "estado", "reacoes",
                                       "quem_reagiu"]})
     assert d.lista.itens[0] == "Nome da conversa: ativado"
     d.alternar()                                   # o unico ativado
     assert fala.ditas[-1] == lc.MENSAGEM_DO_MINIMO
     assert "nome" not in g.valor["ocultos"]
-    d.lista.SetSelection(4)
+    d.lista.SetSelection(5)
     d.alternar()                                   # liga o trecho
     assert fala.ditas[-1] == "ativado"
     assert "previa" not in g.valor["ocultos"]
-    assert d.lista.itens[4] == "Trecho da última mensagem: ativado"
+    assert d.lista.itens[5] == "Trecho da última mensagem: ativado"
 
 
 def test_dialogo_muda_a_ordem_e_restaura_o_padrao():
     d, g, fala = dialogo(lc.padrao())
-    d.lista.SetSelection(2)
+    d.lista.SetSelection(3)
     d.mover(-1)
-    assert g.valor["ordem"][:3] == ["nome", "nao_lidas", "servico"]
-    assert d.lista.GetSelection() == 1
-    assert fala.ditas[-1] == "Quantidade de mensagens não lidas, posição 2 " \
-                             "de 8."
+    assert g.valor["ordem"][:4] == ["nome", "servico", "nao_lidas", "tipo"]
+    assert d.lista.GetSelection() == 2
+    assert fala.ditas[-1] == "Quantidade de mensagens não lidas, posição 3 " \
+                             "de 9."
     d.lista.SetSelection(0)
     d.mover(-1)
     assert fala.ditas[-1] == "Já é o primeiro item."
@@ -375,3 +376,19 @@ def test_estado_da_ultima_mensagem_so_quando_e_minha_e_so_com_o_trecho():
     # desligado por padrao e logo depois do trecho
     assert "estado" in lc.padrao()["ocultos"]
     assert lc.CHAVES.index("estado") == lc.CHAVES.index("previa") + 1
+
+
+def test_tipo_da_conversa_entra_depois_do_servico_e_vem_desligado():
+    from telezapp.nucleo import lista_conversas as lc, modelos as m
+    lay = lc.normalizar({"ordem": ["nome", "servico", "nao_lidas"],
+                         "ocultos": []})
+    assert lay["ordem"].index("tipo") == lay["ordem"].index("servico") + 1
+    assert "tipo" in lay["ocultos"]
+    ligado, _ = lc.alternar(lay, "tipo")
+    for tipo, esperado in (("grupo", "grupo"), ("canal", "canal"),
+                           ("privada", "")):
+        c = m.Conversa("a", "x", "Nome", "whatsapp", tipo)
+        assert lc.rotulo(c, ligado).startswith(
+            "Nome, WhatsApp" + (", " + esperado if esperado else ""))
+    c = m.Conversa("a", "x", "Nome", "whatsapp", "grupo", comunidade=True)
+    assert ", comunidade" in lc.rotulo(c, ligado)

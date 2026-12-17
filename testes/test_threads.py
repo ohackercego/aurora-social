@@ -20,7 +20,7 @@ def test_resposta_a_resposta_vai_para_a_raiz():
 
 def test_sem_thread_aberta_so_as_raizes():
     vistas, contagem = t.visiveis(MSGS)
-    assert [x.id for x in vistas] == ["a1", "a4", "a5"]
+    assert [x.id for x in vistas] == ["a1", "a5", "a4"]
     assert contagem == {"a1": 2, "a4": 1}
 
 
@@ -37,3 +37,28 @@ def test_ciclo_nao_trava():
 def test_rotulo():
     assert t.rotulo(1).startswith("1 resposta,")
     assert t.rotulo(3).startswith("3 respostas,")
+
+
+def test_thread_com_resposta_nova_vai_para_o_fim():
+    msgs = [msg("a1"), msg("a2"), msg("a3", "a1")]
+    vistas, _ = t.visiveis(msgs)
+    assert [x.id for x in vistas] == ["a2", "a1"]
+
+
+def test_nao_lidas_e_a_thread_que_as_tem():
+    msgs = [msg("a1"), msg("a2"), msg("a3", "a1"), msg("a4")]
+    ids = t.nao_lidas(msgs, "a3")
+    assert ids == {"a3", "a4"}
+    assert t.raiz_com_nao_lida(msgs, ids) == ("a4", "a4") or \
+        t.raiz_com_nao_lida(msgs, ids)[0] in ("a1", "a4")
+    # a1 tem a resposta a3 (ultima 3); a4 (4) vem depois dela
+    assert t.raiz_com_nao_lida(msgs, ids) == ("a1", "a3")
+    assert t.raiz_com_nao_lida(msgs, ids, "a1") == ("a1", "a3")
+    assert t.raiz_com_nao_lida(msgs, {"a4"}, "a1") == (None, None)
+    assert t.contar_nao_lidas(msgs, ids) == {"a1": 1}
+    assert t.nao_lidas(msgs, None) == set()
+
+
+def test_rotulo_com_nao_lidas():
+    assert t.rotulo(3, 2) == "3 respostas, 2 não lidas, Enter abre a thread"
+    assert t.rotulo(1, 1) == "1 resposta, 1 não lida, Enter abre a thread"

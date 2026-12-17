@@ -306,7 +306,7 @@ def test_cada_parte_de_configuracao_vai_e_volta_sozinha(tmp_path):
     esperado = {
         "atalhos": {"atalhos", "mostrar_atalhos"},
         "sons": {"pacote_de_sons", "sons_desativados", "sons_de_conversa",
-                 "sons_sem_cortar"}}
+                 "sons_sem_cortar", "volume_dos_sons"}}
     for parte, chaves in esperado.items():
         arquivo = str(tmp_path / (parte + ".zip"))
         resumo = bk.criar(arquivo, str(origem), cfg, [parte])

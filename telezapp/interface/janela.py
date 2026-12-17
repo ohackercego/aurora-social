@@ -27,6 +27,7 @@ from telezapp.acessibilidade.fala import (Fala, intervalo_do_tom_de_chamada,
                                           INTERVALO_TOQUE_MS,
                                           PAUSA_ENTRE_TOQUES_MS, bipe,
                                           definir_sem_cortar, definir_sons,
+                                          definir_volume,
                                           definir_tom_de_chamada,
                                           duracao_do_som)
 from telezapp.interface import colagem, dialogos, robos, visualizadores
@@ -95,6 +96,7 @@ from telezapp.nucleo import backup
 from telezapp.nucleo import be_my_eyes
 from telezapp.nucleo import codigo_secreto
 from telezapp.nucleo import lista_conversas as lista_conv_nucleo
+from telezapp.nucleo import contas_juntas
 from telezapp.nucleo import online as online_nucleo
 from telezapp.nucleo import lista_mensagens as lista_msg_nucleo
 from telezapp.nucleo import threads as threads_nucleo
@@ -762,6 +764,13 @@ class Janela(wx.Frame):
         self._comunidades = {}        # chave da comunidade -> Conversa
         self._membros = {}            # chave da comunidade -> [Conversa]
         self._ocultas = set()         # chaves dos grupos dentro delas
+        # a mesma pessoa em duas contas do WhatsApp, numa conversa so (so na
+        # memoria, refeita a cada _ordenar)
+        self._irmas = {}              # chave da principal -> [Conversa irmas]
+        self._irma_de = {}            # chave da irma -> chave da principal
+        self._item_junto = {}         # chave da principal -> copia para a tela
+        self._previa_de = {}          # chave da principal -> chave da previa
+        self._conta_do_envio = None   # (chave, conta_id, quando): escolha recente
         self.previas = {}      # chave -> (data, trecho, autor, estado da ultima)
         self._previa_ids = {}  # chave -> id da mensagem da previa (desempate)
         self._previas_lidas = False   # as do banco ja foram lidas?
@@ -818,6 +827,7 @@ class Janela(wx.Frame):
         self._ultima_busca = None     # criterios da busca por criterios
         self._quadro_de_video_pendente = False
         self.presenca = None      # ev.Presenca (online / visto) da aberta
+        self.online_do_grupo = None   # quantos membros do grupo aberto online
         self.digitando = None     # (ev.Presenca, expira) da conversa aberta
         self.online = online_nucleo.Registro()    # quem esta conectado
         self._online_set = frozenset()     # chaves online, para os filtros
@@ -2426,6 +2436,13 @@ class Janela(wx.Frame):
             self.presenca = e
         self._atualizar_titulo()
 
+    def _ev_online_do_grupo(self, e):
+        if (e.conta_id, e.conversa_id) != self.atual or \
+                not self.cfg.get("status_no_titulo"):
+            return
+        self.online_do_grupo = e.online
+        self._atualizar_titulo()
+
     def _atualizar_titulo(self):
         """Titulo da janela: conversa aberta e o que esta em andamento
         (sincronia do historico, downloads de midia). Sem nada disso, quantas
@@ -2435,6 +2452,10 @@ class Janela(wx.Frame):
         if conv is not None:
             base = "%s: %s" % (NOME, conv.nome)
             status = self._status_da_conversa()
+            if self.online_do_grupo is not None and conv.tipo == "grupo" \
+                    and self.cfg.get("status_no_titulo"):
+                status = ", ".join(x for x in (
+                    status, "%d online" % self.online_do_grupo) if x)
             if getattr(conv, "temporaria_s", 0):
                 status = ", ".join(x for x in (status, "mensagens "
                                    "temporárias: %s" % m.texto_periodo(
@@ -3008,6 +3029,7 @@ class Janela(wx.Frame):
             ev.CodigoPareamento: self._ev_codigo,
             ev.PareamentoFalhou: self._ev_pareamento_falhou,
             ev.Presenca: self._ev_presenca,
+            ev.OnlineDoGrupo: self._ev_online_do_grupo,
             ev.ProgressoPresenca: self._ev_progresso_presenca,
             ev.ChamadaWhatsApp: self._ev_chamada_whatsapp,
             ev.ChamadaEmEspera: self._ev_chamada_em_espera,
@@ -3327,6 +3349,7 @@ class Janela(wx.Frame):
             if self.cfg.get("manter_posicao_fixadas") else None
         self._online_set = frozenset(self.online.online())
         self._agrupar_comunidades()
+        self._juntar_contas()
         if self._online_atual():
             # contatos online: em ordem alfabetica, e tambem as pessoas dos
             # grupos que ainda nao tem conversa
@@ -3342,13 +3365,53 @@ class Janela(wx.Frame):
             self._atualizar_titulo()
             return
         self.conversas = sorted(
-            (c for c in (*self.indice.values(), *self._comunidades.values())
+            (self._item_junto.get(c.chave, c)
+             for c in (*self.indice.values(), *self._comunidades.values())
              if "#" not in c.id and c.chave not in self._ocultas and (
                  c.chave == self.atual
-                 or self._passa_nos_filtros(c, favoritas))),
+                 or self._passa_nos_filtros(
+                     self._item_junto.get(c.chave, c), favoritas))),
             key=lambda c: (not c.fixada, posicoes.get(_chave_em_texto(c), 0)
                            if posicoes is not None and c.fixada else -c.data))
         self._atualizar_titulo()
+
+    def _juntar_contas(self):
+        """Opcao "Juntar numa so conversa as mensagens da mesma pessoa em
+        contas diferentes": a conversa da conta de menor id fica na lista e
+        as das outras contas saem dela (entram em `_ocultas`). Com busca, nas
+        arquivadas e nas trancadas, ficam soltas. So na memoria."""
+        self._irmas, self._irma_de = {}, {}
+        self._item_junto, self._previa_de = {}, {}
+        if not self.cfg.get("juntar_contas_do_mesmo_contato") or \
+                self.busca or self._online_atual() or self.contas is None:
+            return
+        grupos = contas_juntas.agrupar(self.indice.values(),
+                                       self.contas.servico)
+        for chave, irmas in grupos.items():
+            principal = self.indice[chave]
+            self._irmas[chave] = irmas
+            self._item_junto[chave] = contas_juntas.item_da_lista(
+                principal, irmas)
+            recente = max([principal, *irmas], key=lambda c: c.data)
+            self._previa_de[chave] = recente.chave
+            for c in irmas:
+                self._irma_de[c.chave] = chave
+                self._ocultas.add(c.chave)
+
+    def _canon(self, chave):
+        """A chave da conversa que guarda as mensagens de `chave` na tela: a
+        principal, se a conversa foi juntada com outras; senao, ela mesma."""
+        return self._irma_de.get(chave, chave)
+
+    def _eh_a_aberta(self, chave):
+        """A conversa `chave` e a aberta (ou esta juntada com a aberta)?"""
+        return self.atual is not None and self._canon(chave) == self.atual
+
+    def _chaves_juntas(self, chave):
+        """As chaves de todas as conversas que a tela mostra juntas com
+        `chave` (so ela mesma quando nao ha junta)."""
+        principal = self._canon(chave)
+        return [principal] + [c.chave for c in self._irmas.get(principal, [])]
 
     def _agrupar_comunidades(self):
         """Opcao "Agrupar os grupos de uma comunidade": os grupos da mesma
@@ -3419,7 +3482,7 @@ class Janela(wx.Frame):
             return "%s, %s" % (c.nome, "online" if self.online.estado(
                 c.chave) == "online" else "offline")
         _, trecho, autor, estado = self.previas.get(
-            c.chave, (0, "", "", ""))
+            self._previa_de.get(c.chave, c.chave), (0, "", "", ""))
         voz = ""
         if c.chave in self.vozes and \
                 self.cfg.get("chat_de_voz_avisar_inicio"):
@@ -5920,8 +5983,7 @@ class Janela(wx.Frame):
         for chave, lista in self.cache.items():
             self.cache[chave] = lista[-quantas:]
         if self.atual in self.cache:
-            self._mesclar(self.atual, self.banco.mensagens(
-                self.atual[0], self.atual[1], quantas))
+            self._mesclar(self.atual, self._do_banco(self.atual, quantas))
             self._preencher_mensagens()
 
     @seguro
@@ -5939,7 +6001,7 @@ class Janela(wx.Frame):
         janela = max(self._limite_memoria(chave), antes)
         while True:
             janela += por_vez
-            lidas = self.banco.mensagens(chave[0], chave[1], janela)
+            lidas = self._do_banco(chave, janela)
             self._janelas[chave] = janela
             novas = len(self._mesclar(chave, lidas)) - antes
             # as apagadas daqui continuam no banco, mas nao voltam a lista
@@ -5970,6 +6032,7 @@ class Janela(wx.Frame):
     def _ev_mais_antigas(self, e):
         chave = (e.conta_id, e.conversa_id)
         self._buscando_antigas.discard(chave)
+        chave = self._canon(chave)
         if not e.novas:
             if chave == self.atual:
                 self.SetStatusText(e.texto)
@@ -5977,14 +6040,23 @@ class Janela(wx.Frame):
             return
         antes = len(self.cache.get(chave, []))
         self._janelas[chave] = antes + e.novas
-        lidas = self.banco.mensagens(chave[0], chave[1], antes + e.novas)
+        lidas = self._do_banco(chave, antes + e.novas)
         trazidas = len(self._mesclar(chave, lidas)) - antes
         if chave == self.atual:
             self.SetStatusText("")
             self._mostrar_mais_antigas(trazidas)
 
+    def _do_banco(self, chave, limite):
+        """As ultimas mensagens guardadas da conversa, e das conversas
+        juntadas com ela (a mesma pessoa em outra conta), em ordem."""
+        msgs = []
+        for c in self._chaves_juntas(chave):
+            msgs.extend(self.banco.mensagens(c[0], c[1], limite))
+        return sorted(msgs, key=_ordem)[-limite:] if len(msgs) > limite             else msgs
+
     def _mesclar(self, chave, novas):
         """Junta mensagens ao cache da conversa, sem repetir, em ordem."""
+        chave = self._canon(chave)
         velhas = self.cache.get(chave, [])
         atuais = {x.id: x for x in velhas}
         for x in novas:
@@ -6027,7 +6099,7 @@ class Janela(wx.Frame):
         if conv is None:
             conv = m.Conversa(msg.conta_id, msg.conversa_id, "Conversa nova",
                               data=msg.data)
-        aberta = chave == self.atual
+        aberta = self._eh_a_aberta(chave)
         if aberta:
             conv.nao_lidas = 0
         self.indice[chave] = conv
@@ -6141,7 +6213,8 @@ class Janela(wx.Frame):
             return True
         if not msg.resposta_a:
             return False
-        for x in self.cache.get((msg.conta_id, msg.conversa_id), []):
+        for x in self.cache.get(
+                self._canon((msg.conta_id, msg.conversa_id)), []):
             if x.id == msg.resposta_a:
                 return bool(x.minha)
         try:
@@ -6180,12 +6253,12 @@ class Janela(wx.Frame):
         chave = (e.conta_id, e.conversa_id)
         self._fim_do_envio(chave)
         self._acao_concluida(chave, e.texto, False)
-        achada = self._local_enviando(self.cache.get(chave, []), e.texto,
-                                      getattr(e, "tipo", m.TEXTO),
-                                      getattr(e, "nome_arquivo", ""))
+        achada = self._local_enviando(
+            self.cache.get(self._canon(chave), []), e.texto,
+            getattr(e, "tipo", m.TEXTO), getattr(e, "nome_arquivo", ""))
         if achada is not None:
             achada.estado = m.FALHOU
-        if chave == self.atual:
+        if self._eh_a_aberta(chave):
             self._preencher_mensagens()
             if e.devolver_texto and not self.caixa.GetValue():
                 self.caixa.SetValue(e.texto)
@@ -6202,7 +6275,7 @@ class Janela(wx.Frame):
                                 interromper=True)
             return
         texto = "Não foi possível enviar: %s." % e.motivo
-        if chave == self.atual and e.devolver_texto:
+        if self._eh_a_aberta(chave) and e.devolver_texto:
             texto += " O texto voltou para a caixa de digitação."
         elif self._pode_reenviar(achada):
             texto += (" Para tentar de novo, use Tentar enviar de novo no "
@@ -6217,12 +6290,12 @@ class Janela(wx.Frame):
         if conv is not None:
             conv.lidas_ate = max(conv.lidas_ate, e.ate_id)
         mudou = False
-        for x in self.cache.get(chave, []):
+        for x in self.cache.get(self._canon(chave), []):
             if x.minha and x.estado == m.ENVIADA and x.id.isdigit() and \
                     int(x.id) <= e.ate_id:
                 x.estado = m.LIDA
                 mudou = True
-        if mudou and chave == self.atual:
+        if mudou and self._eh_a_aberta(chave):
             self._preencher_mensagens()
 
     def _ev_estados_mensagens(self, e):
@@ -6230,7 +6303,7 @@ class Janela(wx.Frame):
         ids = set(e.ids)
         nivel = m.ORDEM_ESTADOS.get(e.estado, 0)
         mudou = False
-        for x in self.cache.get(chave, []):
+        for x in self.cache.get(self._canon(chave), []):
             if x.minha and x.id in ids and \
                     m.ORDEM_ESTADOS.get(x.estado, 0) < nivel:
                 x.estado = e.estado
@@ -6240,7 +6313,7 @@ class Janela(wx.Frame):
                         self._lista_em_uso()) and \
                         self._atualizar_previa_se_for_a_ultima(chave, x):
                     self._preencher_conversas()
-        if mudou and chave == self.atual:
+        if mudou and self._eh_a_aberta(chave):
             self._preencher_mensagens()
 
     @staticmethod
@@ -6266,16 +6339,17 @@ class Janela(wx.Frame):
     def _ev_atualizada(self, e):
         """Reacao, edicao ou mensagem apagada pelo autor."""
         chave = (e.conta_id, e.conversa_id)
-        for i, x in enumerate(self.cache.get(chave, [])):
+        dono = self._canon(chave)
+        for i, x in enumerate(self.cache.get(dono, [])):
             if x.id == e.mensagem.id:
-                self.cache[chave][i] = e.mensagem
+                self.cache[dono][i] = e.mensagem
                 break
         if e.motivo == "localizacao":
             self._posicao_mudou(e.mensagem)
             return                # so a janela de acompanhar precisa saber
         if self._silenciado(e.mensagem):
             return                # editada ou apagada: nada a dizer nem mostrar
-        aberta = chave == self.atual
+        aberta = self._eh_a_aberta(chave)
         nova_reacao = e.motivo == "reacao" and e.mensagem.minha and \
             bool(e.emoji) and e.quem != "Você" and not aberta
         if nova_reacao:
@@ -8294,6 +8368,9 @@ class Janela(wx.Frame):
             self._quem_cache.clear()
 
     def _abrir_conversa(self, conv):
+        # conversa juntada com a de outra conta: abre a principal
+        if conv.chave in self._irma_de:
+            conv = self.indice.get(self._irma_de[conv.chave], conv)
         conv = self._escolher_topico(conv)
         if conv is None or not self._liberar_para_conversa(conv):
             return
@@ -8310,7 +8387,9 @@ class Janela(wx.Frame):
         self._quem_cache.clear()
         self._de_grupo.clear()
         self._descartar_anexos()
-        self.marcador_n = conv.nao_lidas
+        irmas = self._irmas.get(conv.chave, [])
+        nao_lidas = conv.nao_lidas + sum(c.nao_lidas for c in irmas)
+        self.marcador_n = nao_lidas
         self.marcador_id = None
         self.selecao_automatica = True
         self.alvo_inicial = self.banco.posicao(conv.conta_id, conv.id)
@@ -8319,14 +8398,18 @@ class Janela(wx.Frame):
         # mensagens sao uma consulta ao servidor
         teto = config.MENSAGENS_POR_VEZ[1] if self.contas.servico(conv.conta_id) == \
             "whatsapp" else 1000
-        if conv.nao_lidas:
+        if nao_lidas:
             # todas as nao lidas, para o marcador ficar no lugar certo
             self._janelas[conv.chave] = max(
                 self._limite_memoria(conv.chave),
-                min(teto, conv.nao_lidas + 10))
+                min(teto, nao_lidas + 10))
         guardadas = self.banco.mensagens(
             conv.conta_id, conv.id, self._limite_memoria(conv.chave))
         lista = self._mesclar(conv.chave, guardadas)
+        for irma in irmas:
+            # as mensagens da mesma pessoa em outra conta, na mesma lista
+            lista = self._mesclar(conv.chave, self.banco.mensagens(
+                irma.conta_id, irma.id, self._limite_memoria(conv.chave)))
         self._alinhar_autores(conv, lista)
         if self.marcador_n > 0 or not lista:
             # o banco pode nao ter as mensagens mais novas: o marcador so e
@@ -8342,7 +8425,7 @@ class Janela(wx.Frame):
         self.caixa.SetValue(self.rascunhos.get(conv.chave, ""))
         self._escrita_liberada = not conv.somente_leitura
         self._mostrar_conversa(True, self._escrita_liberada)
-        self.presenca = self.digitando = None
+        self.presenca = self.digitando = self.online_do_grupo = None
         if self.cfg.get("status_no_titulo"):
             # a verificacao de contatos online ja pode ter assinado esta
             # pessoa: o servidor nao responde de novo, entao o titulo parte
@@ -8364,6 +8447,15 @@ class Janela(wx.Frame):
             if conv.nao_lidas or conv.chave in self._leitura_pendente or                     precisa(conv.id):
                 self._leitura_pendente.discard(conv.chave)
                 p.marcar_como_lida(conv.id)
+        for irma in irmas:
+            pi = self.contas.provedor(irma.conta_id)
+            if pi is not None:
+                pi.carregar_mensagens(irma.id, min(
+                    teto, self._limite_memoria(conv.chave)))
+                if irma.nao_lidas or irma.chave in self._leitura_pendente:
+                    self._leitura_pendente.discard(irma.chave)
+                    pi.marcar_como_lida(irma.id)
+            irma.nao_lidas = 0
         conv.nao_lidas = 0
         if self.marcador_n <= 0:
             # com nao lidas, a lista de conversas so e refeita quando o foco
@@ -8451,7 +8543,7 @@ class Janela(wx.Frame):
         volta_ao_canal = getattr(self, "_comentarios_volta", None)
         self._comentarios_volta = None
         self.atual = None
-        self.presenca = self.digitando = None
+        self.presenca = self.digitando = self.online_do_grupo = None
         pa = self.contas.provedor(antes[0]) if antes else None
         if pa is not None:
             pa.parar_presenca(antes[1])
@@ -8826,6 +8918,10 @@ class Janela(wx.Frame):
         todas = self.cache.get(self.atual, [])
         porid = {x.id: x for x in todas}
         marcador = self._marcador_visivel(msgs, todas)
+        nao_lidas_thread = {}
+        if respostas and self.marcador_id is not None:
+            nao_lidas_thread = threads_nucleo.contar_nao_lidas(
+                todas, threads_nucleo.nao_lidas(todas, self.marcador_id))
         itens, mapa = [], []
         anterior = None
         lista = self.cfg.get("lista_mensagens")
@@ -8854,7 +8950,8 @@ class Janela(wx.Frame):
                                or self._motivo_do_original_ausente(x)
                                or None)
             if self._thread is None and x.id in respostas:
-                texto += " (%s)" % threads_nucleo.rotulo(respostas[x.id])
+                texto += " (%s)" % threads_nucleo.rotulo(
+                    respostas[x.id], nao_lidas_thread.get(x.id, 0))
             itens.append(self._com_marca(texto, x.id in self.marc_msg))
             mapa.append(x.id)
             anterior = x
@@ -8983,7 +9080,15 @@ class Janela(wx.Frame):
         return self._thread != antes
 
     def _marcador_visivel(self, msgs, todas):
-        """A 1a nao lida pode ser de quem foi silenciado: vale a seguinte."""
+        """A 1a nao lida pode ser de quem foi silenciado: vale a seguinte.
+        Em threads, o marcador fica na 1a thread (na ordem da lista) com
+        mensagem nao lida, ou na 1a nao lida da thread aberta."""
+        if self.marcador_id is not None and self._threads_ativas():
+            ids = threads_nucleo.nao_lidas(todas, self.marcador_id)
+            raiz, primeira = threads_nucleo.raiz_com_nao_lida(
+                self._mensagens_atuais(), ids, self._thread)
+            alvo = raiz if self._thread is None else primeira
+            return alvo if alvo in {x.id for x in msgs} else None
         if self.marcador_id is None or len(msgs) == len(todas):
             return self.marcador_id
         visiveis = {x.id for x in msgs}
@@ -9036,10 +9141,29 @@ class Janela(wx.Frame):
             self.selecao_automatica = False
             self.lista_msgs.SetFocus()
             return
+        if self._ir_thread_com_nao_lida():
+            self.lista_msgs.SetFocus()
+            return
         self.lista_msgs.SetFocus()
         bipe("erro")
         self.fala.falar("Nenhuma mensagem não lida nesta conversa.",
                         interromper=True)
+
+    def _ir_thread_com_nao_lida(self):
+        """Alt 2 sem marcador na lista (a thread aberta nao tem nao lidas):
+        vai a 1a thread que tem. True se achou."""
+        if self.marcador_id is None or not self._threads_ativas():
+            return False
+        todas = self.cache.get(self.atual, [])
+        ids = threads_nucleo.nao_lidas(todas, self.marcador_id)
+        raiz, primeira = threads_nucleo.raiz_com_nao_lida(
+            self._mensagens_atuais(), ids)
+        if raiz is None:
+            return False
+        self._thread = raiz if primeira != raiz else None
+        self._preencher_mensagens(MARCADOR)
+        self.selecao_automatica = False
+        return True
 
     def _motivo_do_original_ausente(self, x):
         """Por que a mensagem respondida nao esta aqui, quando foi o proprio
@@ -13513,7 +13637,10 @@ class Janela(wx.Frame):
         if not self._checar_antes_de_enviar(texto):
             return
         texto = self.caixa.GetValue().strip()
-        conta_id, conversa_id = self.atual
+        destino = self._chave_do_envio()
+        if destino is None:
+            return                # nao escolheu a conta: nada foi enviado
+        conta_id, conversa_id = destino
         p = self.contas.provedor(conta_id)
         if p is None or self.estados.get(conta_id) != ev.CONECTADA:
             bipe("erro")
@@ -13564,7 +13691,7 @@ class Janela(wx.Frame):
 
     def _tirar_local(self, chave, texto, tipo=m.TEXTO, nome=""):
         """Troca a mensagem 'enviando' pela confirmada pelo servico."""
-        lista = self.cache.get(chave, [])
+        lista = self.cache.get(self._canon(chave), [])
         achada = self._local_enviando(lista, texto, tipo, nome)
         if achada is not None:
             lista.remove(achada)
@@ -13590,7 +13717,8 @@ class Janela(wx.Frame):
     def _midias_enviando(self, chave):
         """Ainda ha arquivo seu sendo enviado nesta conversa?"""
         return any(x.id.startswith("local-") and x.estado == m.ENVIANDO and
-                   x.tipo != m.TEXTO for x in self.cache.get(chave, []))
+                   x.tipo != m.TEXTO
+                   for x in self.cache.get(self._canon(chave), []))
 
     @staticmethod
     def _resumo_do_lote(ok, erro):
@@ -13625,6 +13753,53 @@ class Janela(wx.Frame):
         return None
 
     # ====================================================== anexos e voz
+    ESPERA_DA_ESCOLHA_DE_CONTA_S = 20
+
+    def _chave_do_envio(self):
+        """(conta_id, conversa_id) por onde sai o que a pessoa escreve. Na
+        conversa juntada com a de outra conta (mesma pessoa): resposta sai
+        pela conta que recebeu a mensagem respondida; mensagem nova, quando a
+        conversa tem mensagens de mais de uma conta, pergunta por qual conta
+        enviar (a escolha vale por alguns segundos, para um envio que passa
+        por duas etapas, como anexar um arquivo, nao perguntar duas vezes).
+        None se a pessoa desistiu."""
+        if self.atual not in self._irmas:
+            return self.atual
+        if self.resposta_a is not None:
+            return (self.resposta_a.conta_id, self.resposta_a.conversa_id)
+        juntas = set(self._chaves_juntas(self.atual))
+        mensagens = [x for x in self.cache.get(self.atual, [])
+                     if (x.conta_id, x.conversa_id) in juntas and
+                     not x.id.startswith("local-")]
+        com_mensagens = {(x.conta_id, x.conversa_id) for x in mensagens}
+        if len(com_mensagens) <= 1:
+            return next(iter(com_mensagens), self.atual)
+        recente = self._conta_do_envio
+        if (recente is not None and recente[0] == self.atual and
+                time.monotonic() - recente[2]
+                < self.ESPERA_DA_ESCOLHA_DE_CONTA_S):
+            return recente[1]
+        recebidas = [x for x in mensagens if not x.minha] or mensagens
+        padrao = (recebidas[-1].conta_id, recebidas[-1].conversa_id)
+        chaves = sorted(com_mensagens)
+        nomes = [self._nome_da_conta_por_id(c[0]) or c[0] for c in chaves]
+        dlg = wx.SingleChoiceDialog(
+            self, "Esta conversa tem mensagens de mais de uma das suas "
+            "contas. Por qual conta enviar?", "Enviar por qual conta",
+            nomes)
+        try:
+            dlg.SetSelection(chaves.index(padrao))
+            if dlg.ShowModal() != wx.ID_OK:
+                self.fala.falar("Envio cancelado.", interromper=True)
+                return None
+            escolhida = chaves[dlg.GetSelection()]
+        finally:
+            dlg.Destroy()
+        self._conta_do_envio = (self.atual, escolhida, time.monotonic())
+        self.fala.falar("Enviando pela conta %s." % nomes[
+            chaves.index(escolhida)], interromper=True)
+        return escolhida
+
     def _destino_do_envio(self):
         """(conta_id, conversa_id, provedor) se da para enviar agora; senao
         avisa a pessoa e devolve None."""
@@ -13634,7 +13809,10 @@ class Janela(wx.Frame):
             return None
         if self._somente_leitura():
             return None
-        conta_id, conversa_id = self.atual
+        destino = self._chave_do_envio()
+        if destino is None:
+            return None
+        conta_id, conversa_id = destino
         p = self.contas.provedor(conta_id)
         if p is None or self.estados.get(conta_id) != ev.CONECTADA:
             bipe("erro")
@@ -14969,6 +15147,8 @@ class Janela(wx.Frame):
                 self._carregar_eco()
             elif chave == "sons_sem_cortar":
                 definir_sem_cortar(valor)
+            elif chave == "volume_dos_sons":
+                definir_volume(valor)
             elif chave in ("ia_linha_descricao", "ia_linha_transcricao"):
                 self._carregar_limites_ia()
                 if self.atual is not None:
@@ -15037,6 +15217,7 @@ class Janela(wx.Frame):
         desativados = (self.cfg.get("sons_desativados") or {}).get(ativo, [])
         definir_sons(pacotes_de_som.mapa(ativo, desativados))
         definir_sem_cortar(self.cfg.get("sons_sem_cortar"))
+        definir_volume(self.cfg.get("volume_dos_sons"))
         definir_tom_de_chamada(self.cfg.get("tom_de_chamada"))
 
     def _aplicar_privacidade_conta(self, mudancas):
