@@ -71,8 +71,13 @@ def rebrand():
             continue
         if "Aurora Social" not in t and "Aurora Social" not in t and "telezapp" not in t:
             continue
+        # os endereços do projeto trocam ANTES da proteção de URL (o PROTEGE
+        # casa qualquer https:// e deixaria o do upstream)
         for endereco, nosso in ENDERECOS.items():
             t = t.replace(endereco, nosso)
+            t = t.replace(endereco.rstrip('/'), nosso.rstrip('/'))
+        t = t.replace("reffehcsoibaf.github.io/TeleZapp", "ohackercego.github.io/aurora-social")
+        t = t.replace("github.com/reffehcsoibaf/TeleZapp", "github.com/ohackercego/aurora-social")
         # o pacote do upstream chama-se telezapp: o nosso é aurora_social
         if f.suffix in (".py", ".spec"):
             t = re.sub(r"(\b(?:from|import) )telezapp\b", r"\1aurora_social", t)
