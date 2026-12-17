@@ -663,6 +663,8 @@ def test_textos_das_chamadas_do_whatsapp():
     from aurora_social.nucleo import chamadas as ch
     assert ch.texto_na_conversa(False, "tocando") == \
         "Chamada de voz recebida, tocando"
+    assert ch.texto_na_conversa(False, "em_andamento") == \
+        "Chamada de voz atendida, em andamento"
     assert ch.texto_na_conversa(True, "perdida") == "Chamada de vídeo perdida"
     assert ch.texto_na_conversa(False, "recusada") == \
         "Chamada de voz recusada"

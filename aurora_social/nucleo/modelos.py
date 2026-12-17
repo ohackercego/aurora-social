@@ -82,6 +82,9 @@ class Conversa:
                                # respondem a mim (so as que chegaram ao vivo)
     comunidade: bool = False   # WhatsApp: grupo de uma comunidade ou o aviso
                                # dela (visto ao conferir os grupos)
+    comunidade_pai: str = ""   # WhatsApp: endereco da comunidade de que este
+                               # grupo e subgrupo ("" = nenhuma)
+    comunidade_nome: str = ""  # nome dessa comunidade
 
     @property
     def chave(self):
