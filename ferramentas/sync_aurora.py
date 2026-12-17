@@ -77,6 +77,21 @@ NAO_ENTRA = (".git", "venv", "presage", "dados", "dados-instalado",
 # rebrand nao pode trocar o endereco dele pelo do fork
 ARQUIVOS_FORA = {Path(".github") / "workflows" / "sync-aurora.yml"}
 
+# nome do pacote no requirements -> modulo que o "import" carrega (os que
+# diferem do nome do pip; o resto usa nome_com_hifen_virado_em_underline)
+NOME_DE_IMPORT = {
+    "wxpython": "wx",
+    "pillow": "PIL",
+    "discord.py-self": "discord",
+    "python-magic-bin": "magic",
+    "pycryptodomex": "Cryptodome",
+    "opencv-python-headless": "cv2",
+    "py-tgcalls": "pytgcalls",
+    "winrt-runtime": "winrt",
+    "winrt-windows.foundation": "winrt",
+    "winrt-windows.security.credentials.ui": "winrt",
+}
+
 
 def arquivos_do_rebrand(raiz=None):
     raiz = Path(raiz or RAIZ)
@@ -389,7 +404,117 @@ def merge_com_rebrand(upref):
     return True
 
 
-def sincronizar():
+def empurrar(push_remote):
+    """Push de HEAD:main com auto-recuperacao.
+
+    O remoto pode estar A FRENTE (outra execucao do sync empurrou, ou um commit
+    feito direto no GitHub): o push cru falha com "the remote contains work that
+    you do not have locally" e o sync inteiro se perde. Aqui ele busca, rebaseia
+    por cima e empurra de novo. O rebase preserva os commits locais e nao
+    duplica o merge (historias lineares).
+    """
+    r = sh(["git", "push", push_remote, "HEAD:main"])
+    if r.returncode == 0:
+        print("push: ok")
+        return True
+    print("push recusado:", (r.stderr or "").strip().splitlines()[-1][:200]
+          if (r.stderr or "").strip() else "?")
+    r = sh(["git", "fetch", push_remote, "main"])
+    if r.returncode != 0:
+        abortar("fetch depois do push recusado falhou:\n%s" % r.stderr[-300:])
+    r = sh(["git", "rebase", "%s/main" % push_remote])
+    if r.returncode != 0:
+        sh(["git", "rebase", "--abort"])
+        abortar("rebase sobre %s/main falhou (conflito com o que ja estava no remoto):\n%s\n%s"
+                % (push_remote, r.stdout[-800:], r.stderr[-800:]))
+    r = sh(["git", "push", push_remote, "HEAD:main"])
+    if r.returncode != 0:
+        abortar("push falhou de novo depois do rebase:\n%s" % r.stderr[-400:])
+    print("push: ok (depois do rebase sobre %s/main)" % push_remote)
+    return True
+
+
+def publicar_release(push_remote):
+    """Cria a tag da VERSAO atual e empurra: o workflow build-release.yml do
+    fork (push de tag "20*") monta exe/zip/conferencia e publica a release.
+
+    Se a tag ja existe apontando para o commit certo, nao refaz nada (o push
+    de tag existente nao dispara workflow). Se existe apontando para outro
+    commit, re-cria no HEAD atual (o upstream usa a mesma numeracao).
+    """
+    versao = None
+    try:
+        if str(RAIZ) not in sys.path:
+            sys.path.insert(0, str(RAIZ))
+        import aurora_social
+        versao = getattr(aurora_social, "VERSAO", None)
+    except Exception as e:                     # noqa: BLE001
+        print("release: nao consegui ler a VERSAO (%s)" % e)
+    if not versao or not re.match(r"^20\d\d\.\d+\.\d+\.\d+$", versao):
+        print("release: VERSAO ausente ou fora do padrao (20AA.MM.DD.N) - tag nao criada")
+        return False
+    existente = sh(["git", "rev-parse", "-q", "--verify", "refs/tags/%s" % versao]).stdout.strip()
+    head = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
+    if existente == head:
+        print("release: tag %s ja aponta para o HEAD - nada a fazer" % versao)
+        return True
+    sh(["git", "tag", "-f", versao, head])
+    r = sh(["git", "push", "--force", push_remote, versao])
+    if r.returncode != 0:
+        print("release: push da tag falhou:\n%s" % r.stderr[-300:])
+        return False
+    print("release: tag %s empurrada - o build-release publica a versao" % versao)
+    return True
+
+
+def conferir_modulos_terceiros():
+    """Compara as dependencias do requirements.txt com o que o venv tem.
+
+    Depois de um upstream novo, um modulo de terceiro pode ter sido adicionado
+    ou renomeado: se faltar no venv, o smoke test falha com ImportError que
+    parece bug do fork. Aqui a mensagem diz exatamente qual instalar.
+
+    Muitos pacotes do pip tem nome de import diferente (wxPython -> wx,
+    pillow -> PIL, discord.py-self -> discord, pycryptodomex -> Cryptodome):
+    o modulo testado e o nome_de_import, quando o requirements declara.
+    """
+    req = RAIZ / "requirements.txt"
+    if not req.is_file():
+        return
+    faltando = []
+    for linha in req.read_text(encoding="utf-8", errors="replace").splitlines():
+        linha = linha.split("#", 1)[0].strip()
+        if not linha or linha.startswith("-"):
+            continue
+        nome = re.split(r"[<>=!~\[; ]", linha, 1)[0].strip()
+        if not nome:
+            continue
+        modulo = NOME_DE_IMPORT.get(nome.lower(), nome.replace("-", "_").lower())
+        r = sh([PYTHON, "-c", "import importlib.util,sys;"
+                "sys.exit(0 if importlib.util.find_spec(%r) else 1)" % modulo])
+        if r.returncode != 0:
+            faltando.append(nome)
+    if faltando:
+        print("modulos de terceiro faltando no venv:", ", ".join(faltando))
+        print("instale com: %s -m pip install %s" % (PYTHON, " ".join(faltando)))
+    else:
+        print("modulos de terceiro: todos presentes no venv")
+
+
+def rebrand_e_conferir():
+    """Rebrand + portao (identidade + smoke). Usado no fim de TODO sync,
+    com ou sem merge: um merge limpo tambem traz codigo com o nome antigo."""
+    n = rebrand()
+    print("rebrand em", n, "arquivos")
+    if n:
+        sh(["git", "add", "-A"])
+        r = sh(["git", "commit", "-m", "rebrand Aurora Social"])
+        if r.returncode != 0 and "nothing to commit" not in (r.stdout + r.stderr):
+            abortar("commit do rebrand falhou:\n%s" % r.stderr[-300:])
+    checar_antes_de_commitar()
+
+
+def sincronizar(com_release=True):
     push_remote = "origin"
     origin_url = sh(["git", "remote", "get-url", "origin"]).stdout
     if "reffehcsoibaf" in origin_url and \
@@ -400,37 +525,17 @@ def sincronizar():
     upref = proxima_release()
     if upref is None:
         print("sem atualizacao: fork ja contem a ultima release.")
-        # o rebrand ainda roda: a identidade do fork tem que valer mesmo
-        # quando nao veio release nova
-        n = rebrand()
-        print("rebrand em", n, "arquivos")
-        if n:
-            checar_antes_de_commitar()
-            sh(["git", "add", "-A"])
-            r = sh(["git", "commit", "-m",
-                    "rebrand Aurora Social (sem atualizacao upstream)"])
-            if r.returncode != 0:
-                abortar("commit do rebrand falhou:\n%s" % r.stderr[-300:])
-            r = sh(["git", "push", push_remote, "HEAD:main"])
-            print("push:", "ok" if r.returncode == 0 else r.stderr[-300:])
-        else:
-            # nada a commitar, mas o estado atual ainda tem que estar sadio
-            checar_antes_de_commitar()
-        return
+    else:
+        merge_com_rebrand(upref)
+        realinhar_nomes(RAIZ)
 
-    merge_com_rebrand(upref)
-    realinhar_nomes(RAIZ)
-    n = rebrand()
-    print("rebrand extra em", n, "arquivos")
-    if n:
-        checar_antes_de_commitar()
-        sh(["git", "add", "-A"])
-        r = sh(["git", "commit", "-m",
-                "rebrand Aurora Social sobre atualizacao upstream"])
-        if r.returncode != 0:
-            abortar("commit do rebrand falhou:\n%s" % r.stderr[-300:])
-    r = sh(["git", "push", push_remote, "HEAD:main"])
-    print("push:", "ok" if r.returncode == 0 else r.stderr[-300:])
+    # sempre: o merge pode ter sido limpo (sem conflito) e mesmo assim trouxe
+    # codigo com o nome antigo; e um upstream novo pode exigir modulo novo
+    conferir_modulos_terceiros()
+    rebrand_e_conferir()
+    empurrar(push_remote)
+    if com_release:
+        publicar_release(push_remote)
 
 
 def modo_dry_run():
@@ -467,9 +572,13 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--dry-run", action="store_true",
                    help="faz o merge num worktree temporario e mostra o diff")
+    p.add_argument("--sem-release", action="store_true",
+                   help="nao cria tag/release do fork no fim")
     args = p.parse_args()
     if args.dry_run:
         modo_dry_run()
+    elif args.sem_release:
+        sincronizar(com_release=False)
     else:
         sincronizar()
 
