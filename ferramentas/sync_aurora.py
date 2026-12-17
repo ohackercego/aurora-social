@@ -104,13 +104,16 @@ def realinhar_nomes():
                 shutil.copy2(origem, destino)
         shutil.rmtree("telezapp", ignore_errors=True)
     pares = [("iniciar-telezapp.bat", "iniciar-aurora-social.bat"),
-             ("ferramentas/empacotar/Aurora Social.spec",
+             ("ferramentas/empacotar/TeleZapp.spec",
               "ferramentas/empacotar/Aurora Social.spec")]
     for antigo, novo in pares:
-        if os.path.exists(antigo):
-            os.makedirs(os.path.dirname(novo) or ".", exist_ok=True)
-            shutil.copy2(antigo, novo)
-            os.remove(antigo)
+        # o merge pode já ter deixado o nome novo no lugar (e aí o antigo
+        # seria copiado sobre ele mesmo: SameFileError)
+        if not os.path.exists(antigo) or os.path.realpath(antigo) == os.path.realpath(novo):
+            continue
+        os.makedirs(os.path.dirname(novo) or ".", exist_ok=True)
+        shutil.copy2(antigo, novo)
+        os.remove(antigo)
 
 
 
