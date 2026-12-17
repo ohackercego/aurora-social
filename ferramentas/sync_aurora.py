@@ -47,6 +47,7 @@ def realinhar_nomes():
     """O upstream usa os nomes antigos (telezapp/, TeleZapp.spec,
     iniciar-telezapp.bat). Depois do merge, traz esses arquivos para os nomes
     novos; o rebrand() que roda em seguida ajusta o conteudo."""
+    import os
     import shutil
     if os.path.isdir("telezapp"):
         for raiz, _, arquivos in os.walk("telezapp"):
