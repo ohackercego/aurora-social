@@ -33,23 +33,23 @@ import types
 import unicodedata
 import uuid
 
-from telezapp import config
-from telezapp.midia import armazem, envio
-from telezapp.midia import tipos_de_arquivo
-from telezapp.nucleo import chamadas as ch
-from telezapp.nucleo import enviar_contatos as cartoes
-from telezapp.nucleo import eventos as ev
-from telezapp.nucleo import grupo as ng
-from telezapp.nucleo import limpeza
-from telezapp.nucleo import localizacao
-from telezapp.nucleo import online
-from telezapp.nucleo import uso
-from telezapp.provedores import conversas_recentes
-from telezapp.provedores.base import APAGAR_PENDENTE
-from telezapp.nucleo import mencoes as nucleo_mencoes
-from telezapp.nucleo import modelos as m
-from telezapp.nucleo import previa_links
-from telezapp.provedores.base import (CelularSemResposta, DownloadCancelado,
+from aurora_social import config
+from aurora_social.midia import armazem, envio
+from aurora_social.midia import tipos_de_arquivo
+from aurora_social.nucleo import chamadas as ch
+from aurora_social.nucleo import enviar_contatos as cartoes
+from aurora_social.nucleo import eventos as ev
+from aurora_social.nucleo import grupo as ng
+from aurora_social.nucleo import limpeza
+from aurora_social.nucleo import localizacao
+from aurora_social.nucleo import online
+from aurora_social.nucleo import uso
+from aurora_social.provedores import conversas_recentes
+from aurora_social.provedores.base import APAGAR_PENDENTE
+from aurora_social.nucleo import mencoes as nucleo_mencoes
+from aurora_social.nucleo import modelos as m
+from aurora_social.nucleo import previa_links
+from aurora_social.provedores.base import (CelularSemResposta, DownloadCancelado,
                                        ErroBloqueio, MidiaForaDoCelular,
                                       ErroMidia, ErroPerfil, Provedor)
 

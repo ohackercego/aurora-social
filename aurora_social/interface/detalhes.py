@@ -2037,7 +2037,7 @@ class ControleDetalhes:
                               "Adicionar participantes",
                               wx.OK | wx.ICON_INFORMATION, pai)
                 return
-            from telezapp.interface.convidar import DialogoConvidar
+            from aurora_social.interface.convidar import DialogoConvidar
             candidatos = [(i, "%s, %s" % (n, t) if t else n)
                           for i, n, t in contatos]
             dlg = DialogoConvidar(

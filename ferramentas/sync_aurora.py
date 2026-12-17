@@ -13,7 +13,16 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-PROTEGE = re.compile(r"(Roaming[\/]+Aurora Social|AppData.*Aurora Social|Aurora Social\.db|aurora_social\.db)")
+PROTEGE = re.compile(
+    r"(Roaming[\\/]+Aurora Social|AppData.*Aurora Social|Aurora Social\.db|aurora_social\.db"
+    # o migrador procura a pasta e o banco do app ANTIGO por esses nomes
+    r"|TeleZapp[\\/]|TeleZapp\.db|https?://\S+)"
+)
+# os endereços do projeto, que o rebrand não deve "traduzir" do upstream
+ENDERECOS = {
+    "https://github.com/reffehcsoibaf/TeleZapp": "https://github.com/ohackercego/aurora-social",
+    "https://reffehcsoibaf.github.io/TeleZapp": "https://ohackercego.github.io/aurora-social",
+}
 
 
 def resolver_marcadores(caminho: Path) -> None:
@@ -64,13 +73,18 @@ def rebrand():
             continue
         # o upstream chama o app de TeleZapp: troca pelo nome do fork, sem
         # tocar nos caminhos de dados do usuário (que o migrador lê)
+        original = t
+        # os endereços do projeto trocam ANTES da proteção de URL (o PROTEGE
+        # casa qualquer https:// e deixaria o do upstream)
+        for endereco, nosso in ENDERECOS.items():
+            t = t.replace(endereco, nosso)
         novo = re.sub(
             r"TeleZapp|Aurora Social",
             lambda m: m.group(0) if PROTEGE.search(
                 t[max(0, m.start()-60):m.end()+40]) else "Aurora Social",
             t,
         )
-        if novo != t:
+        if novo != original:
             f.write_text(novo, encoding="utf-8")
             total += 1
     return total

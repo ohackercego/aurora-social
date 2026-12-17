@@ -772,7 +772,7 @@ OPCOES = (
     Opcao("conversas_dos_grupos_da_conta",
           "Listar todos os grupos do WhatsApp, mesmo sem mensagens",
           "Mensagens", True,
-          "Marcada, ao conectar o TeleZapp acrescenta à lista uma conversa "
+          "Marcada, ao conectar o Aurora Social acrescenta à lista uma conversa "
           "para cada grupo e subgrupo de comunidade de que sua conta "
           "participa, mesmo que nenhuma mensagem tenha chegado ainda (por "
           "exemplo, o grupo de avisos de uma comunidade que o celular não "
@@ -796,7 +796,7 @@ OPCOES = (
           "Ao parear uma conta do WhatsApp, o celular (principalmente o "
           "iPhone) manda só cerca de 400 conversas e deixa o resto de fora, "
           "inclusive grupos de comunidade. Marcada, quando isso acontece o "
-          "TeleZapp pede as demais ao celular, em até quatro pedidos "
+          "Aurora Social pede as demais ao celular, em até quatro pedidos "
           "pequenos com 75 segundos entre eles, e para assim que o celular "
           "responde. Recurso experimental: o celular pode simplesmente não "
           "responder. O WhatsApp precisa estar aberto na tela do celular "
@@ -1112,7 +1112,7 @@ OPCOES = (
           "respondem a outra, e cada uma que tem respostas diz quantas são. "
           "Enter nela abre a thread: a mensagem e todas as respostas, e "
           "Esc volta ao grupo. Deixa grupos grandes mais curtos de ler. Só "
-          "muda o que você vê no TeleZapp: no celular a conversa continua "
+          "muda o que você vê no Aurora Social: no celular a conversa continua "
           "igual. Em Enter numa mensagem que tem respostas, a thread abre "
           "no lugar da ação de mídia; a mídia fica no menu de contexto."),
     Opcao("falar_descricoes", "Falar a descrição de cada opção",

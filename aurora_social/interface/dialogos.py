@@ -125,7 +125,7 @@ PELO_AURORA_SOCIAL = "aurora_social"       # abrir_link: nao foi para o navegado
 
 
 def abrir_link(url, externo=False):
-    """Abre pelo TeleZapp, se for um link que ele sabe abrir; senao, no
+    """Abre pelo Aurora Social, se for um link que ele sabe abrir; senao, no
     navegador interno (WebView2) ou, sem ele, no navegador padrao do
     Windows. So enderecos http e https. `externo`: nunca no navegador
     interno (autorizacoes que pedem login, como conectar servicos da Meta AI);

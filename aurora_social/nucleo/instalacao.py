@@ -577,7 +577,7 @@ def desinstalar(programa=None, apagar_dados=False, dados=None):
 
 def migrar_dados_legado():
     r"""A versao Aurora Social guarda os dados em %APPDATA%\Aurora Social; a
-    instalacao antiga (nome anterior) usava %APPDATA%\TeleZapp. Se houver
+    instalacao antiga (nome anterior) usava %APPDATA%\Aurora Social. Se houver
     dados antigos e a pasta nova ainda nao existir, move a pasta inteira,
     renomeia o banco principal e atualiza os ids internos gravados. Se a pasta
     nova existe mas ainda nao tem uso de verdade (nenhum banco nem
@@ -586,7 +586,7 @@ def migrar_dados_legado():
     para a abertura avisar quando a pasta antiga estiver presa em uso."""
     import shutil
     base = os.environ.get("APPDATA") or os.path.expanduser("~")
-    antigo = os.path.join(base, "TeleZapp")
+    antigo = os.path.join(base, "Aurora Social")
     novo = os.path.join(base, NOME)
     if not os.path.isdir(antigo):
         return False, ""
@@ -608,7 +608,7 @@ def migrar_dados_legado():
     except OSError as e:
         return False, ("a pasta do %s anterior esta em uso ou travada "
                        "(%s); feche o programa anterior e abra o %s de "
-                       "novo para trazer seus dados" % ("TeleZapp", e, NOME))
+                       "novo para trazer seus dados" % ("Aurora Social", e, NOME))
     db_antigo = os.path.join(novo, "telezapp.db")
     db_novo = os.path.join(novo, "aurora_social.db")
     if os.path.isfile(db_antigo) and not os.path.exists(db_novo):
@@ -625,7 +625,7 @@ def migrar_dados_legado():
                 with open(caminho, encoding="utf-8") as f:
                     t = f.read()
                 t2 = t.replace("telezapp", "aurora_social").replace(
-                    "TeleZapp", "Aurora Social")
+                    "Aurora Social", "Aurora Social")
                 if t2 != t:
                     with open(caminho, "w", encoding="utf-8") as f:
                         f.write(t2)
