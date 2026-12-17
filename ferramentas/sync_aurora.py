@@ -33,10 +33,16 @@ def rebrand():
             t = f.read_text(encoding="utf-8")
         except Exception:
             continue
-        if "Aurora Social" not in t:
+        if "Aurora Social" not in t and "TeleZapp" not in t:
             continue
-        novo = re.sub(r"Aurora Social", lambda m: "Aurora Social" if not PROTEGE.search(
-            t[max(0, m.start()-60):m.end()+40]) else "Aurora Social", t)
+        # o upstream chama o app de TeleZapp: troca pelo nome do fork, sem
+        # tocar nos caminhos de dados do usuário (que o migrador lê)
+        novo = re.sub(
+            r"TeleZapp|Aurora Social",
+            lambda m: m.group(0) if PROTEGE.search(
+                t[max(0, m.start()-60):m.end()+40]) else "Aurora Social",
+            t,
+        )
         if novo != t:
             f.write_text(novo, encoding="utf-8")
             total += 1
