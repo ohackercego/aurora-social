@@ -120,11 +120,15 @@ def main():
         for c in conflitos:
             if "provedores" in c and "signal" in c:
                 sh(["git", "checkout", "--ours", "--", c])
+                sh(["git", "add", "--", c])
             else:
-                sh(["git", "checkout", "--theirs", "--", c])
-                # um arquivo que o upstream apagou não existe para o checkout
-                # --theirs: o deletado do upstream é a resposta
-                if sh(["git", "ls-files", "-u", "--", c]).stdout.strip():
+                r = sh(["git", "checkout", "--theirs", "--", c])
+                if r.returncode == 0 and Path(c).exists():
+                    # resolve no índice: sem isso o arquivo continua "não
+                    # mesclado" (e um rm precipitado o apagaria)
+                    sh(["git", "add", "--", c])
+                else:
+                    # o upstream apagou este arquivo: a resposta é ficar sem ele
                     sh(["git", "rm", "-q", "--", c])
         # um checkout que falhou deixaria marcadores: procura antes de commitar
         com_marcadores = sh(["git", "grep", "-l", "-E", "^(<<<<<<< |>>>>>>> )"]).stdout.split()
