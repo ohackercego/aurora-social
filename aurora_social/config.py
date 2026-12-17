@@ -769,6 +769,38 @@ OPCOES = (
           "silenciar, o Aurora Social pede confirmação, e as mensagens apagadas "
           "não voltam, mesmo que você deixe de silenciar a pessoa. "
           "Desmarcada, silenciar só esconde as mensagens deste computador."),
+    Opcao("conversas_dos_grupos_da_conta",
+          "Listar todos os grupos do WhatsApp, mesmo sem mensagens",
+          "Mensagens", True,
+          "Marcada, ao conectar o TeleZapp acrescenta à lista uma conversa "
+          "para cada grupo e subgrupo de comunidade de que sua conta "
+          "participa, mesmo que nenhuma mensagem tenha chegado ainda (por "
+          "exemplo, o grupo de avisos de uma comunidade que o celular não "
+          "enviou no pareamento). Desmarcada, a conversa de um grupo só "
+          "aparece depois da primeira mensagem. Quem participa de muitos "
+          "grupos antigos e parados vê a lista crescer na primeira "
+          "conexão."),
+    Opcao("agrupar_comunidades",
+          "Agrupar os grupos de uma comunidade do WhatsApp num só item",
+          "Mensagens", True,
+          "Marcada, os grupos de uma comunidade (o grupo de avisos e os "
+          "outros) saem da lista de conversas e aparecem num item com o nome "
+          "da comunidade, com a soma das não lidas. Ao abrir o item, você "
+          "escolhe o grupo, como nos tópicos de um grupo do Telegram. Com a "
+          "busca ligada, e nos grupos arquivados ou trancados, os grupos "
+          "aparecem soltos. Desmarcada, cada grupo da comunidade é uma "
+          "conversa da lista."),
+    Opcao("pedir_conversas_ao_celular",
+          "Pedir ao celular as conversas que o pareamento deixou de fora",
+          "Mensagens", True,
+          "Ao parear uma conta do WhatsApp, o celular (principalmente o "
+          "iPhone) manda só cerca de 400 conversas e deixa o resto de fora, "
+          "inclusive grupos de comunidade. Marcada, quando isso acontece o "
+          "TeleZapp pede as demais ao celular, em até quatro pedidos "
+          "pequenos com 75 segundos entre eles, e para assim que o celular "
+          "responde. Recurso experimental: o celular pode simplesmente não "
+          "responder. O WhatsApp precisa estar aberto na tela do celular "
+          "durante o pareamento."),
     Opcao("verificar_atualizacoes",
           "Avisar quando houver versão nova do Aurora Social", "Atualizações",
           True,
@@ -1074,6 +1106,15 @@ OPCOES = (
           "tocam som nem são falados ao chegar. Desmarcada, ficam escondidos, "
           "mas o Telegram ainda pode contá-los como não lidas ao abrir o "
           "programa."),
+    Opcao("conversas_em_threads",
+          "Agrupar as respostas dos grupos em threads", "Mensagens", False,
+          "Nos grupos, a lista de mensagens mostra só as mensagens que não "
+          "respondem a outra, e cada uma que tem respostas diz quantas são. "
+          "Enter nela abre a thread: a mensagem e todas as respostas, e "
+          "Esc volta ao grupo. Deixa grupos grandes mais curtos de ler. Só "
+          "muda o que você vê no TeleZapp: no celular a conversa continua "
+          "igual. Em Enter numa mensagem que tem respostas, a thread abre "
+          "no lugar da ação de mídia; a mídia fica no menu de contexto."),
     Opcao("falar_descricoes", "Falar a descrição de cada opção",
           "Interface", True,
           "Na janela de configurações, o Aurora Social fala a explicação de cada "

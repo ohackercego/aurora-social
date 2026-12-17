@@ -33,22 +33,23 @@ import types
 import unicodedata
 import uuid
 
-from aurora_social import config
-from aurora_social.midia import armazem, envio
-from aurora_social.midia import tipos_de_arquivo
-from aurora_social.nucleo import chamadas as ch
-from aurora_social.nucleo import enviar_contatos as cartoes
-from aurora_social.nucleo import eventos as ev
-from aurora_social.nucleo import grupo as ng
-from aurora_social.nucleo import limpeza
-from aurora_social.nucleo import localizacao
-from aurora_social.nucleo import online
-from aurora_social.nucleo import uso
-from aurora_social.provedores.base import APAGAR_PENDENTE
-from aurora_social.nucleo import mencoes as nucleo_mencoes
-from aurora_social.nucleo import modelos as m
-from aurora_social.nucleo import previa_links
-from aurora_social.provedores.base import (CelularSemResposta, DownloadCancelado,
+from telezapp import config
+from telezapp.midia import armazem, envio
+from telezapp.midia import tipos_de_arquivo
+from telezapp.nucleo import chamadas as ch
+from telezapp.nucleo import enviar_contatos as cartoes
+from telezapp.nucleo import eventos as ev
+from telezapp.nucleo import grupo as ng
+from telezapp.nucleo import limpeza
+from telezapp.nucleo import localizacao
+from telezapp.nucleo import online
+from telezapp.nucleo import uso
+from telezapp.provedores import conversas_recentes
+from telezapp.provedores.base import APAGAR_PENDENTE
+from telezapp.nucleo import mencoes as nucleo_mencoes
+from telezapp.nucleo import modelos as m
+from telezapp.nucleo import previa_links
+from telezapp.provedores.base import (CelularSemResposta, DownloadCancelado,
                                        ErroBloqueio, MidiaForaDoCelular,
                                       ErroMidia, ErroPerfil, Provedor)
 
@@ -775,10 +776,35 @@ def _texto_interativo(x):
         "\n".join(detalhes))
 
 
+def _botoes_da_meta_ai(x):
+    """[(rotulo, endereco)] dos cartoes de conectar um servico (GitHub etc.)
+    de uma resposta da Meta AI: o link de autorizacao vira botao."""
+    botoes = []
+    if not x.unifiedResponse.data:
+        return botoes
+    resposta = json.loads(bytes(x.unifiedResponse.data).decode("utf-8"))
+    for secao in resposta.get("sections") or []:
+        modelo = secao.get("view_model") or {}
+        primitivos = modelo.get("primitives") or []
+        if modelo.get("primitive"):
+            primitivos = [modelo["primitive"]]
+        for p in primitivos:
+            if p.get("__typename") != "GenAIMuseConnectorActionCardPrimitive":
+                continue
+            url = (p.get("action_url") or "").strip()
+            if url.lower().startswith(("http://", "https://")):
+                nome = (p.get("title") or "").strip()
+                botoes.append(("Conectar " + nome if nome else "Conectar",
+                               url))
+    return botoes
+
+
 def botoes_do_whatsapp(interna):
     """[(rotulo, endereco)] dos botoes de link de mensagens de empresa."""
     botoes = []
     try:
+        if interna.HasField("richResponseMessage"):
+            botoes += _botoes_da_meta_ai(interna.richResponseMessage)
         if interna.HasField("templateMessage"):
             t = interna.templateMessage
             h = t.hydratedTemplate if t.HasField("hydratedTemplate") else \
@@ -1015,6 +1041,17 @@ def _de_comunidade(info):
                 info.GroupLinkedParent.LinkedParentJID.User)
 
 
+def nome_do_grupo(info):
+    """Nome para mostrar. O grupo de avisos de uma comunidade (subgrupo
+    padrao) tem no servidor o nome da comunidade, mas o celular o mostra como
+    "Avisos"; aqui fica "Avisos - <comunidade>" para nao se perder entre as
+    conversas."""
+    nome = info.GroupName.Name
+    if nome and info.GroupIsDefaultSub.IsDefaultSubGroup and             info.GroupLinkedParent.LinkedParentJID.User:
+        return "Avisos - %s" % nome
+    return nome
+
+
 def nome_verificado(info):
     """Nome verificado de empresa que vem junto da mensagem, ou ''."""
     try:
@@ -1061,6 +1098,31 @@ def _sem_marcadores(texto):
     return re.sub(r"\{\{([^\s}]+)}}([\s\S]*?)\{\{/[^\s}]+}}", r"\2", texto or "")
 
 
+_CHAVES_DE_TEXTO = ("title", "subtitle", "text", "body", "description",
+                    "label", "name", "message", "header", "cta_text")
+
+
+def _textos_soltos(x, fundo=0):
+    """Textos legiveis de uma parte desconhecida da resposta da Meta AI: os
+    valores em texto de chaves como title, body e label, em qualquer nivel."""
+    if fundo > 5:
+        return ""
+    achados = []
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if isinstance(v, str) and k in _CHAVES_DE_TEXTO and v.strip():
+                achados.append(_sem_marcadores(v).strip())
+            elif isinstance(v, (dict, list)):
+                achados.append(_textos_soltos(v, fundo + 1))
+    elif isinstance(x, list):
+        achados = [_textos_soltos(v, fundo + 1) for v in x]
+    unicos = []
+    for a in achados:
+        if a and a not in unicos:
+            unicos.append(a)
+    return chr(10).join(unicos)
+
+
 def _texto_de_primitivo(p):
     """O que uma parte da resposta da Meta AI tem para ler. Partes sem texto
     (ainda pensando, separador, publicacoes) ficam de fora."""
@@ -1081,13 +1143,79 @@ def _texto_de_primitivo(p):
         return p.get("title") or ""
     if tipo in ("GenAIImagePrimitive", "GenAIImaginePrimitive"):
         return "imagem gerada pela Meta AI"
+    if tipo == "GenAIMuseConnectorActionCardPrimitive" and \
+            str(p.get("action") or "").upper() == "CONNECT":
+        # oferta de conectar um servico (GitHub etc.): nome e descricao; o link
+        # que autoriza a conexao vira botao (botoes_do_whatsapp)
+        nome = (p.get("title") or "").strip()
+        linhas = ["A Meta AI oferece conectar " + (nome or "um serviço") + "."]
+        sub = _sem_marcadores(p.get("subtitle")).strip()
+        if sub and sub != nome:
+            linhas.append(sub)
+        return chr(10).join(linhas)
+    # cartoes e conectores (ainda nao conhecidos): le os textos que trazem
+    # e registra so a forma, para ajustarmos depois
+    if tipo not in _PRIMITIVOS_SEM_TEXTO:
+        # qualquer parte ainda nao conhecida (documento, anexo, cartao...):
+        # registra o tipo e so a forma, para implementarmos depois
+        try:
+            log.info("parte da Meta AI desconhecida %s: %s", tipo,
+                     json.dumps(forma_sem_textos(p), ensure_ascii=False)[:2500])
+        except Exception:
+            pass
+    if any(k in tipo for k in ("Connector", "ActionCard", "Card")):
+        return _textos_soltos(p)
     return ""
+
+
+# partes da resposta da Meta AI que sabemos que nao tem texto para ler
+_PRIMITIVOS_SEM_TEXTO = frozenset((
+    "GenAIThinkingPrimitive", "GenAIDividerUXPrimitive"))
+
+
+def _forma_da_resposta_rica(x):
+    """Registra o formato (sem textos) de uma resposta rica da Meta AI: quais
+    campos vem alem do texto (documentos, anexos). O conteudo de
+    unifiedResponse e as submensagens ficam de fora, so nomes de campos."""
+    try:
+        from google.protobuf.json_format import MessageToDict
+        d = MessageToDict(x)
+        unif = d.pop("unifiedResponse", None)
+        subs = d.pop("submessages", None)
+        log.info("resposta rica da Meta AI: campos=%s unifiedResponse=%s "
+                 "submensagens=%s forma=%s", sorted(d),
+                 "sim" if unif else "não",
+                 [sorted(s) for s in (subs or [])[:5]],
+                 json.dumps(forma_sem_textos(d), ensure_ascii=False)[:1500])
+    except Exception:
+        log.info("não consegui ler a forma da resposta rica da Meta AI")
 
 
 def _texto_da_resposta_unificada(dados):
     """Resposta da Meta AI no formato novo: JSON com as secoes da tela."""
     resposta = json.loads(bytes(dados).decode("utf-8"))
     partes, tipos = [], set()
+    try:
+        # so nomes de campos: mostra onde um documento anexado pode estar
+        def _prims(s):
+            modelo = s.get("view_model") or {}
+            if modelo.get("primitive"):
+                return [modelo["primitive"]]
+            return modelo.get("primitives") or []
+        log.info("resposta da Meta AI: chaves=%s secoes=%s",
+                 sorted(k for k in resposta if k != "sections"),
+                 [[sorted(s), sorted(s.get("view_model") or {}),
+                   [p.get("__typename", "?") for p in _prims(s)]]
+                  for s in (resposta.get("sections") or [])[:12]])
+        for s in (resposta.get("sections") or [])[:12]:
+            for p in _prims(s):
+                if p.get("__typename") not in (
+                        "GenAIMarkdownTextUXPrimitive", "FOATextPrimitive"):
+                    log.info("parte da Meta AI %s: %s", p.get("__typename"),
+                             json.dumps(forma_sem_textos(p),
+                                        ensure_ascii=False)[:2500])
+    except Exception:
+        pass
     for secao in resposta.get("sections") or []:
         modelo = secao.get("view_model") or {}
         primitivos = modelo.get("primitives") or []
@@ -1343,6 +1471,7 @@ def conteudo_de(interna):
             x.isVideo, x.CallOutcome.Name(x.callOutcome), x.durationSecs,
             x.CallType.Name(x.callType)), 0, "", 0
     if "richResponseMessage" in presentes:
+        _forma_da_resposta_rica(interna.richResponseMessage)
         texto = _texto_da_meta_ai(interna.richResponseMessage)
         if texto:
             return m.TEXTO, texto, 0, "", 0
@@ -1791,6 +1920,9 @@ class ProvedorWhatsApp(Provedor):
         self._ultima_conferencia = 0.0
         self._sincronizando = False
         self._progresso_historico = 0   # 0 = nada em andamento
+        # o celular respondeu ao pedido de conversas que o pareamento omitiu
+        self._conversas_recentes_ok = threading.Event()
+        self._pedindo_conversas = False
         self._pedidos_de_historico = 0  # pedidos de mensagens que faltam
         self._relogios_de_historico = []  # um por pedido sem resposta
         self._celular_pediu_reenvio_em = 0.0  # nao decifrou um pedido meu
@@ -2224,6 +2356,7 @@ class ProvedorWhatsApp(Provedor):
                                                 telefone))
         self._estado(ev.CONECTADA)
         self._publicar_conversas()
+        self._fila.put(self._unir_conversas_lid)
         self._fila.put(self._conferir_estado)
         self._iniciar_busca_periodica()
 
@@ -3152,9 +3285,27 @@ class ProvedorWhatsApp(Provedor):
                     if jid_texto(alvo.JID) != conversa_id:
                         subgrupos.append((jid_texto(alvo.JID),
                                           alvo.GroupName.Name or "Grupo"))
+                log.info("subgrupos da comunidade %s pelo servidor: %d",
+                         jid_texto(pai), len(subgrupos))
                 try:
-                    meus_grupos = {jid_texto(g.JID)
-                                   for g in self.cliente.get_joined_groups()}
+                    meus = list(self.cliente.get_joined_groups())
+                    meus_grupos = {jid_texto(g.JID) for g in meus}
+                    # o grupo de avisos (subgrupo padrao) nem sempre vem na
+                    # lista do servidor: completa com os grupos de que a
+                    # conta participa e que apontam para esta comunidade
+                    ja = {c for c, _n in subgrupos}
+                    for g in meus:
+                        gid = jid_texto(g.JID)
+                        if gid in ja or gid == conversa_id or \
+                                g.GroupParent.IsParent:
+                            continue
+                        if g.GroupLinkedParent.LinkedParentJID.User == \
+                                pai.User:
+                            subgrupos.append(
+                                (gid, g.GroupName.Name or "Grupo"))
+                            log.info("subgrupo %s acrescentado pelos meus "
+                                     "grupos (faltava na lista do servidor)",
+                                     gid)
                     subgrupos_fora = [c for c, _n in subgrupos
                                       if c not in meus_grupos]
                 except Exception:
@@ -4177,10 +4328,25 @@ class ProvedorWhatsApp(Provedor):
             log.info("não consegui a lista de grupos para conferir os nomes")
             return
         mudou = []
+        criar = bool(config.Config().get("conversas_dos_grupos_da_conta"))
+        criadas = 0
+        nomes_das_comunidades = {
+            jid_texto(g.JID): g.GroupName.Name for g in grupos
+            if g.GroupParent.IsParent and g.GroupName.Name}
         with self._trava:
             for g in grupos:
-                conv = self._conversas.get(jid_texto(g.JID))
-                nome = g.GroupName.Name
+                cid = jid_texto(g.JID)
+                conv = self._conversas.get(cid)
+                if conv is None and criar and not g.GroupParent.IsParent \
+                        and g.GroupName.Name:
+                    # grupo da conta sem conversa (o celular nao o mandou no
+                    # pareamento e ninguem escreveu ainda): cria vazio
+                    conv = m.Conversa(self.conta.id, cid, nome_do_grupo(g),
+                                      self.servico, "grupo", data=0)
+                    self._conversas[cid] = conv
+                    mudou.append(conv)
+                    criadas += 1
+                nome = nome_do_grupo(g)
                 if conv is not None and nome and conv.nome != nome:
                     conv.nome = nome
                     mudou.append(conv)
@@ -4189,8 +4355,21 @@ class ProvedorWhatsApp(Provedor):
                     conv.comunidade = _de_comunidade(g)
                     if conv not in mudou:
                         mudou.append(conv)
-        log.info("conferi o nome de %d grupos: %d mudaram", len(grupos),
-                 len(mudou))
+                if conv is not None:
+                    pai = jid_texto(g.GroupLinkedParent.LinkedParentJID) \
+                        if g.GroupLinkedParent.LinkedParentJID.User else ""
+                    nome_pai = nomes_das_comunidades.get(pai, "") if pai \
+                        else ""
+                    if pai and not nome_pai:
+                        nome_pai = conv.comunidade_nome
+                    if (conv.comunidade_pai, conv.comunidade_nome) != \
+                            (pai, nome_pai):
+                        conv.comunidade_pai = pai
+                        conv.comunidade_nome = nome_pai
+                        if conv not in mudou:
+                            mudou.append(conv)
+        log.info("conferi o nome de %d grupos: %d mudaram, %d conversas "
+                 "criadas", len(grupos), len(mudou), criadas)
         if mudou:
             self.banco.salvar_conversas(mudou)
             self._publicar_conversas()
@@ -5773,16 +5952,24 @@ class ProvedorWhatsApp(Provedor):
         ou ao reconectar depois de ficar fora."""
         try:
             info = evento.GroupInfo
-            self._renomear_grupo(jid_texto(info.JID), info.GroupName.Name)
+            self._renomear_grupo(jid_texto(info.JID), nome_do_grupo(info))
             cid = jid_texto(info.JID)
+            pai = jid_texto(info.GroupLinkedParent.LinkedParentJID) \
+                if info.GroupLinkedParent.LinkedParentJID.User else ""
             with self._trava:
                 conv = self._conversas.get(cid)
-                if conv is None or \
-                        bool(conv.comunidade) == _de_comunidade(info):
+                if conv is None or (
+                        bool(conv.comunidade) == _de_comunidade(info)
+                        and conv.comunidade_pai == pai):
                     return
                 conv.comunidade = _de_comunidade(info)
-            self.banco.atualizar_conversa(self.conta.id, cid,
-                                          comunidade=int(conv.comunidade))
+                conv.comunidade_pai = pai
+                if not pai:
+                    conv.comunidade_nome = ""
+            self.banco.atualizar_conversa(
+                self.conta.id, cid, comunidade=int(conv.comunidade),
+                comunidade_pai=conv.comunidade_pai,
+                comunidade_nome=conv.comunidade_nome)
         except Exception:
             log.exception("erro ao tratar entrada no grupo")
 
@@ -5804,7 +5991,7 @@ class ProvedorWhatsApp(Provedor):
 
     def _ler_nome_grupo(self, conversa_id, chat):
         info = self.cliente.get_group_info(chat)
-        nome = info.GroupName.Name
+        nome = nome_do_grupo(info)
         if not nome:
             return
         with self._trava:
@@ -6024,6 +6211,17 @@ class ProvedorWhatsApp(Provedor):
                 log.info("evento sem conteúdo para mostrar: id=%s conversa=%s "
                          "grupo=%s campos=%s", info.ID, cid, grupo,
                          ", ".join(ignorados) or "(nenhum)")
+                if e_conversa_de_robo_meta(cid):
+                    # a Meta AI/Muse: so o formato (sem textos), para saber
+                    # como a resposta chega quando nao vira mensagem
+                    try:
+                        from google.protobuf.json_format import MessageToDict
+                        log.info("forma do evento da Meta AI: %s",
+                                 json.dumps(forma_sem_textos(
+                                     MessageToDict(evento.Message)),
+                                     ensure_ascii=False)[:1500])
+                    except Exception:
+                        log.exception("forma do evento da Meta AI")
                 return
             with self._trava:
                 if info.ID in self._vistas:      # outro evento ja tratou
@@ -7538,6 +7736,48 @@ class ProvedorWhatsApp(Provedor):
             ctx.forwardingScore = max(1, ctx.forwardingScore)
         return mensagem
 
+    @staticmethod
+    def _marcar_para_robo(mensagem):
+        """O app oficial anexa, em toda mensagem para a Meta AI/Muse
+        (conversa @bot), o fuso e as respostas ricas que ele entende
+        (messageContextInfo.botMetadata); o Muse nao respondia ao texto sem
+        isso (relato da Tamara, visto ao vivo em 14/12/2026)."""
+        try:
+            from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import (
+                MessageContextInfo)
+            try:
+                from tzlocal import get_localzone_name
+                fuso = get_localzone_name() or "America/Sao_Paulo"
+            except Exception:
+                fuso = "America/Sao_Paulo"
+            if not mensagem.HasField("messageContextInfo"):
+                mensagem.messageContextInfo.CopyFrom(MessageContextInfo())
+            # o WhatsApp Web manda o segredo da mensagem (dele sai o
+            # reporting_token do stanza); o Muse ignorava o texto sem ele
+            import os
+            mensagem.messageContextInfo.messageSecret = os.urandom(32)
+            bot = mensagem.messageContextInfo.botMetadata
+            bot.timezone = fuso
+            # igual ao WhatsApp Web: so fuso e capacidades (sem metricas nem
+            # thread, que so o celular manda)
+            # lista exata (26 capacidades, na ordem) capturada do WhatsApp Web
+            # (valores novos nao existem no enum da biblioteca: entram pelos bytes)
+            _caps = bytes([8, 2, 21, 6, 26, 34, 24, 31, 7, 3, 37, 41, 39, 42,
+                           43, 49, 48, 65, 61, 72, 76, 78, 81, 77, 79, 83])
+            bot.capabilityMetadata.ParseFromString(
+                bytes([0x0a, len(_caps)]) + _caps)
+            # o Web tambem manda limitSharingV2 (todos os campos no padrao)
+            ls = mensagem.messageContextInfo.limitSharingV2
+            ls.sharingLimited = False
+            ls.trigger = 0
+            ls.initiatedByMe = False
+            ls.limitSharingSettingTimestamp = 0
+            log.info("texto para a Meta AI/Muse no formato do Web "
+                     "(fuso %s)", fuso)
+        except Exception:
+            log.exception("marcar a mensagem para a Meta AI/Muse")
+        return mensagem
+
     def _jid(self, conversa_id):
         from neonize.utils.jid import build_jid
         usuario, servidor = conversa_id.split("@", 1)
@@ -7841,6 +8081,8 @@ class ProvedorWhatsApp(Provedor):
                     conversa_id, texto, resposta_a, previa, mencoes)
                 if encaminhada:
                     mensagem = self._como_encaminhada(mensagem)
+                if conversa_id.endswith("@bot"):
+                    mensagem = self._marcar_para_robo(mensagem)
                 resp = self.cliente.send_message(
                     self._jid(conversa_id),
                     com_expiracao(mensagem,
@@ -8402,16 +8644,34 @@ class ProvedorWhatsApp(Provedor):
         conversa foi lida neste aparelho."""
         from neonize.proto.Neonize_pb2 import PatchInfo
         from neonize.proto.waSyncAction.WAWebProtobufSyncAction_pb2 import (
-            MarkChatAsReadAction, SyncActionMessageRange, SyncActionValue)
+            MarkChatAsReadAction, SyncActionMessage, SyncActionMessageRange,
+            SyncActionValue)
+        from neonize.proto.waCommon.WACommon_pb2 import MessageKey
         with self._trava:
             conv = self._conversas.get(conversa_id)
-            ultima = int(conv.data) if conv is not None and conv.data else                 int(time.time())
+            ultima = int(conv.data) if conv is not None and conv.data else \
+                int(time.time())
+        faixa = SyncActionMessageRange(lastMessageTimestamp=ultima)
+        # como o WhatsApp Web: a faixa leva a chave da ultima mensagem; sem
+        # ela o iPhone pode ignorar o aviso
+        try:
+            usuario, servidor = jid_de_texto(conversa_id)
+            for x in self.banco.mensagens(self.conta.id, conversa_id, 1):
+                if x.id.startswith("local-"):
+                    continue
+                chave = MessageKey(remoteJID="%s@%s" % (usuario, servidor),
+                                   fromMe=bool(x.minha), ID=x.id)
+                if servidor == "g.us" and not x.minha and x.remetente:
+                    chave.participant = x.remetente
+                faixa.messages.append(SyncActionMessage(
+                    key=chave, timestamp=int(x.data) or ultima))
+        except Exception:
+            log.info("sem a chave da última mensagem no aviso de leitura",
+                     exc_info=True)
         ok = self._enviar_estado(
             "markChatAsRead", 3, PatchInfo.REGULAR_LOW,
             SyncActionValue(markChatAsReadAction=MarkChatAsReadAction(
-                read=True,
-                messageRange=SyncActionMessageRange(
-                    lastMessageTimestamp=ultima))),
+                read=True, messageRange=faixa)),
             conversa_id, tambem_lid=True)
         log.info("conversa lida avisada ao celular pelo estado "
                  "(%s): %s", conversa_id,
@@ -8915,6 +9175,7 @@ class ProvedorWhatsApp(Provedor):
         if dados is not None:
             dados["atendida"] = float(e.basicCallMeta.timestamp or
                                       time.time())
+            self._linha_em_andamento(e.basicCallMeta.callID, dados, True)
 
     def _chamada_atendida_aqui(self, chamada):
         """Atendi a chamada pelo Aurora Social: o servidor nao manda o aviso de
@@ -8923,6 +9184,21 @@ class ProvedorWhatsApp(Provedor):
         if dados is not None and not dados["atendida"]:
             dados["atendida"] = time.time()
             dados["aqui"] = True
+            self._linha_em_andamento(chamada, dados)
+
+    def _linha_em_andamento(self, chamada, dados, fora=False):
+        """Tira o "tocando" da linha da conversa assim que a chamada e
+        atendida (ate o fim ela ficava "recebida, tocando")."""
+        try:
+            texto = ch.texto_na_conversa(
+                dados["video"], "em_andamento_fora" if fora else "em_andamento")
+
+            def aplicar(x):
+                x.texto = texto
+            self._alterar(dados["cid"], "chamada-" + chamada, aplicar,
+                          "chamada")
+        except Exception:
+            log.exception("erro ao atualizar a linha da chamada atendida")
 
     def _ao_chamada_encerrada(self, cliente, e):
         try:
@@ -9101,13 +9377,61 @@ class ProvedorWhatsApp(Provedor):
             if int(e.Data.syncType) == SYNC_SOB_DEMANDA:
                 self._historico_sob_demanda(e.Data)
                 return
+            tipo = conversas_recentes.tipo_do_pacote(e.Data)
+            if tipo == conversas_recentes.SYNC_CONVERSAS_RECENTES:
+                self._conversas_recentes_ok.set()
+                log.info("o celular respondeu ao pedido de conversas "
+                         "recentes com %d conversas", len(e.Data.conversations))
+            elif tipo == 0 and len(e.Data.conversations) >= \
+                    conversas_recentes.CORTE_DO_BOOTSTRAP:
+                self._pedir_conversas_restantes()
             self.guardar_historico(e.Data)
+            self._fila.put(self._unir_conversas_lid)
             pct = min(100, int(e.Data.progress))
             self._progresso_historico = 0 if pct >= 100 else pct
             self.barramento.publicar(ev.ProgressoSincronia(
                 self.conta.id, pct))
         except Exception:
             log.exception("erro ao ler o pacote de histórico")
+
+    def _pedir_conversas_restantes(self):
+        """O pacote do pareamento veio cheio (o celular o corta em cerca de
+        399 conversas): depois de um tempo, pede ao celular as conversas que
+        ficaram de fora, uma variante do pedido por vez, ate ele responder.
+        Experimental: o que acontece fica no log."""
+        if self._pedindo_conversas or not config.Config().get(
+                "pedir_conversas_ao_celular"):
+            return
+        self._pedindo_conversas = True
+        self._conversas_recentes_ok.clear()
+
+        def pedir():
+            try:
+                if self._conversas_recentes_ok.wait(
+                        conversas_recentes.ESPERA_INICIAL):
+                    return
+                total = len(conversas_recentes.VARIANTES)
+                for i, variante in enumerate(conversas_recentes.VARIANTES):
+                    if not self._conectada or self.cliente is None:
+                        return
+                    try:
+                        self.cliente.send_peer_message(
+                            conversas_recentes.pedido(variante))
+                        log.info("pedi ao celular as conversas que o "
+                                 "pareamento omitiu (tentativa %d de %d, "
+                                 "variante %s)", i + 1, total, variante[0])
+                    except Exception as erro:
+                        log.info("pedido de conversas ao celular não "
+                                 "enviado: %s", type(erro).__name__)
+                    if self._conversas_recentes_ok.wait(
+                            conversas_recentes.ESPERA_ENTRE_PEDIDOS):
+                        return
+                log.info("o celular não respondeu ao pedido de conversas")
+            finally:
+                self._pedindo_conversas = False
+
+        threading.Thread(target=pedir, daemon=True,
+                         name="conversas-recentes").start()
 
     def _meus_usuarios(self):
         try:
@@ -9837,7 +10161,69 @@ class ProvedorWhatsApp(Provedor):
     def _normalizar_id(self, texto):
         usuario, servidor = jid_de_texto(texto)
         cid = "%s@%s" % (usuario, servidor) if usuario else ""
-        return self._lid_para_numero.get(cid, cid)
+        if cid in self._lid_para_numero:
+            return self._lid_para_numero[cid]
+        if servidor == "lid" and usuario:
+            # o pacote nao trouxe o par: o WhatsApp pode saber (sem isto a
+            # conversa ficava gravada como "Contato sem nome", repetida ao
+            # lado da conversa pelo telefone)
+            pn = self._pn_do_lid(_jid_obj(usuario, servidor))
+            if pn is not None and pn.User and pn.Server == "s.whatsapp.net":
+                self._lid_para_numero.setdefault(cid, jid_texto(pn))
+                return jid_texto(pn)
+        return cid
+
+    def _unir_conversas_lid(self):
+        """Conversas individuais gravadas pelo endereco @lid passam para o
+        telefone quando o WhatsApp ja informa qual e, e junta-se a conversa do
+        telefone se ela existir. Depois, a conversa que ainda esta "sem nome"
+        ou so com o telefone ganha o nome de perfil, se ele for conhecido.
+        Roda ao conectar e a cada pacote de historico."""
+        if self.cliente is None or not self._conectada:
+            return
+        mudou = False
+        with self._trava:
+            lids = [c.id for c in self._conversas.values()
+                    if c.tipo == "privada" and c.id.endswith("@lid")]
+        for lid in lids:
+            usuario, servidor = jid_de_texto(lid)
+            alvo = self._normalizar_id(lid)
+            if alvo == lid:
+                continue
+            try:
+                self.banco.unir_conversa(self.conta.id, lid, alvo)
+            except Exception:
+                log.exception("não consegui juntar uma conversa pelo "
+                              "endereço interno ao telefone")
+                continue
+            with self._trava:
+                velha = self._conversas.pop(lid, None)
+                atual = self._conversas.get(alvo)
+                if velha is not None and atual is None:
+                    velha.id = alvo
+                    self._conversas[alvo] = velha
+                elif velha is not None:
+                    atual.data = max(atual.data, velha.data)
+                    atual.nao_lidas = max(atual.nao_lidas, velha.nao_lidas)
+                    atual.fixada = atual.fixada or velha.fixada
+            mudou = True
+            log.info("conversa pelo endereço interno juntada à do telefone")
+        with self._trava:
+            sem_nome = [c for c in self._conversas.values()
+                        if c.tipo == "privada" and (
+                            c.nome == SEM_NOME or c.nome.startswith("+"))]
+        for c in sem_nome:
+            usuario, servidor = jid_de_texto(c.id)
+            try:
+                nome = self._nome_contato(_jid_obj(usuario, servidor))
+            except Exception:
+                continue
+            if nome and nome != c.nome and nome != SEM_NOME and                     not nome.startswith("+"):
+                c.nome = nome
+                self.banco.atualizar_conversa(self.conta.id, c.id, nome=nome)
+                mudou = True
+        if mudou:
+            self._publicar_conversas()
 
     def _nome_por_texto(self, usuario, servidor):
         if self.cliente is not None:

@@ -210,3 +210,34 @@ def test_esquecer_conversas_que_o_servico_nao_lista_mais(tmp_path):
     assert b.esquecer_conversas_fora("t1", {"1"}) == 1
     assert sorted(c.id for c in b.conversas("t1")) == ["1", "1#5", "9"]
     assert [c.id for c in b.conversas("w1")] == ["3"]
+
+
+def test_unir_conversa_passa_tudo_para_o_telefone(tmp_path):
+    from telezapp.armazenamento.banco import Banco
+    from telezapp.nucleo import modelos as m
+    b = Banco(str(tmp_path / "u.db"))
+    lid, pn = "99@lid", "5551@s.whatsapp.net"
+    b.salvar_conversas([m.Conversa("w1", lid, "Contato sem nome", "whatsapp",
+                                   data=10, nao_lidas=2),
+                        m.Conversa("w1", pn, "Ana", "whatsapp", data=5)])
+    b.salvar_mensagens([m.Mensagem("w1", lid, "A", data=1, texto="a"),
+                        m.Mensagem("w1", lid, "B", data=2, texto="velha"),
+                        m.Mensagem("w1", pn, "B", data=2, texto="certa")])
+    b.unir_conversa("w1", lid, pn)
+    ids = {c.id: c for c in b.conversas("w1")}
+    assert list(ids) == [pn] and ids[pn].nome == "Ana"
+    assert ids[pn].data == 10 and ids[pn].nao_lidas == 2
+    textos = {x.id: x.texto for x in b.mensagens("w1", pn, 50)}
+    assert textos == {"A": "a", "B": "certa"}
+    assert b.mensagens("w1", lid, 50) == []
+
+
+def test_unir_conversa_sem_a_do_telefone_so_troca_o_id(tmp_path):
+    from telezapp.armazenamento.banco import Banco
+    from telezapp.nucleo import modelos as m
+    b = Banco(str(tmp_path / "u2.db"))
+    b.salvar_conversas([m.Conversa("w1", "99@lid", "Zé", "whatsapp")])
+    b.salvar_mensagens([m.Mensagem("w1", "99@lid", "A", data=1, texto="a")])
+    b.unir_conversa("w1", "99@lid", "5551@s.whatsapp.net")
+    assert [c.id for c in b.conversas("w1")] == ["5551@s.whatsapp.net"]
+    assert len(b.mensagens("w1", "5551@s.whatsapp.net", 50)) == 1

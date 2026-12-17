@@ -909,6 +909,64 @@ def test_pacote_de_historico_informa_o_progresso(amb):
     assert esperar(amb.fila, ev.ProgressoSincronia).percentual == 37
 
 
+def test_pedido_de_conversas_recentes_tem_o_tipo_e_o_campo_certos():
+    from telezapp.provedores import conversas_recentes as cr
+    assert cr.pedido().SerializeToString().hex() == \
+        "620d1010820108080f6a04080a100a"
+    assert cr.pedido(cr.VARIANTES[1]).SerializeToString().hex() != \
+        cr.pedido().SerializeToString().hex()
+    assert cr.pedido(cr.VARIANTES[3]).protocolMessage \
+        .peerDataOperationRequestMessage.peerDataOperationRequestType == 6
+
+
+def test_bootstrap_cheio_pede_as_conversas_que_faltam(amb, monkeypatch):
+    from telezapp.provedores import conversas_recentes as cr
+    monkeypatch.setattr(cr, "ESPERA_INICIAL", 0.01)
+    monkeypatch.setattr(cr, "ESPERA_ENTRE_PEDIDOS", 0.01)
+    pedidos = []
+    amb.p.cliente.send_peer_message = pedidos.append
+    amb.p._conectada = True
+    cheio = H.HistorySync(syncType=0, conversations=[
+        H.Conversation(ID="%d@g.us" % (1000 + i)) for i in range(400)])
+    amb.f["HistorySync"](amb.c, types.SimpleNamespace(Data=cheio))
+    for _ in range(100):
+        if len(pedidos) == len(cr.VARIANTES):
+            break
+        threading.Event().wait(0.05)
+    assert len(pedidos) == len(cr.VARIANTES)
+
+
+def test_resposta_do_celular_encerra_os_pedidos(amb, monkeypatch):
+    from telezapp.provedores import conversas_recentes as cr
+    monkeypatch.setattr(cr, "ESPERA_INICIAL", 0.3)
+    monkeypatch.setattr(cr, "ESPERA_ENTRE_PEDIDOS", 0.3)
+    pedidos = []
+    amb.p.cliente.send_peer_message = pedidos.append
+    amb.p._conectada = True
+    cheio = H.HistorySync(syncType=0, conversations=[
+        H.Conversation(ID="%d@g.us" % (1000 + i)) for i in range(400)])
+    amb.f["HistorySync"](amb.c, types.SimpleNamespace(Data=cheio))
+    resposta = H.HistorySync()      # tipo 9: o proto 0.10 nao o conhece
+    resposta.ParseFromString(b"\x08\x09")
+    assert cr.tipo_do_pacote(resposta) == cr.SYNC_CONVERSAS_RECENTES
+    amb.f["HistorySync"](amb.c, types.SimpleNamespace(Data=resposta))
+    threading.Event().wait(1)
+    assert pedidos == []
+
+
+def test_bootstrap_curto_nao_pede_nada(amb, monkeypatch):
+    from telezapp.provedores import conversas_recentes as cr
+    monkeypatch.setattr(cr, "ESPERA_INICIAL", 0.01)
+    pedidos = []
+    amb.p.cliente.send_peer_message = pedidos.append
+    amb.p._conectada = True
+    curto = H.HistorySync(syncType=0, conversations=[
+        H.Conversation(ID="%d@g.us" % (1000 + i)) for i in range(50)])
+    amb.f["HistorySync"](amb.c, types.SimpleNamespace(Data=curto))
+    threading.Event().wait(0.3)
+    assert pedidos == []
+
+
 def test_historico_guarda_a_ficha_das_midias(amb):
     from neonize.proto.waWeb import WAWebProtobufsWeb_pb2 as W
     from neonize.proto.waCommon import WACommon_pb2 as C
@@ -2732,6 +2790,53 @@ def test_detalhes_do_grupo_lista_participantes_e_diz_se_sou_admin(tmp_path):
     banco.fechar()
 
 
+def test_subgrupos_incluem_o_grupo_de_avisos_que_o_servidor_nao_lista(tmp_path):
+    pai = jid("999", "g.us")
+    irmao = N.GroupInfo(JID=jid("222", "g.us"),
+                        GroupName=N.GroupName(Name="Entradas"),
+                        GroupLinkedParent=N.GroupLinkedParent(
+                            LinkedParentJID=pai))
+    avisos = N.GroupInfo(JID=jid("111", "g.us"),
+                         GroupName=N.GroupName(Name="Avisos"),
+                         GroupLinkedParent=N.GroupLinkedParent(
+                             LinkedParentJID=pai))
+    minha = _grupo_info()
+    minha.JID.CopyFrom(jid("333", "g.us"))
+    minha.GroupLinkedParent.LinkedParentJID.CopyFrom(pai)
+    cliente = types.SimpleNamespace(
+        get_group_info=lambda j_: minha,
+        get_sub_groups=lambda c: [types.SimpleNamespace(
+            JID=irmao.JID, GroupName=irmao.GroupName)],
+        get_joined_groups=lambda: [minha, irmao, avisos],
+        get_me=lambda: types.SimpleNamespace(
+            JID=jid("5551999990000"), LID=jid("")),
+        contact=types.SimpleNamespace(
+            get_contact=lambda j_: types.SimpleNamespace(
+                FullName="", FirstName="", PushName="", BusinessName="")))
+    p, banco = _provedor_com_cliente(tmp_path, cliente)
+    d = p.detalhes_do_grupo("333@g.us")
+    assert dict(d["subgrupos"]) == {"222@g.us": "Entradas",
+                                    "111@g.us": "Avisos"}
+    assert d["subgrupos_fora"] == []
+    banco.fechar()
+
+
+def test_grupo_de_avisos_da_comunidade_se_chama_avisos_com_a_comunidade():
+    pai = jid("999", "g.us")
+    avisos = N.GroupInfo(JID=jid("111", "g.us"),
+                         GroupName=N.GroupName(Name="BETCLUB"),
+                         GroupLinkedParent=N.GroupLinkedParent(
+                             LinkedParentJID=pai),
+                         GroupIsDefaultSub=N.GroupIsDefaultSub(
+                             IsDefaultSubGroup=True))
+    assert wa.nome_do_grupo(avisos) == "Avisos - BETCLUB"
+    comum = N.GroupInfo(JID=jid("222", "g.us"),
+                        GroupName=N.GroupName(Name="Entradas"),
+                        GroupLinkedParent=N.GroupLinkedParent(
+                            LinkedParentJID=pai))
+    assert wa.nome_do_grupo(comum) == "Entradas"
+
+
 def test_grupos_em_comum_acha_pelo_telefone_ou_pelo_lid(tmp_path):
     outro = _grupo_info("Outro")
     outro.JID.CopyFrom(jid("456", "g.us"))
@@ -3147,6 +3252,8 @@ def test_chamada_atendida_pelo_aurora_social_nao_vira_perdida(amb):
     esperar(amb.fila, ev.ChamadaWhatsApp)
     # atendida aqui: o servidor nao manda "atendida", so o gerenciador sabe
     amb.p._chamada_atendida_aqui("A1")
+    assert esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto == (
+        "Chamada de voz atendida, em andamento")
     amb.f["CallTerminate"](amb.c, _chamada("fim", "A1", ts=agora + 125))
     texto = esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto
     assert texto.startswith("Chamada de voz atendida, durou ")
@@ -3163,6 +3270,8 @@ def test_desligar_aqui_fecha_a_linha_da_chamada(amb):
     amb.f["CallOffer"](amb.c, _chamada("oferta", "D1", ts=agora))
     esperar(amb.fila, ev.ChamadaWhatsApp)
     amb.p._chamada_atendida_aqui("D1")
+    assert "em andamento" in esperar(
+        amb.fila, ev.MensagemAtualizada).mensagem.texto
     amb.p._chamada_encerrada_aqui("D1", "")
     texto = esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto
     assert texto.startswith("Chamada de voz atendida")
@@ -3187,6 +3296,8 @@ def test_chamada_atendida_em_outro_aparelho_e_recusada(amb):
     amb.f["CallOffer"](amb.c, _chamada("oferta", "C2", ts=int(time.time())))
     esperar(amb.fila, ev.ChamadaWhatsApp)
     amb.f["CallAccept"](amb.c, _chamada("atendida", "C2", ts=TS + 5))
+    assert esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto == (
+        "Chamada de voz atendida em outro aparelho, em andamento")
     amb.f["CallTerminate"](amb.c, _chamada("fim", "C2", ts=TS + 70))
     assert esperar(amb.fila, ev.MensagemAtualizada).mensagem.texto == \
         "Chamada de voz atendida em outro aparelho, durou 1 minuto e 5 segundos"
@@ -5158,6 +5269,32 @@ def test_comunidade_vem_dos_dados_do_grupo(amb):
     assert conv.comunidade is False
 
 
+def test_grupo_da_conta_sem_mensagem_ganha_conversa(amb):
+    avisos = jid("111", "g.us")
+    amb.c.grupos = [
+        N.GroupInfo(JID=avisos, GroupName=N.GroupName(Name="Avisos"),
+                    GroupLinkedParent=N.GroupLinkedParent(
+                        LinkedParentJID=jid("999", "g.us"))),
+        N.GroupInfo(JID=jid("999", "g.us"),
+                    GroupName=N.GroupName(Name="Comunidade"),
+                    GroupParent=N.GroupParent(IsParent=True))]
+    amb.p._conectada = True
+    amb.p._atualizar_nomes_de_grupos()
+    conv = amb.p._conversas["111@g.us"]
+    assert conv.nome == "Avisos" and conv.tipo == "grupo" and conv.comunidade
+    assert "999@g.us" not in amb.p._conversas        # o contêiner não é conversa
+    assert "111@g.us" in {c.id for c in amb.banco.conversas("w1")}
+
+
+def test_opcao_desligada_nao_cria_conversa_de_grupo(amb):
+    wa.config.Config().set("conversas_dos_grupos_da_conta", False)
+    amb.c.grupos = [N.GroupInfo(JID=jid("111", "g.us"),
+                                GroupName=N.GroupName(Name="Avisos"))]
+    amb.p._conectada = True
+    amb.p._atualizar_nomes_de_grupos()
+    assert "111@g.us" not in amb.p._conversas
+
+
 def test_enviar_texto_com_all_menciona_todos_do_grupo(amb):
     amb.f["Connected"](amb.c, N.Connected())
     esperar(amb.fila, ev.ContaPronta)
@@ -5524,6 +5661,11 @@ def test_ler_conversa_com_mensagem_apagada_pelo_autor_avisa_o_estado(amb):
     mut = patches[-1].Mutations[0]
     assert list(mut.Index)[0] == "markChatAsRead"
     assert mut.Value.markChatAsReadAction.read is True
+    # a faixa leva a chave da ultima mensagem, como no WhatsApp Web
+    faixa = mut.Value.markChatAsReadAction.messageRange
+    assert len(faixa.messages) == 1
+    assert faixa.messages[0].key.ID
+    assert faixa.messages[0].key.remoteJID == cid
     assert comum is not None
 
 
@@ -6621,3 +6763,60 @@ def test_contato_com_a_caixa_da_agenda_pede_ao_celular_que_grave(amb):
                                 na_agenda=True)
     acao = amb.c.patches[-1].Mutations[0].Value.contactAction
     assert acao.saveOnPrimaryAddressbook is True
+
+
+def test_parte_desconhecida_da_meta_ai_mostra_os_textos():
+    """Cartao de acao de conector do Muse: le title/body em vez de ficar sem
+    suporte."""
+    import json as _json
+    from telezapp.provedores import whatsapp as w
+    dados = _json.dumps({"sections": [{"view_model": {"primitive": {
+        "__typename": "GenAIMuseConnectorActionCardPrimitive",
+        "card": {"title": "Conectar o Gmail", "id": "x",
+                 "actions": [{"label": "Permitir"}]}}}}]}).encode()
+    assert w._texto_da_resposta_unificada(dados) == \
+        "Conectar o Gmail\nPermitir"
+
+
+def test_cartao_de_conectar_da_meta_ai_vira_texto_e_botao():
+    """Cartao CONNECT do Muse: texto com o servico e botao com o link."""
+    import json as _json
+    from telezapp.provedores import whatsapp as w
+    prim = {"__typename": "GenAIMuseConnectorActionCardPrimitive",
+            "action": "CONNECT", "title": "GitHub", "subtitle": "Repositórios",
+            "action_url": "https://exemplo.test/conectar?x=1"}
+    assert w._texto_de_primitivo(prim) == (chr(10).join(["A Meta AI oferece conectar GitHub.", "Repositórios"]))
+    dados = _json.dumps({"sections": [{"view_model": {"primitive": prim}}]})
+    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
+    msg = Message()
+    msg.richResponseMessage.unifiedResponse.data = dados.encode()
+    assert w.botoes_do_whatsapp(msg) == [("Conectar GitHub", "https://exemplo.test/conectar?x=1")]
+    # link que nao e http: sem botao
+    prim["action_url"] = "meta://x"
+    msg.richResponseMessage.unifiedResponse.data = _json.dumps(
+        {"sections": [{"view_model": {"primitive": prim}}]}).encode()
+    assert w.botoes_do_whatsapp(msg) == []
+
+
+def test_conversa_pelo_lid_passa_para_o_telefone_e_ganha_o_nome(amb):
+    amb.f["Connected"](amb.c, N.Connected())
+    esperar(amb.fila, ev.ContaPronta)
+    lid, pn = "lid1@lid", "5551977776666@s.whatsapp.net"
+    amb.p._conversas.clear()
+    for c in (m.Conversa("w1", lid, wa.SEM_NOME, "whatsapp", data=9),
+              m.Conversa("w1", pn, "+5551977776666", "whatsapp", data=3)):
+        amb.p._conversas[c.id] = c
+    amb.banco.salvar_conversas(list(amb.p._conversas.values()))
+    amb.banco.salvar_mensagens([m.Mensagem("w1", lid, "X1", data=9,
+                                           texto="oi")])
+    amb.p._apelidos[pn] = "Luiz Perfil"
+    amb.p._unir_conversas_lid()
+    assert list(amb.p._conversas) == [pn]
+    conv = amb.p._conversas[pn]
+    assert conv.nome == "Luiz Perfil" and conv.data == 9
+    assert [x.id for x in amb.banco.mensagens("w1", pn, 50)] == ["X1"]
+    assert [c.id for c in amb.banco.conversas("w1")] == [pn]
+    # o historico tambem pergunta ao WhatsApp quando o pacote nao traz o par
+    amb.p._lid_para_numero.clear()
+    assert amb.p._normalizar_id("lid1@lid") == pn
+    assert amb.p._normalizar_id("outro@lid") == "outro@lid"
