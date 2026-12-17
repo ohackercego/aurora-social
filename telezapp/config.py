@@ -1106,6 +1106,15 @@ OPCOES = (
           "tocam som nem são falados ao chegar. Desmarcada, ficam escondidos, "
           "mas o Telegram ainda pode contá-los como não lidas ao abrir o "
           "programa."),
+    Opcao("conversas_em_threads",
+          "Agrupar as respostas dos grupos em threads", "Mensagens", False,
+          "Nos grupos, a lista de mensagens mostra só as mensagens que não "
+          "respondem a outra, e cada uma que tem respostas diz quantas são. "
+          "Enter nela abre a thread: a mensagem e todas as respostas, e "
+          "Esc volta ao grupo. Deixa grupos grandes mais curtos de ler. Só "
+          "muda o que você vê no TeleZapp: no celular a conversa continua "
+          "igual. Em Enter numa mensagem que tem respostas, a thread abre "
+          "no lugar da ação de mídia; a mídia fica no menu de contexto."),
     Opcao("falar_descricoes", "Falar a descrição de cada opção",
           "Interface", True,
           "Na janela de configurações, o TeleZapp fala a explicação de cada "

@@ -12147,3 +12147,44 @@ def test_be_my_eyes_sem_captura_so_abre_a_imagem(j, monkeypatch, tmp_path):
     j._bme_descrever(x)
     assert chamadas == []
     assert not m.extras_de(x)["ia"].get("texto")
+
+
+def _grupo_com_threads(j):
+    j.indice[("t1", "10")].tipo = "grupo"
+    j._aplicar_opcao("conversas_em_threads", True)
+    conv = j.indice[("t1", "10")]
+    j._abrir_conversa(conv)
+    for i, (id_, resp) in enumerate([("p1", ""), ("r1", "p1"), ("r2", "r1"),
+                                     ("p2", "")]):
+        j.b.publicar(ev.MensagemNova(
+            m.Mensagem("t1", "10", id_, data=AGORA + 100 + i,
+                       texto="t" + id_, resposta_a=resp), conv))
+    return conv
+
+
+def test_threads_escondem_as_respostas_e_o_enter_abre(j):
+    _grupo_com_threads(j)
+    assert "p1" in j.mapa and "p2" in j.mapa
+    assert "r1" not in j.mapa and "r2" not in j.mapa
+    assert j._respostas_das_raizes == {"p1": 2}
+    assert any("2 respostas" in t for t in j.lista_msgs.itens)
+    j.lista_msgs.SetSelection(j.mapa.index("p1"))
+    j._detalhes_ou_marcador()
+    assert j._thread == "p1"
+    assert "r1" in j.mapa and "r2" in j.mapa and "p2" not in j.mapa
+    assert j._fechar_thread()
+    assert "p2" in j.mapa and "r1" not in j.mapa
+    assert not j._fechar_thread()
+
+
+def test_threads_abrem_ao_ir_a_uma_resposta_escondida(j):
+    _grupo_com_threads(j)
+    alvo = next(x for x in j.cache[("t1", "10")] if x.id == "r2")
+    j._mostrar_mensagem(alvo)
+    assert j._thread == "p1" and "r2" in j.mapa
+
+
+def test_threads_desligadas_mostram_tudo(j):
+    _grupo_com_threads(j)
+    j._aplicar_opcao("conversas_em_threads", False)
+    assert "r1" in j.mapa and "r2" in j.mapa and j._thread is None

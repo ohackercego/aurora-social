@@ -49,6 +49,17 @@ function esc(t) {
 // "Telegram: +5521977425383" ou "E-mail: a@b.com" (relatos antigos podem ter
 // texto livre). Devolve {href, texto} para um link clicavel, ou null. So
 // aceita formas estritas: nada do que a pessoa escreveu vai solto no endereco.
+// Brasil (55 + DDD + 8 ou 9 digitos) e Portugal (351 + 9 digitos) seguem o
+// mesmo padrao do aplicativo; outros paises so pelo tamanho.
+function telefoneConfere(d) {
+  if (d.startsWith("55")) {
+    const n = d.slice(2);
+    return /^[1-9][1-9]9\d{8}$/.test(n) || /^[1-9][1-9][2-8]\d{7}$/.test(n);
+  }
+  if (d.startsWith("351")) return /^[29]\d{8}$/.test(d.slice(3));
+  return true;
+}
+
 function linkDoContato(contato) {
   const t = String(contato || "").trim();
   const m = /^(whatsapp|telegram|e-?mail)\s*:\s*(.+)$/i.exec(t);
@@ -61,6 +72,10 @@ function linkDoContato(contato) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valor)) return null;
     return { href: "mailto:" + encodeURIComponent(valor).replace(/%40/g, "@"),
              texto: "Escrever um e-mail" };
+  }
+  if ((via === "whatsapp" || !via) && ehTelefone &&
+      (!telefoneConfere(digitos) || (!valor.startsWith("+") && digitos.length < 10))) {
+    return { href: "", texto: "Número incompleto ou fora do padrão: confira antes de responder" };
   }
   if ((via === "whatsapp" || !via) && ehTelefone) {
     return { href: "whatsapp://send?phone=" + digitos,
@@ -539,7 +554,9 @@ async function admin(req, env, url) {
     `<dt>Nome</dt><dd>${esc(r.nome)}</dd>` +
     `<dt>Contato</dt><dd>${esc(r.contato)}${(() => {
       const l = linkDoContato(r.contato);
-      return l ? ` <a href="${esc(l.href)}">${esc(l.texto)}</a>` : "";
+      if (!l) return "";
+      return l.href ? ` <a href="${esc(l.href)}">${esc(l.texto)}</a>`
+                    : ` <strong>(${esc(l.texto)})</strong>`;
     })()}</dd>` +
     `<dt>Versão do TeleZapp</dt><dd>${esc(r.versao)}</dd>` +
     `<dt>Quando aconteceu</dt><dd>${esc(r.quando)}</dd>` +

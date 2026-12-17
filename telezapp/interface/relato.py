@@ -19,15 +19,23 @@ SOBRE_OS_LOGS = (
     "tudo é apagado depois de 90 dias. A versão do programa vai junto." % NOME)
 
 
+OUTRO_CONTATO = "Escrever outro contato"
+
 LOGS_OBRIGATORIOS = ("Para relatar um problema, os logs são obrigatórios: "
                      "use Enviar com os logs.")
 
 
 class DialogoRelato(wx.Dialog):
-    def __init__(self, pai, nome="", contato="", falar=None, via=""):
+    def __init__(self, pai, nome="", contato="", falar=None, via="",
+                 contas=None):
+        """`contas`: {via: [(rotulo, contato)]} das contas do programa (o
+        número do WhatsApp, o @usuario do Telegram). Com elas, a pessoa
+        escolhe de qual conta quer a resposta e o contato entra no campo."""
         super().__init__(pai, title="Feedback do %s" % NOME, size=(620, 620),
                          style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
         self._falar = falar or (lambda texto: None)
+        self._contas = {v: [(r, t) for r, t in lista if t]
+                        for v, lista in (contas or {}).items()}
         self._enviando = False
         lay = wx.BoxSizer(wx.VERTICAL)
 
@@ -57,12 +65,21 @@ class DialogoRelato(wx.Dialog):
         via = via if via in chaves else relatos.via_de(contato)
         self.via.SetSelection(chaves.index(via))
         lay.Add(self.via, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        # rotulo antes do campo (ordem real das janelas, para o leitor de tela)
+        rotulo_conta = "Conta do %s para a resposta" % NOME
+        self.rotulo_conta = wx.StaticText(self, label=rotulo_conta)
+        lay.Add(self.rotulo_conta, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        self.conta = wx.Choice(
+            self, name=rotulo_conta,
+            choices=[OUTRO_CONTATO])
+        lay.Add(self.conta, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        self.conta.Bind(wx.EVT_CHOICE, lambda e: self._ao_trocar_conta())
         self.rotulo_contato = wx.StaticText(self, label="")
         lay.Add(self.rotulo_contato, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
         self.contato = wx.TextCtrl(self, value=contato, name="Contato")
         lay.Add(self.contato, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
         self.via.Bind(wx.EVT_CHOICE, lambda e: self._ao_trocar_via())
-        self._ao_trocar_via()
+        self._ao_trocar_via(contato)
         self.descricao = texto(
             "Descrição (opcional com os logs): o que você fez, o que esperava "
             "e o que aconteceu", estilo=wx.TE_MULTILINE)
@@ -103,10 +120,51 @@ class DialogoRelato(wx.Dialog):
     def _via(self):
         return relatos.VIAS[max(self.via.GetSelection(), 0)][0]
 
-    def _ao_trocar_via(self):
+    def _contas_da_via(self):
+        return self._contas.get(self._via(), [])
+
+    def _ao_trocar_via(self, contato=None):
+        """`contato`: na abertura, o que ja estava guardado; ao trocar a via,
+        None (o campo recebe a primeira conta da nova via, se houver)."""
         self.rotulo_contato.SetLabel(
             relatos.DICAS[self._via()] + " (obrigatório)")
+        contas = self._contas_da_via()
+        self.conta.Set([OUTRO_CONTATO] + ["%s, %s" % c for c in contas])
+        self.conta.SetSelection(0)
+        self.rotulo_conta.Show(bool(contas))
+        self.conta.Show(bool(contas))
+        if contas:
+            self._escolher_conta_inicial(contas, contato)
         self.Layout()
+
+    def _escolher_conta_inicial(self, contas, contato):
+        """Na abertura, a conta cujo contato ja esta no campo; com o campo
+        vazio, ou ao trocar a via, a primeira conta."""
+        def limpo(t):
+            return "".join(c for c in (t or "") if c.isalnum()).lower()
+        if contato is not None and limpo(contato):
+            feito = limpo(relatos.modelos.normalizar_telefone(contato)
+                          or contato)
+            for n, (_, valor) in enumerate(contas, 1):
+                if limpo(valor) == feito:
+                    self.conta.SetSelection(n)
+                    return
+            return
+        self.conta.SetSelection(1)
+        self.contato.SetValue(contas[0][1])
+
+    def _ao_trocar_conta(self, falar=True):
+        """Conta escolhida: o contato dela vai para o campo; "outro" limpa o
+        campo se ele tinha o de uma conta."""
+        contas = self._contas_da_via()
+        n = self.conta.GetSelection()
+        if n > 0:
+            self.contato.SetValue(contas[n - 1][1])
+        elif any(self.contato.GetValue() == t for _, t in contas):
+            self.contato.SetValue("")
+        if falar and n >= 0:
+            self._falar("Contato: %s" % self.contato.GetValue()
+                        if n > 0 else "Escreva o contato.")
 
     def _ao_fechar(self, evento):
         if not self._enviando:
@@ -177,11 +235,11 @@ class DialogoRelato(wx.Dialog):
         wx.MessageBox(texto, "Feedback do %s" % NOME, wx.OK | icone, self)
 
 
-def mostrar_relato(pai, cfg, falar=None):
+def mostrar_relato(pai, cfg, falar=None, contas=None):
     """Abre a janela; quem enviou nao precisa escrever nome e contato de novo."""
     dlg = DialogoRelato(pai, cfg.get("relato_nome") or "",
                         cfg.get("relato_contato") or "", falar,
-                        cfg.get("relato_via") or "")
+                        cfg.get("relato_via") or "", contas)
     try:
         if dlg.ShowModal() == wx.ID_OK:
             cfg.set("relato_nome", dlg.nome.GetValue().strip())
