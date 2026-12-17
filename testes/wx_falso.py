@@ -230,6 +230,9 @@ class SingleChoiceDialog:
     def GetSelection(self):
         return escolha_lista[0]
 
+    def SetSelection(self, i):
+        pass
+
     def Destroy(self):
         pass
 

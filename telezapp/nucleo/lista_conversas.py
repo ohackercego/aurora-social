@@ -12,6 +12,7 @@ from telezapp.nucleo import modelos as m
 ITENS = (
     ("nome", "Nome da conversa"),
     ("servico", "Serviço a que a conversa pertence"),
+    ("tipo", "Tipo da conversa (grupo, canal, comunidade)"),
     ("nao_lidas", "Quantidade de mensagens não lidas"),
     ("autor", "Autor da última mensagem (em grupos)"),
     ("previa", "Trecho da última mensagem"),
@@ -24,7 +25,7 @@ ROTULOS = dict(ITENS)
 # o trecho da ultima mensagem e as reacoes vem desligados: a leitura da lista
 # segue como sempre foi ate a pessoa ligar
 PADRAO = {"ordem": list(CHAVES),
-          "ocultos": ["autor", "previa", "estado", "reacoes", "quem_reagiu"]}
+          "ocultos": ["tipo", "autor", "previa", "estado", "reacoes", "quem_reagiu"]}
 TAMANHO_DA_PREVIA = 80
 MENSAGEM_DO_MINIMO = "Pelo menos um item precisa ficar ativado."
 ESCOLHAS_DIGITAR = (("pular", "Pular para o item que começa com a letra"),
@@ -52,6 +53,11 @@ def normalizar(valor):
         ordem.insert(ordem.index("previa"), "autor")
         if "previa" in escondidos:
             escondidos.append("autor")
+    # o tipo vem logo depois do servico, desligado como ele nasce
+    if "tipo" in novos and "servico" in ordem:
+        novos.remove("tipo")
+        ordem.insert(ordem.index("servico") + 1, "tipo")
+        escondidos.append("tipo")
     # o estado vem logo depois do trecho, desligado como ele nasce
     if "estado" in novos and "previa" in ordem:
         novos.remove("estado")
@@ -162,6 +168,15 @@ def estado_da_mensagem(msg):
     return msg.estado
 
 
+def texto_do_tipo(c):
+    """"grupo", "canal", "comunidade" ou "status"; vazio numa conversa com uma
+    pessoa (ali nao ha o que dizer)."""
+    if c.comunidade:
+        return "comunidade"
+    return {"grupo": "grupo", "canal": "canal",
+            "status": "status"}.get(c.tipo, "")
+
+
 def _nao_lidas(c):
     if c.nao_lidas <= 0:
         return ""
@@ -210,6 +225,7 @@ def rotulo(c, valor=None, previa="", reacoes=0, quem_reagiu=(), autor="",
     for chave in itens:
         texto = {"nome": c.nome,
                  "servico": m.SERVICOS.get(c.servico, c.servico),
+                 "tipo": texto_do_tipo(c),
                  "nao_lidas": _nao_lidas(c),
                  "autor": autor,
                  "previa": previa,

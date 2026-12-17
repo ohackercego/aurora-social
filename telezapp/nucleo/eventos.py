@@ -211,6 +211,15 @@ class Presenca:
 
 
 @dataclass
+class OnlineDoGrupo:
+    """Quantos membros do grupo aberto estao online agora (o titulo da janela
+    mostra, como o celular)."""
+    conta_id: str
+    conversa_id: str
+    online: int
+
+
+@dataclass
 class PareamentoFalhou:
     """WhatsApp: o celular nao aceitou o codigo (`metodo` "codigo") ou o
     WhatsApp recusou o pareamento pelo QR Code ("qr"), ou a conexao ja tinha

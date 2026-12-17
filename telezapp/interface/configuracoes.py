@@ -512,6 +512,8 @@ class DialogoConfiguracoes(wx.Dialog):
                                if o.chave == "tom_de_chamada"))
         self._criar_opcao(next(o for o in config.OPCOES
                                if o.chave == "sons_sem_cortar"))
+        self._criar_opcao(next(o for o in config.OPCOES
+                               if o.chave == "volume_dos_sons"))
         self._sons_preencher_pacotes()
         self._sons_preencher_eventos()
 
@@ -665,6 +667,10 @@ class DialogoConfiguracoes(wx.Dialog):
         self._sons_preencher_eventos()
         self.cx_pacote.SetFocus()
 
+    def _ao_mudar_volume_dos_sons(self, valor):
+        self.modelo.definir("volume_dos_sons", valor)
+        bipe("nova", volume=valor)
+
     def _criar_opcao(self, o):
         p = self.painel
         if o.numero:
@@ -677,6 +683,10 @@ class DialogoConfiguracoes(wx.Dialog):
                    self.modelo.definir(o.chave, c.GetValue()))
             c.Bind(wx.EVT_TEXT, lambda e, o=o, c=c:
                    self.modelo.definir(o.chave, c.GetValue()))
+            if o.chave == "volume_dos_sons":
+                # ouve um aviso no volume escolhido, antes de aplicar
+                c.Bind(wx.EVT_SPINCTRL, lambda e, c=c:
+                       self._ao_mudar_volume_dos_sons(c.GetValue()))
         elif o.texto:
             self.lay_painel.Add(wx.StaticText(p, label=o.rotulo + ":"), 0,
                                 wx.LEFT | wx.RIGHT | wx.TOP, 8)
