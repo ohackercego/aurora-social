@@ -30,6 +30,10 @@ log = logging.getLogger("aurora_social.instalacao")
 
 EXE = "Aurora Social.exe"
 PASTA_DADOS_PORTATIL = "dados"
+# O nome do app ANTES do rebrand: a pasta em %APPDATA% e o banco que o
+# migrador de dados antigos procura no disco. Nao e o nome de agora, e sim o
+# que existe nos computadores de quem ja usava o programa.
+NOME_DO_APP_ANTIGO = "TeleZapp"
 CHAVE_DESINSTALAR = (r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
                      r"\Aurora Social")
 # O que nao vai quando os dados sao levados de um lugar para outro
@@ -577,7 +581,7 @@ def desinstalar(programa=None, apagar_dados=False, dados=None):
 
 def migrar_dados_legado():
     r"""A versao Aurora Social guarda os dados em %APPDATA%\Aurora Social; a
-    instalacao antiga (nome anterior) usava %APPDATA%\Aurora Social. Se houver
+    instalacao antiga (nome anterior, TeleZapp) usava %APPDATA%\TeleZapp. Se houver
     dados antigos e a pasta nova ainda nao existir, move a pasta inteira,
     renomeia o banco principal e atualiza os ids internos gravados. Se a pasta
     nova existe mas ainda nao tem uso de verdade (nenhum banco nem
@@ -586,7 +590,7 @@ def migrar_dados_legado():
     para a abertura avisar quando a pasta antiga estiver presa em uso."""
     import shutil
     base = os.environ.get("APPDATA") or os.path.expanduser("~")
-    antigo = os.path.join(base, "Aurora Social")
+    antigo = os.path.join(base, NOME_DO_APP_ANTIGO)
     novo = os.path.join(base, NOME)
     if not os.path.isdir(antigo):
         return False, ""
@@ -625,7 +629,7 @@ def migrar_dados_legado():
                 with open(caminho, encoding="utf-8") as f:
                     t = f.read()
                 t2 = t.replace("telezapp", "aurora_social").replace(
-                    "Aurora Social", "Aurora Social")
+                    "TeleZapp", "Aurora Social")
                 if t2 != t:
                     with open(caminho, "w", encoding="utf-8") as f:
                         f.write(t2)

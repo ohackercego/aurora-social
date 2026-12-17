@@ -215,6 +215,23 @@ def _vigiar_o_fim():
     threading.Thread(target=vigia, daemon=True, name="vigia-do-fim").start()
 
 
+def mostrar_ajuda():
+    """`--help`: o que da para passar na linha de comando, sem abrir a janela.
+
+    Existe tambem para o sync_aurora conferir que o programa carrega: com
+    --help a abertura sai logo depois do registro, sem tocar em contas."""
+    print("Aurora Social: cliente de WhatsApp, Telegram, Signal e Discord "
+          "para Windows, feito para leitores de tela.\n\n"
+          "Uso: Aurora Social.exe [opcoes] [--link endereco]\n\n"
+          "Opcoes:\n"
+          "  --help          mostra esta ajuda e sai\n"
+          "  --desinstalar   abre o desinstalador\n"
+          "  --segundo-plano abre minimizado (se a opcao estiver ligada)\n"
+          "  --esperar-pid N espera o processo N terminar antes de abrir\n"
+          "  --link endereco abre o link (wa.me, t.me...) na conta certa\n")
+    return 0
+
+
 def esperar_processo(argumentos, segundos=60):
     """`--esperar-pid N` (reinicio): espera o processo N, o Aurora Social que
     pediu para abrir de novo, terminar. Sem isso esta abertura o acharia
@@ -248,6 +265,10 @@ def main():
     if "--desinstalar" in sys.argv[1:]:
         from aurora_social.interface.instalacao import desinstalar_pelo_aplicativo
         return desinstalar_pelo_aplicativo()
+    if "--help" in sys.argv[1:]:
+        # antes do wx e das contas: e o que o sync_aurora usa para conferir
+        # que o programa carrega sem abrir a janela
+        return mostrar_ajuda()
     motivo_migracao = ""
     try:
         from aurora_social.nucleo.instalacao import migrar_dados_legado

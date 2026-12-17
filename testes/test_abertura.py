@@ -14,6 +14,15 @@ def test_etapa_registra_o_tempo_desde_o_inicio(caplog):
     assert "s desde o início)" in caplog.text
 
 
+def test_help_mostra_as_opcoes_e_sai_sem_abrir_a_janela(capsys):
+    # e o que o sync_aurora roda para conferir que o programa carrega
+    assert principal.mostrar_ajuda() == 0
+    saida = capsys.readouterr().out
+    for opcao in ("--help", "--desinstalar", "--segundo-plano",
+                  "--esperar-pid", "--link"):
+        assert opcao in saida
+
+
 def test_ambiente_registra_sistema_python_e_pasta_de_dados(caplog):
     log = logging.getLogger("aurora_social.teste_abertura")
     with caplog.at_level(logging.INFO, logger=log.name):

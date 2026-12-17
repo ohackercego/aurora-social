@@ -150,15 +150,15 @@ def test_janela_desliga_o_envio_sem_logs_para_relato_de_problema(monkeypatch):
     dlg._avisar = lambda t, i: avisos.append(t)
     dlg._enviar(False)
     assert avisos == [ir.LOGS_OBRIGATORIOS] and not dlg._enviando
-    sys.modules.pop("telezapp.interface.relato", None)
+    sys.modules.pop("aurora_social.interface.relato", None)
 
 
 def test_janela_preenche_o_contato_com_a_conta_do_programa(monkeypatch):
     import sys
     from testes import wx_falso
     monkeypatch.setitem(sys.modules, "wx", wx_falso)
-    sys.modules.pop("telezapp.interface.relato", None)
-    from telezapp.interface import relato as ir
+    sys.modules.pop("aurora_social.interface.relato", None)
+    from aurora_social.interface import relato as ir
     contas = {"whatsapp": [("Pessoal", "+5521977425383"),
                            ("Trabalho", "+5551988887777")],
               "telegram": [("Fulano", "@fulano_1")]}

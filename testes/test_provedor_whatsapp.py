@@ -150,6 +150,7 @@ class ClienteFalso:
         self.event = Registro()
         self.parar = threading.Event()
         self.enviadas, self.lidas, self.pareamentos = [], [], []
+        self.uuid = b"w1"      # o cliente de verdade expõe o id da sessão
         self.contact = types.SimpleNamespace(get_contact=self._contato)
 
     outros = {}      # usuario -> dados de ContactInfo (perfil, empresa...)
@@ -910,7 +911,7 @@ def test_pacote_de_historico_informa_o_progresso(amb):
 
 
 def test_pedido_de_conversas_recentes_tem_o_tipo_e_o_campo_certos():
-    from telezapp.provedores import conversas_recentes as cr
+    from aurora_social.provedores import conversas_recentes as cr
     assert cr.pedido().SerializeToString().hex() == \
         "620d1010820108080f6a04080a100a"
     assert cr.pedido(cr.VARIANTES[1]).SerializeToString().hex() != \
@@ -920,7 +921,7 @@ def test_pedido_de_conversas_recentes_tem_o_tipo_e_o_campo_certos():
 
 
 def test_bootstrap_cheio_pede_as_conversas_que_faltam(amb, monkeypatch):
-    from telezapp.provedores import conversas_recentes as cr
+    from aurora_social.provedores import conversas_recentes as cr
     monkeypatch.setattr(cr, "ESPERA_INICIAL", 0.01)
     monkeypatch.setattr(cr, "ESPERA_ENTRE_PEDIDOS", 0.01)
     pedidos = []
@@ -937,7 +938,7 @@ def test_bootstrap_cheio_pede_as_conversas_que_faltam(amb, monkeypatch):
 
 
 def test_resposta_do_celular_encerra_os_pedidos(amb, monkeypatch):
-    from telezapp.provedores import conversas_recentes as cr
+    from aurora_social.provedores import conversas_recentes as cr
     monkeypatch.setattr(cr, "ESPERA_INICIAL", 0.3)
     monkeypatch.setattr(cr, "ESPERA_ENTRE_PEDIDOS", 0.3)
     pedidos = []
@@ -955,7 +956,7 @@ def test_resposta_do_celular_encerra_os_pedidos(amb, monkeypatch):
 
 
 def test_bootstrap_curto_nao_pede_nada(amb, monkeypatch):
-    from telezapp.provedores import conversas_recentes as cr
+    from aurora_social.provedores import conversas_recentes as cr
     monkeypatch.setattr(cr, "ESPERA_INICIAL", 0.01)
     pedidos = []
     amb.p.cliente.send_peer_message = pedidos.append
@@ -6769,7 +6770,7 @@ def test_parte_desconhecida_da_meta_ai_mostra_os_textos():
     """Cartao de acao de conector do Muse: le title/body em vez de ficar sem
     suporte."""
     import json as _json
-    from telezapp.provedores import whatsapp as w
+    from aurora_social.provedores import whatsapp as w
     dados = _json.dumps({"sections": [{"view_model": {"primitive": {
         "__typename": "GenAIMuseConnectorActionCardPrimitive",
         "card": {"title": "Conectar o Gmail", "id": "x",
@@ -6781,7 +6782,7 @@ def test_parte_desconhecida_da_meta_ai_mostra_os_textos():
 def test_cartao_de_conectar_da_meta_ai_vira_texto_e_botao():
     """Cartao CONNECT do Muse: texto com o servico e botao com o link."""
     import json as _json
-    from telezapp.provedores import whatsapp as w
+    from aurora_social.provedores import whatsapp as w
     prim = {"__typename": "GenAIMuseConnectorActionCardPrimitive",
             "action": "CONNECT", "title": "GitHub", "subtitle": "Repositórios",
             "action_url": "https://exemplo.test/conectar?x=1"}

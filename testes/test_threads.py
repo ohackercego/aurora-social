@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Conversas em threads: quem fica na lista e quantas respostas cada raiz tem."""
-from telezapp.nucleo import modelos as m
-from telezapp.nucleo import threads as t
+from aurora_social.nucleo import modelos as m
+from aurora_social.nucleo import threads as t
 
 
 def msg(id, resposta_a=""):

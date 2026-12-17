@@ -213,8 +213,8 @@ def test_esquecer_conversas_que_o_servico_nao_lista_mais(tmp_path):
 
 
 def test_unir_conversa_passa_tudo_para_o_telefone(tmp_path):
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     b = Banco(str(tmp_path / "u.db"))
     lid, pn = "99@lid", "5551@s.whatsapp.net"
     b.salvar_conversas([m.Conversa("w1", lid, "Contato sem nome", "whatsapp",
@@ -233,8 +233,8 @@ def test_unir_conversa_passa_tudo_para_o_telefone(tmp_path):
 
 
 def test_unir_conversa_sem_a_do_telefone_so_troca_o_id(tmp_path):
-    from telezapp.armazenamento.banco import Banco
-    from telezapp.nucleo import modelos as m
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo import modelos as m
     b = Banco(str(tmp_path / "u2.db"))
     b.salvar_conversas([m.Conversa("w1", "99@lid", "Zé", "whatsapp")])
     b.salvar_mensagens([m.Mensagem("w1", "99@lid", "A", data=1, texto="a")])
