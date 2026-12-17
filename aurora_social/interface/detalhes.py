@@ -407,8 +407,6 @@ class DialogoAdministrar(wx.Dialog):
             lay.Add(self.historico, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         linha = wx.WrapSizer(wx.HORIZONTAL)
         botoes = [("&Adicionar participante...", self._adicionar),
-                  ("Adicionar dos &contatos...",
-                   lambda: ctl.adicionar_dos_contatos(self)),
                   ("&Link de convite e QR Code...",
                    lambda: ctl.convite(self))]
         if getattr(ctl.prov, "FOTO_DO_GRUPO", False):
@@ -451,15 +449,10 @@ class DialogoAdministrar(wx.Dialog):
         self.ctl.administrar(acao, valor, self)
 
     def _adicionar(self):
-        if getattr(self.ctl.conv, "servico", "") == "telegram":
-            pergunta = ("@usuário da pessoa, ou o telefone com país e DDD "
-                        "(ela precisa ter conta no Telegram):")
-        else:
-            pergunta = ("Telefone da pessoa, com país e DDD, por exemplo "
-                        "5521999998888 (ela precisa ter WhatsApp). Para "
-                        "escolher entre os seus contatos, use o botão "
-                        "\"Adicionar dos contatos\":")
-        dlg = wx.TextEntryDialog(self, pergunta, "Adicionar participante")
+        dlg = wx.TextEntryDialog(
+            self, "Telefone da pessoa, com país e DDD (ela precisa ter a "
+                  "conta no serviço) ou, no Telegram, @usuário:",
+            "Adicionar participante")
         try:
             if dlg.ShowModal() == wx.ID_OK and dlg.GetValue().strip():
                 self._acao("adicionar", dlg.GetValue().strip())
@@ -2016,75 +2009,6 @@ class ControleDetalhes:
         self._em_segundo_plano(
             "adicionar-ao-grupo", lambda: self.prov.administrar_grupo(
                 cid, "adicionar", pessoa), depois)
-
-    def adicionar_dos_contatos(self, pai):
-        """Escolher, entre os contatos da conta, quem adicionar a este grupo."""
-        jan = self.jan
-        if self.prov is None:
-            jan.fala.falar("A conta não está disponível.")
-            return
-        jan.fala.falar("Lendo os contatos...", interromper=True)
-        cid, grupo = self.conv.id, self.conv.nome
-        telegram = self.conv.servico == "telegram"
-
-        def escolher(contatos):
-            contatos = sorted(contatos or [], key=lambda c: c[1].lower())
-            if not contatos:
-                jan.fala.falar("Não há contatos salvos nesta conta.",
-                               interromper=True)
-                wx.MessageBox("Não há contatos salvos nesta conta. Use "
-                              "\"Adicionar participante\" e digite o número.",
-                              "Adicionar participantes",
-                              wx.OK | wx.ICON_INFORMATION, pai)
-                return
-            from telezapp.interface.convidar import DialogoConvidar
-            candidatos = [(i, "%s, %s" % (n, t) if t else n)
-                          for i, n, t in contatos]
-            dlg = DialogoConvidar(
-                pai, candidatos, quem_chama=grupo,
-                pergunta="Quem adicionar ao grupo %s",
-                botao="&Adicionar")
-            try:
-                if dlg.ShowModal() != wx.ID_OK:
-                    return
-                marcados = dlg.escolhidos()
-            finally:
-                dlg.Destroy()
-            if not marcados:
-                jan.fala.falar("Ninguém foi marcado.", interromper=True)
-                return
-            jan.fala.falar("Adicionando ao grupo...", interromper=True)
-
-            def adicionar():
-                feitos, falhas = [], []
-                for ident, nome in marcados:
-                    valor = ("id:" + ident) if telegram else ident
-                    try:
-                        ok, texto = self.prov.administrar_grupo(
-                            cid, "adicionar", valor)
-                    except Exception:
-                        log.error("adicionar contato:\n%s",
-                                  traceback.format_exc())
-                        ok, texto = False, "erro"
-                    (feitos if ok else falhas).append((nome, texto))
-                return feitos, falhas
-
-            def fim(resultado):
-                feitos, falhas = resultado or ([], [])
-                partes = []
-                if feitos:
-                    partes.append("%s adicionado(s) ao grupo." % len(feitos))
-                for nome, texto in falhas:
-                    partes.append("%s não foi adicionado: %s" % (
-                        nome.split(",")[0], texto))
-                texto = " ".join(partes) or "Não consegui adicionar."
-                jan.fala.falar(texto, interromper=True)
-                if falhas:
-                    wx.MessageBox(texto, "Adicionar participantes",
-                                  wx.OK | wx.ICON_WARNING, pai)
-            self._em_segundo_plano("adicionar-contatos", adicionar, fim)
-        self._em_segundo_plano("contatos-do-grupo",
-                               self.prov.contatos_da_conta, escolher)
 
     # ---- administracao
     def administrar_grupo(self):

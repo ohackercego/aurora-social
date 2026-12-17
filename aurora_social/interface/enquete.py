@@ -96,7 +96,7 @@ class DialogoEnquete(wx.Dialog):
 
     def _marcou(self, evt):
         i = evt.GetInt()
-        if not 0 <= i < self.lista.GetCount() or not self.lista.IsChecked(i):
+        if not self.lista.IsChecked(i):
             return
         marcadas = list(self.lista.GetCheckedItems())
         if self.enq["maximo"] == 1:

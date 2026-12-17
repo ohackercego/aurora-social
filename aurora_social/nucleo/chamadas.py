@@ -565,10 +565,6 @@ def texto_na_conversa(video, fase, segundos=0):
     base = "Chamada de %s" % _tipo(video)
     if fase == "tocando":
         return base + " recebida, tocando"
-    if fase == "em_andamento_fora":
-        return base + " atendida em outro aparelho, em andamento"
-    if fase == "em_andamento":
-        return base + " atendida, em andamento"
     if fase == "perdida":
         return base + " perdida"
     if fase == "recusada":

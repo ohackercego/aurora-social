@@ -90,8 +90,6 @@ class DialogoEncaminhar(wx.Dialog):
 
     def _ao_marcar(self, evt):
         i = evt.GetInt()
-        if not 0 <= i < min(len(self._mostrados), self.lista.GetCount()):
-            return          # a lista foi refeita antes do aviso chegar
         chave = (self._mostrados[i][0], self._mostrados[i][1])
         if self.lista.IsChecked(i):
             self.marcados.add(chave)

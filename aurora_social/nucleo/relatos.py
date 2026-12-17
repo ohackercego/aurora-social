@@ -49,29 +49,6 @@ def via_de(contato):
     return "telegram"
 
 
-def conferir_telefone(fone):
-    """Frase para a pessoa conferir um "+<digitos>" que foge do padrao do
-    Brasil ou de Portugal, ou "" se esta bem. Outros paises: so o tamanho."""
-    d = fone.lstrip("+")
-    if d.startswith("55"):
-        n = d[2:]
-        ddd_ok = len(n) >= 2 and n[0] in "123456789" and n[1] != "0"
-        # celular: DDD + 9 + 8 digitos; fixo ou celular antigo: DDD + 8
-        if not (ddd_ok and ((len(n) == 11 and n[2] == "9")
-                            or (len(n) == 10 and n[2] in "2345678"))):
-            return ("Esse número não parece do Brasil. Ele deve ter o DDD e "
-                    "mais 8 ou 9 dígitos, como 21 99999-8888. Confira se não "
-                    "falta ou sobra algum dígito.")
-    elif d.startswith("351"):
-        n = d[3:]
-        if not (len(n) == 9 and n[0] in "29"):
-            return ("Esse número não parece de Portugal. Ele deve ter 9 "
-                    "dígitos e começar com 9 (celular) ou 2, como "
-                    "+351 912 345 678. Confira se não falta ou sobra algum "
-                    "dígito.")
-    return ""
-
-
 def contato_de(via, valor):
     """(texto para o relato, erro). O texto leva a via na frente, como
     "WhatsApp: +5521977425383"; `erro` e a frase para a pessoa, ou vazio."""
@@ -89,17 +66,8 @@ def contato_de(via, valor):
                     "usar o número, escolha WhatsApp.")
     if via == "whatsapp":
         fone = modelos.normalizar_telefone(t)
-        # sem "+" ou "00" o numero precisa ter o DDD (10 ou 11 digitos, e o
-        # Brasil e assumido) ou ja trazer o codigo do pais (12 ou mais);
-        # 8 ou 9 digitos sem DDD gerariam um link de conversa que nao abre
-        digitos = re.sub(r"\D", "", t)
-        sem_pais = not t.startswith(("+", "00"))
-        if fone is None or (sem_pais and len(digitos) < 10):
-            return "", ("Escreva o número com DDD, como 21 99999-8888. "
-                        "Fora do Brasil, comece com + e o código do país.")
-        conferir = conferir_telefone(fone)
-        if conferir:
-            return "", conferir
+        if fone is None:
+            return "", "Escreva o número com DDD, como 21 99999-8888."
         return "%s: %s" % (nome, fone), ""
     usuario = t[1:] if t.startswith("@") else t
     if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", usuario):

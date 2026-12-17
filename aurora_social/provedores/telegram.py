@@ -756,7 +756,6 @@ class ProvedorTelegram(Provedor):
         self.credenciais = credenciais          # (api_id, api_hash)
         # conta nova: sempre mostra o campo do numero (com a sugestao)
         self.perguntar_telefone = perguntar_telefone
-        self.usuario = ""                       # @usuario da conta, ao conectar
         self.pasta_sessoes = pasta_sessoes or config.pasta("sessoes")
         self.cliente = None
         self._loop = None
@@ -1309,10 +1308,6 @@ class ProvedorTelegram(Provedor):
             self.conta.telefone
         self.conta.nome = nome_de(eu) or self.conta.nome
         self.conta.telefone = telefone
-        # so em memoria: serve ao formulario de feedback (muita gente nao
-        # tem @usuario, e ele pode mudar)
-        self.usuario = ("@" + eu.username
-                        if getattr(eu, "username", None) else "")
         self.barramento.publicar(ev.ContaPronta(
             self.conta.id, self.conta.nome, telefone))
         self.cliente.add_event_handler(self._ao_receber, events.NewMessage())
@@ -2222,11 +2217,8 @@ class ProvedorTelegram(Provedor):
             if acao == "adicionar":
                 texto = str(valor).strip()
                 digitos = "".join(c for c in texto if c.isdigit())
-                if texto.startswith("id:") and digitos:
-                    alvo = int(digitos)       # contato escolhido na lista
-                else:
-                    alvo = texto if texto.startswith("@") else (
-                        "+" + digitos if digitos else "")
+                alvo = texto if texto.startswith("@") else (
+                    "+" + digitos if digitos else "")
                 if not alvo:
                     return False, "Digite @usuário ou o telefone com país."
                 usuario = await self.cliente.get_entity(alvo)

@@ -610,10 +610,6 @@ class DialogoEnviarContatos(wx.Dialog):
 
     def _ao_marcar(self, evt):
         i = evt.GetInt()
-        # a lista pode ter sido refeita (busca, ocultar duplicados) antes do
-        # aviso chegar: o indice deixa de existir
-        if not 0 <= i < min(len(self._mostrados), self.lista.GetCount()):
-            return
         self._marcar(self._mostrados[i], self.lista.IsChecked(i))
 
     def _digitar(self):

@@ -42,8 +42,6 @@ CREATE TABLE IF NOT EXISTS conversas (
     temporaria_s INTEGER NOT NULL DEFAULT 0,
     citacoes INTEGER NOT NULL DEFAULT 0,
     comunidade INTEGER NOT NULL DEFAULT 0,
-    comunidade_pai TEXT NOT NULL DEFAULT '',
-    comunidade_nome TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (conta_id, id)
 );
 CREATE TABLE IF NOT EXISTS mensagens (
@@ -273,10 +271,6 @@ class Banco:
         if "comunidade" not in conv:
             self._con.execute("ALTER TABLE conversas ADD COLUMN "
                               "comunidade INTEGER NOT NULL DEFAULT 0")
-        for coluna in ("comunidade_pai", "comunidade_nome"):
-            if coluna not in conv:
-                self._con.execute("ALTER TABLE conversas ADD COLUMN %s "
-                                  "TEXT NOT NULL DEFAULT ''" % coluna)
         agendadas = {linha[1] for linha in self._con.execute(
             "PRAGMA table_info(agendadas)")}
         if "anexo" not in agendadas:
@@ -380,45 +374,6 @@ class Banco:
                 "DELETE FROM conversas WHERE conta_id=? AND id=?",
                 [(conta_id, i) for i in sai])
         return len(fora)
-
-    def unir_conversa(self, conta_id, de, para):
-        """Passa tudo da conversa `de` (por exemplo um endereco @lid) para a
-        conversa `para` (o telefone da mesma pessoa): mensagens, recibos,
-        fichas, midias e o resto. Se `para` ainda nao existe, `de` so muda
-        de id; se existe, ficam as duas juntas, com a data mais nova e o que
-        `para` ja tinha. Mensagem que existe nas duas fica a de `para`."""
-        if de == para:
-            return
-        with self._trava, self._con:
-            ex = self._con.execute
-            velha = ex("SELECT nome, data, nao_lidas, fixada, arquivada, "
-                       "silenciada_ate FROM conversas WHERE conta_id=? AND "
-                       "id=?", (conta_id, de)).fetchone()
-            nova = ex("SELECT nome FROM conversas WHERE conta_id=? AND id=?",
-                      (conta_id, para)).fetchone()
-            if velha is not None:
-                if nova is None:
-                    ex("UPDATE conversas SET id=? WHERE conta_id=? AND id=?",
-                       (para, conta_id, de))
-                else:
-                    ex("UPDATE conversas SET data=MAX(data, ?), "
-                       "nao_lidas=MAX(nao_lidas, ?), fixada=MAX(fixada, ?) "
-                       "WHERE conta_id=? AND id=?",
-                       (velha[1], velha[2], velha[3], conta_id, para))
-                    ex("DELETE FROM conversas WHERE conta_id=? AND id=?",
-                       (conta_id, de))
-            for tabela in ("mensagens", "recibos", "fichas", "posicoes",
-                           "midias", "limpas", "apagar_pendente",
-                           "depuracao"):
-                ex("UPDATE OR IGNORE %s SET conversa_id=? WHERE conta_id=? "
-                   "AND conversa_id=?" % tabela, (para, conta_id, de))
-                ex("DELETE FROM %s WHERE conta_id=? AND conversa_id=?"
-                   % tabela, (conta_id, de))
-            ex("UPDATE agendadas SET conversa_id=? WHERE conta_id=? AND "
-               "conversa_id=?", (para, conta_id, de))
-            ex("DELETE FROM apagadas WHERE conta_id=? AND conversa_id=?",
-               (conta_id, de))
-            self._apagadas = None
 
     def conversas(self, conta_id):
         with self._trava:
