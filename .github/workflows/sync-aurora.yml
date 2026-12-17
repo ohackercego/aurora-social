@@ -1,11 +1,12 @@
 name: sync-aurora-social
 
-# Detecta atualizacao do original (reffehcsoibaf/TeleZapp) 4x por dia,
+# Detecta atualizacao do original (reffehcsoibaf/TeleZapp) de 3 em 3 horas,
 # faz merge preservando o modulo Signal e re-aplica o rebrand Aurora Social.
+# O sync tambem publica a tag/release do fork quando a VERSAO muda.
 
 on:
   schedule:
-    - cron: "23 */6 * * *"
+    - cron: "23 */3 * * *"
   workflow_dispatch: {}
 
 permissions:
