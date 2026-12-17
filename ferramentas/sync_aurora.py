@@ -111,16 +111,33 @@ def main():
 
     r = sh(["git", "merge", upref, "--no-edit"])
     if r.returncode != 0:
-        conflitos = sh(["git", "diff", "--name-only", "--diff-filter=U"]).stdout.split()
+        # -z: sem aspas nos caminhos com acento (o formato padrão cita
+        # "aurora_social/ajuda/novidades.html" e o checkout com o nome
+        # errado não fazia nada, deixando marcadores de conflito no arquivo)
+        conflitos = sh(["git", "diff", "--name-only", "--diff-filter=U", "-z"]).stdout.split("\0")
+        conflitos = [c for c in conflitos if c]
         print("conflitos:", len(conflitos), "-> theirs + rebrand (signal.py = ours)")
         for c in conflitos:
             if "provedores" in c and "signal" in c:
-                sh(["git", "checkout", "--ours", c])
+                sh(["git", "checkout", "--ours", "--", c])
             else:
-                sh(["git", "checkout", "--theirs", c])
+                sh(["git", "checkout", "--theirs", "--", c])
+                # um arquivo que o upstream apagou não existe para o checkout
+                # --theirs: o deletado do upstream é a resposta
+                if sh(["git", "ls-files", "-u", "--", c]).stdout.strip():
+                    sh(["git", "rm", "-q", "--", c])
+        # um checkout que falhou deixaria marcadores: procura antes de commitar
+        com_marcadores = sh(["git", "grep", "-l", "-E", "^(<<<<<<< |>>>>>>> )"]).stdout.split()
+        if com_marcadores:
+            print("marcadores de conflito em:", com_marcadores[:5])
+            for c in com_marcadores:
+                sh(["git", "checkout", "--theirs", "--", c])
         rebrand()
         sh(["git", "add", "-A"])
         r = sh(["git", "commit", "-m", "sync upstream + rebrand Aurora Social (conflitos auto)"])
+        if r.returncode != 0:
+            print("commit do sync falhou:", r.stdout[-300:], r.stderr[-300:])
+            return
 
     realinhar_nomes()
     n = rebrand()
