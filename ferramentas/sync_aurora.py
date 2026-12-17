@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Sincroniza o fork Aurora Social com o upstream Aurora Social.
 
-- Busca o upstream (reffehcsoibaf/Aurora Social) e compara com HEAD.
+- Busca o upstream (reffehcsoibaf/TeleZapp) e compara com HEAD.
 - Se houver commit novo: merge; em conflito, pega a versao do upstream e
   re-aplica o rebrand "Aurora Social" sobre ela (modulo Signal e preservado
   com --ours).
@@ -13,16 +13,7 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-PROTEGE = re.compile(
-    r"(Roaming[\\/]+Aurora Social|AppData.*Aurora Social|Aurora Social\.db|aurora_social\.db"
-    # o migrador procura a pasta e o banco do app ANTIGO por esses nomes
-    r"|TeleZapp[\\/]|TeleZapp\.db|https?://\S+)"
-)
-# os endereços do projeto, que o rebrand não deve "traduzir" do upstream
-ENDERECOS = {
-    "https://github.com/ohackercego/aurora-social": "https://github.com/ohackercego/aurora-social",
-    "https://ohackercego.github.io/aurora-social": "https://ohackercego.github.io/aurora-social",
-}
+PROTEGE = re.compile(r"(Roaming[\/]+Aurora Social|AppData.*Aurora Social|Aurora Social\.db|aurora_social\.db)")
 
 
 def resolver_marcadores(caminho: Path) -> None:
@@ -63,26 +54,18 @@ def rebrand():
             continue
         parts = f.parts
         if any(x in parts for x in (".git", "presage", "dados", "dados-instalado",
-                                    "build-pyinstaller", ".pytest_cache")):
+                                    "build-pyinstaller", ".pytest_cache", "ferramentas")):
             continue
         try:
             t = f.read_text(encoding="utf-8")
         except Exception:
             continue
-        if "Aurora Social" not in t and "Aurora Social" not in t and "telezapp" not in t:
+        if "Aurora Social" not in t and "TeleZapp" not in t:
             continue
-        # os endereços do projeto trocam ANTES da proteção de URL (o PROTEGE
-        # casa qualquer https:// e deixaria o do upstream)
-        for endereco, nosso in ENDERECOS.items():
-            t = t.replace(endereco, nosso)
-            t = t.replace(endereco.rstrip('/'), nosso.rstrip('/'))
-        t = t.replace("reffehcsoibaf.github.io/TeleZapp", "ohackercego.github.io/aurora-social")
-        t = t.replace("github.com/reffehcsoibaf/TeleZapp", "github.com/ohackercego/aurora-social")
-        # o pacote do upstream chama-se telezapp: o nosso é aurora_social
-        if f.suffix in (".py", ".spec"):
-            t = re.sub(r"(\b(?:from|import) )telezapp\b", r"\1aurora_social", t)
+        # o upstream chama o app de TeleZapp: troca pelo nome do fork, sem
+        # tocar nos caminhos de dados do usuário (que o migrador lê)
         novo = re.sub(
-            r"Aurora Social|Aurora Social",
+            r"TeleZapp|Aurora Social",
             lambda m: m.group(0) if PROTEGE.search(
                 t[max(0, m.start()-60):m.end()+40]) else "Aurora Social",
             t,
@@ -94,7 +77,7 @@ def rebrand():
 
 
 def realinhar_nomes():
-    """O upstream usa os nomes antigos (telezapp/, Aurora Social.spec,
+    """O upstream usa os nomes antigos (telezapp/, TeleZapp.spec,
     iniciar-telezapp.bat). Depois do merge, traz esses arquivos para os nomes
     novos; o rebrand() que roda em seguida ajusta o conteudo."""
     import os
@@ -112,13 +95,10 @@ def realinhar_nomes():
              ("ferramentas/empacotar/TeleZapp.spec",
               "ferramentas/empacotar/Aurora Social.spec")]
     for antigo, novo in pares:
-        # o merge pode já ter deixado o nome novo no lugar (e aí o antigo
-        # seria copiado sobre ele mesmo: SameFileError)
-        if not os.path.exists(antigo) or os.path.realpath(antigo) == os.path.realpath(novo):
-            continue
-        os.makedirs(os.path.dirname(novo) or ".", exist_ok=True)
-        shutil.copy2(antigo, novo)
-        os.remove(antigo)
+        if os.path.exists(antigo):
+            os.makedirs(os.path.dirname(novo) or ".", exist_ok=True)
+            shutil.copy2(antigo, novo)
+            os.remove(antigo)
 
 
 
@@ -174,21 +154,21 @@ def main():
             if "provedores" in c and "signal" in c:
                 sh(["git", "checkout", "--ours", "--", c])
             else:
-                # o arquivo mesclado já traz o que só o upstream mudou:
-                # aqui só o marcador de conflito é resolvido, hunk a hunk,
-                # tomando o lado do upstream e mantendo o resto do arquivo
-                # (o checkout --theirs descartaria as nossas mudanças).
                 caminho = Path(c)
                 if caminho.exists():
+                    # só o marcador é resolvido, hunk a hunk, tomando o lado
+                    # do upstream: o checkout --theirs descartaria as nossas
+                    # mudanças do arquivo inteiro
                     resolver_marcadores(caminho)
                 else:
                     # o upstream apagou este arquivo: a resposta é ficar sem ele
                     sh(["git", "rm", "-q", "--", c])
                     continue
             sh(["git", "add", "--", c])
-        # um checkout que falhou deixaria marcadores: procura antes de commitar
+        # uma resolução que falhou deixaria marcadores: procura antes de commitar
         com_marcadores = sh(["git", "grep", "-l", "-E", "^(<<<<<<< |>>>>>>> )"]).stdout.split()
         for c in com_marcadores:
+            print("marcadores de conflito em:", c)
             resolver_marcadores(Path(c))
             sh(["git", "add", "--", c])
         rebrand()
