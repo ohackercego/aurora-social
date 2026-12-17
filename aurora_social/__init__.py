@@ -9,7 +9,7 @@ NOME = "Aurora Social"
 # ano.mes.dia.digito: o ultimo numero sobe quando sai mais de uma versao no
 # mesmo dia (2026.10.13.0, 2026.10.13.1...)
 VERSAO = "2026.12.16.1"
-SITE = "https://github.com/ohackercego/aurora-social"
+SITE = "https://github.com/reffehcsoibaf/Aurora Social"
 # a pagina do projeto (pasta site/, no GitHub Pages)
 PAGINA_DO_PROJETO = "https://ohackercego.github.io/aurora-social/"
 

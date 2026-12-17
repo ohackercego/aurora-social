@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Testes do migrador de dados da versao anterior (%APPDATA%\TeleZapp)."""
+"""Testes do migrador de dados da versao anterior (%APPDATA%\Aurora Social)."""
 import os
 
 import pytest
@@ -14,7 +14,7 @@ def appdata(tmp_path, monkeypatch):
 
 
 def _dados_antigos(appdata, com_uso=True):
-    antigo = appdata / "TeleZapp"
+    antigo = appdata / "Aurora Social"
     antigo.mkdir()
     (antigo / "telezapp.db").write_bytes(b"db antigo")
     (antigo / "config.json").write_text('{"pacote_de_som": "telezapp"}',
@@ -36,7 +36,7 @@ def test_migra_pasta_banco_e_ids(appdata):
     cfg = (novo / "config.json").read_text(encoding="utf-8")
     assert "aurora_social" in cfg and "telezapp" not in cfg
     assert (novo / "sessoes" / "signal-signal-abc.db3").read_bytes() == b"sessao"
-    assert not (appdata / "TeleZapp").exists()
+    assert not (appdata / "Aurora Social").exists()
 
 
 def test_nao_mexe_quando_a_nova_ja_tem_uso(appdata):
@@ -47,7 +47,7 @@ def test_nao_mexe_quando_a_nova_ja_tem_uso(appdata):
     fez, motivo = instalacao.migrar_dados_legado()
     assert not fez and motivo == ""
     assert (novo / "aurora_social.db").read_bytes() == b"db do aurora social"
-    assert (appdata / "TeleZapp" / "telezapp.db").exists()
+    assert (appdata / "Aurora Social" / "telezapp.db").exists()
 
 
 def test_traz_conteudo_se_a_nova_so_tem_logs(appdata):
