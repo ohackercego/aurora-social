@@ -8,7 +8,7 @@ como ter certeza de que e a mesma pessoa, e juntar a pessoa errada e pior do
 que deixar de juntar."""
 import dataclasses
 
-from telezapp.nucleo.nova_mensagem import _digitos
+from aurora_social.nucleo.nova_mensagem import _digitos
 
 
 def _candidata(c, servico_da_conta):

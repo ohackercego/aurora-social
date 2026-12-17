@@ -1,5 +1,5 @@
 """Juntar a conversa da mesma pessoa em duas contas do WhatsApp."""
-from telezapp.nucleo import contas_juntas, modelos as m
+from aurora_social.nucleo import contas_juntas, modelos as m
 
 AGORA = 1_800_000_000
 

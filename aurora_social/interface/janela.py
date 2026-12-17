@@ -73,49 +73,49 @@ from aurora_social.interface.localizacao import DialogoLocalizacao
 from aurora_social.provedores.base import APAGAR_PENDENTE
 from aurora_social.midia.reprodutor import (FormatoNaoSuportado, Reprodutor,
                                        formatar_tempo)
-from telezapp.nucleo import chamadas as ch
-from telezapp.nucleo import chat_de_voz as cv
-from telezapp.provedores.base import ErroMidia, ErroPerfil, ErroPrivacidade
-from telezapp.nucleo import atualizacao
-from telezapp.nucleo import atualizador
-from telezapp.nucleo import inicializacao
-from telezapp.nucleo import modulos
-from telezapp.nucleo import atalhos as nucleo_atalhos
-from telezapp.nucleo import treinamento
-from telezapp.nucleo import mencoes as nucleo_mencoes
-from telezapp.nucleo import aparencia
-from telezapp.nucleo.ia import catalogo as cat_ia
-from telezapp.nucleo.ia import cofre as cofre_ia
-from telezapp.nucleo.ia import prompts as prompts_ia
-from telezapp.nucleo.ia.cabecalho_de_bot import sem_cabecalho_de_idiomas
-from telezapp.nucleo.ia import servico as servico_ia
-from telezapp.nucleo.ia import provedores as prov_ia
-from telezapp.nucleo.ia import limites as limites_ia
-from telezapp.nucleo.ia.provedores import ErroIA
-from telezapp.nucleo import backup
-from telezapp.nucleo import be_my_eyes
-from telezapp.nucleo import codigo_secreto
-from telezapp.nucleo import lista_conversas as lista_conv_nucleo
-from telezapp.nucleo import contas_juntas
-from telezapp.nucleo import online as online_nucleo
-from telezapp.nucleo import lista_mensagens as lista_msg_nucleo
-from telezapp.nucleo import threads as threads_nucleo
-from telezapp.nucleo import depuracao
-from telezapp.nucleo import trazer_contatos
-from telezapp.nucleo import grupo as ng
-from telezapp.interface import segundo_plano
-from telezapp.nucleo import encaminhar as enc
-from telezapp.nucleo import publicar_status as ps_nucleo
-from telezapp.nucleo import eventos as ev
-from telezapp.nucleo import exportar
-from telezapp.nucleo import instalacao
-from telezapp.nucleo import limpeza
-from telezapp.nucleo import modelos as m
-from telezapp.nucleo import ortografia
-from telezapp.nucleo import pacotes_de_som
-from telezapp.nucleo import previa_links
-from telezapp.nucleo import paginas
-from telezapp.nucleo.midias import TEXTO_LIMPA
+from aurora_social.nucleo import chamadas as ch
+from aurora_social.nucleo import chat_de_voz as cv
+from aurora_social.provedores.base import ErroMidia, ErroPerfil, ErroPrivacidade
+from aurora_social.nucleo import atualizacao
+from aurora_social.nucleo import atualizador
+from aurora_social.nucleo import inicializacao
+from aurora_social.nucleo import modulos
+from aurora_social.nucleo import atalhos as nucleo_atalhos
+from aurora_social.nucleo import treinamento
+from aurora_social.nucleo import mencoes as nucleo_mencoes
+from aurora_social.nucleo import aparencia
+from aurora_social.nucleo.ia import catalogo as cat_ia
+from aurora_social.nucleo.ia import cofre as cofre_ia
+from aurora_social.nucleo.ia import prompts as prompts_ia
+from aurora_social.nucleo.ia.cabecalho_de_bot import sem_cabecalho_de_idiomas
+from aurora_social.nucleo.ia import servico as servico_ia
+from aurora_social.nucleo.ia import provedores as prov_ia
+from aurora_social.nucleo.ia import limites as limites_ia
+from aurora_social.nucleo.ia.provedores import ErroIA
+from aurora_social.nucleo import backup
+from aurora_social.nucleo import be_my_eyes
+from aurora_social.nucleo import codigo_secreto
+from aurora_social.nucleo import lista_conversas as lista_conv_nucleo
+from aurora_social.nucleo import contas_juntas
+from aurora_social.nucleo import online as online_nucleo
+from aurora_social.nucleo import lista_mensagens as lista_msg_nucleo
+from aurora_social.nucleo import threads as threads_nucleo
+from aurora_social.nucleo import depuracao
+from aurora_social.nucleo import trazer_contatos
+from aurora_social.nucleo import grupo as ng
+from aurora_social.interface import segundo_plano
+from aurora_social.nucleo import encaminhar as enc
+from aurora_social.nucleo import publicar_status as ps_nucleo
+from aurora_social.nucleo import eventos as ev
+from aurora_social.nucleo import exportar
+from aurora_social.nucleo import instalacao
+from aurora_social.nucleo import limpeza
+from aurora_social.nucleo import modelos as m
+from aurora_social.nucleo import ortografia
+from aurora_social.nucleo import pacotes_de_som
+from aurora_social.nucleo import previa_links
+from aurora_social.nucleo import paginas
+from aurora_social.nucleo.midias import TEXTO_LIMPA
 
 log = logging.getLogger("aurora_social.janela")
 

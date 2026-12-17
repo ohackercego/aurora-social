@@ -379,7 +379,7 @@ def test_estado_da_ultima_mensagem_so_quando_e_minha_e_so_com_o_trecho():
 
 
 def test_tipo_da_conversa_entra_depois_do_servico_e_vem_desligado():
-    from telezapp.nucleo import lista_conversas as lc, modelos as m
+    from aurora_social.nucleo import lista_conversas as lc, modelos as m
     lay = lc.normalizar({"ordem": ["nome", "servico", "nao_lidas"],
                          "ocultos": []})
     assert lay["ordem"].index("tipo") == lay["ordem"].index("servico") + 1

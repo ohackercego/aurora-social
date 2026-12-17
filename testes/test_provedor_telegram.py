@@ -2008,7 +2008,7 @@ def test_grupo_que_proibe_audio_e_modo_lento_tem_explicacao_clara():
     # relato do savio (17/12/2026): voz recusada com CHAT_SEND_AUDIOS_FORBIDDEN
     # aparecia como "voce nao tem permissao para escrever"
     from telethon import errors
-    from telezapp.provedores import telegram as tg
+    from aurora_social.provedores import telegram as tg
     proibido = errors.ForbiddenError(
         request=None, message="CHAT_SEND_AUDIOS_FORBIDDEN")
     texto = tg._motivo(proibido)

@@ -130,7 +130,7 @@ def test_botao_de_dispositivos_abre_a_janela_por_cima_das_configuracoes():
 
 def test_volume_dos_sons_fica_na_tela_de_sons_e_toca_um_aviso(
         tmp_path, monkeypatch):
-    from telezapp.interface import configuracoes as ui
+    from aurora_social.interface import configuracoes as ui
     monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
     cfg = config.Config()
     modelo = ModeloConfiguracoes(cfg)
