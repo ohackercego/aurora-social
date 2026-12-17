@@ -2705,7 +2705,7 @@ def test_lista_de_conversas_muda_a_ordem_e_os_itens(j):
         "ocultos": ["servico", "previa"]})
     assert j.lista_conv.itens[0] == "2 não lidas, Ana"
     assert j.cfg.get("lista_conversas")["ocultos"] == [
-        "servico", "autor", "previa", "estado", "reacoes", "quem_reagiu"]
+        "servico", "tipo", "autor", "previa", "estado", "reacoes", "quem_reagiu"]
     assert not j.itens["lista_servico"].marcado
     assert j.itens["lista_nome"].marcado
     j.itens["lista_servico"].Check(True)       # o menu marca antes do evento
@@ -2726,7 +2726,7 @@ def test_item_do_menu_da_lista_nao_deixa_tirar_o_ultimo(j):
     assert ditas[-1] == "Pelo menos um item precisa ficar ativado."
     assert j.itens["lista_nome"].marcado   # voltou marcado
     assert j.cfg.get("lista_conversas")["ocultos"] == [
-        "servico", "nao_lidas", "autor", "previa", "estado", "reacoes",
+        "servico", "tipo", "nao_lidas", "autor", "previa", "estado", "reacoes",
         "quem_reagiu"]
     j._alternar_item_da_lista("previa")
     assert ditas[-1] == "Trecho da última mensagem: ativado."
@@ -4850,6 +4850,26 @@ def test_status_da_pessoa_no_titulo_da_janela(j):
     j._fechar_conversa()
     assert ("parar_presenca", "20") in j.contas.p.pedidos
     assert j.presenca is None and j.GetTitle() == "Aurora Social"
+
+
+def test_online_do_grupo_no_titulo_da_janela(j):
+    j.indice[("t1", "10")].nao_lidas = 0
+    j.cfg.set("status_no_titulo", True)
+    conv = j.indice[("t1", "20")]
+    conv.tipo = "grupo"
+    j._abrir_conversa(conv)
+    j.b.publicar(ev.OnlineDoGrupo("t1", "20", 5))
+    assert j.GetTitle() == "Aurora Social: %s (5 online)" % conv.nome
+    j.b.publicar(ev.Presenca("t1", "20", "digitando", quem="Ana"))
+    assert j.GetTitle().endswith("(Ana está digitando, 5 online)")
+    j.b.publicar(ev.OnlineDoGrupo("t1", "99", 9))      # outra conversa
+    assert "9 online" not in j.GetTitle()
+    j.cfg.set("status_no_titulo", False)
+    j.b.publicar(ev.OnlineDoGrupo("t1", "20", 7))
+    assert "7 online" not in j.GetTitle()
+    j.cfg.set("status_no_titulo", True)
+    j._fechar_conversa()
+    assert j.online_do_grupo is None and j.GetTitle() == "Aurora Social"
 
 
 def test_reagir_a_mensagem_e_inserir_emoji(j, monkeypatch):
@@ -12167,3 +12187,135 @@ def test_threads_desligadas_mostram_tudo(j):
     _grupo_com_threads(j)
     j._aplicar_opcao("conversas_em_threads", False)
     assert "r1" in j.mapa and "r2" in j.mapa and j._thread is None
+
+
+# ------------------------------------------- mesma pessoa em duas contas
+TEL_JUNTO = "5551999998888@s.whatsapp.net"
+
+
+def _msg_w(conta, id, texto, minha=False, data=None):
+    return m.Mensagem(conta, TEL_JUNTO, id, autor="Ana", minha=minha,
+                      data=data or AGORA + int(id), texto=texto,
+                      estado=m.ENVIADA if minha else "")
+
+
+def _duas_contas(j, ligada=True):
+    j.cfg.set("juntar_contas_do_mesmo_contato", ligada)
+    j.b.publicar(ev.EstadoConta("w1", ev.CONECTADA))
+    j.b.publicar(ev.EstadoConta("w2", ev.CONECTADA))
+    j.b.publicar(ev.ConversasAtualizadas("w1", [m.Conversa(
+        "w1", TEL_JUNTO, "Ana", "whatsapp", "privada", nao_lidas=1,
+        data=AGORA - 50)]))
+    j.b.publicar(ev.ConversasAtualizadas("w2", [m.Conversa(
+        "w2", TEL_JUNTO, "Ana", "whatsapp", "privada", nao_lidas=2,
+        data=AGORA - 5)]))
+
+
+def test_mesma_pessoa_em_duas_contas_vira_um_item_so(j):
+    _duas_contas(j)
+    ana = [i for i in j.lista_conv.itens if i.startswith("Ana, WhatsApp")]
+    assert len(ana) == 1 and "3 não lidas" in ana[0]
+    assert ("w2", TEL_JUNTO) in j._ocultas
+
+
+def test_sem_a_opcao_cada_conta_tem_a_sua_conversa(j):
+    _duas_contas(j, ligada=False)
+    assert len([i for i in j.lista_conv.itens if i.startswith("Ana, WhatsApp")]) == 2
+
+
+def test_conversa_juntada_mostra_as_mensagens_das_duas_contas_em_ordem(j):
+    _duas_contas(j)
+    j.banco.salvar_mensagens([_msg_w("w1", "1", "pela pessoal"),
+                              _msg_w("w2", "2", "pela business")])
+    j._abrir_conversa(j.indice[("w2", TEL_JUNTO)])    # abre a principal
+    assert j.atual == ("w1", TEL_JUNTO)
+    textos = [x.texto for x in j._mensagens_atuais()]
+    assert textos == ["pela pessoal", "pela business"]
+    # as duas contas foram avisadas de que a conversa foi lida
+    assert ("lida", TEL_JUNTO) in j.contas.p.pedidos
+    assert j.indice[("w2", TEL_JUNTO)].nao_lidas == 0
+
+
+def test_mensagem_nova_da_outra_conta_entra_na_conversa_aberta(j):
+    _duas_contas(j)
+    j._abrir_conversa(j.indice[("w1", TEL_JUNTO)])
+    j.b.publicar(ev.MensagemNova(_msg_w("w2", "5", "chegou pela business")))
+    assert [x.texto for x in j._mensagens_atuais()] == [
+        "chegou pela business"]
+    assert j.indice[("w2", TEL_JUNTO)].nao_lidas == 0   # aberta: ja lida
+
+
+def test_resposta_sai_pela_conta_que_recebeu_a_mensagem(j):
+    _duas_contas(j)
+    j.banco.salvar_mensagens([_msg_w("w1", "1", "pela pessoal"),
+                              _msg_w("w2", "2", "pela business")])
+    j._abrir_conversa(j.indice[("w1", TEL_JUNTO)])
+    j.resposta_a = next(x for x in j._mensagens_atuais() if x.conta_id == "w2")
+    assert j._chave_do_envio() == ("w2", TEL_JUNTO)     # sem perguntar
+
+
+def test_mensagem_nova_pergunta_a_conta_quando_ha_duas_na_conversa(j):
+    _duas_contas(j)
+    j.banco.salvar_mensagens([_msg_w("w1", "1", "pela pessoal"),
+                              _msg_w("w2", "2", "pela business")])
+    j._abrir_conversa(j.indice[("w1", TEL_JUNTO)])
+    wx_falso.escolha_lista[0] = 0
+    try:
+        assert j._chave_do_envio() == ("w1", TEL_JUNTO)
+        j._conta_do_envio = None
+        wx_falso.escolha_lista[0] = 1
+        assert j._chave_do_envio() == ("w2", TEL_JUNTO)
+        # a escolha vale por um instante: o anexo nao pergunta duas vezes
+        wx_falso.escolha_lista[0] = 0
+        assert j._chave_do_envio() == ("w2", TEL_JUNTO)
+        j._conta_do_envio = None
+        wx_falso.resposta_lista[0] = wx_falso.ID_CANCEL
+        assert j._chave_do_envio() is None              # desistiu
+    finally:
+        wx_falso.escolha_lista[0] = 0
+        wx_falso.resposta_lista[0] = wx_falso.ID_OK
+
+
+def test_so_uma_conta_na_conversa_envia_sem_perguntar(j):
+    _duas_contas(j)
+    j.banco.salvar_mensagens([_msg_w("w2", "2", "so pela business")])
+    j._abrir_conversa(j.indice[("w1", TEL_JUNTO)])
+    assert j._chave_do_envio() == ("w2", TEL_JUNTO)
+
+
+def test_threads_ordenam_pela_ultima_resposta(j):
+    conv = _grupo_com_threads(j)
+    j.b.publicar(ev.MensagemNova(
+        m.Mensagem("t1", "10", "r3", data=AGORA + 200, texto="nova",
+                   resposta_a="p1"), conv))
+    assert j.mapa.index("p2") < j.mapa.index("p1")
+
+
+def test_threads_marcador_e_aviso_na_raiz(j):
+    conv = _grupo_com_threads(j)
+    j.b.publicar(ev.MensagemNova(
+        m.Mensagem("t1", "10", "r3", data=AGORA + 200, texto="nova",
+                   resposta_a="p1"), conv))
+    j.b.publicar(ev.MensagemNova(
+        m.Mensagem("t1", "10", "r0", data=AGORA + 150, texto="velha",
+                   resposta_a="p2"), conv))
+    j.marcador_id, j.marcador_n = "r3", 1
+    j._preencher_mensagens(jm.MARCADOR)
+    assert j.mapa.index(jm.MARCADOR) == j.mapa.index("p1") - 1
+    assert any("3 respostas, 1 não lida" in t for t in j.lista_msgs.itens)
+    # Alt+2 na lista de mensagens (marcador visivel) fica no marcador
+    j.lista_msgs.SetSelection(0)
+    j.caixa.SetFocus()
+    j._ir_nao_lidas()
+    assert j.lista_msgs.GetSelection() == j.mapa.index(jm.MARCADOR)
+    # dentro de outra thread sem nao lidas, Alt+2 vai a que tem
+    j._thread = None
+    j._preencher_mensagens(jm.MARCADOR)
+    j._thread = "p2"
+    j._preencher_mensagens()
+    assert jm.MARCADOR not in j.mapa
+    j.caixa.SetFocus()
+    j._ir_nao_lidas()
+    assert j._thread == "p1"
+    assert j.mapa[j.lista_msgs.GetSelection()] == jm.MARCADOR
+    assert j.mapa[j.lista_msgs.GetSelection() + 1] == "r3"

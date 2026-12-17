@@ -790,6 +790,20 @@ OPCOES = (
           "busca ligada, e nos grupos arquivados ou trancados, os grupos "
           "aparecem soltos. Desmarcada, cada grupo da comunidade é uma "
           "conversa da lista."),
+    Opcao("juntar_contas_do_mesmo_contato",
+          "Juntar numa só conversa as mensagens da mesma pessoa em contas "
+          "diferentes do WhatsApp",
+          "Mensagens", False,
+          "Marcada, quando a mesma pessoa fala com duas das suas contas do "
+          "WhatsApp (a pessoal e a Business, por exemplo), as conversas "
+          "viram um item só na lista, com a soma das não lidas, e as "
+          "mensagens das duas contas aparecem juntas, em ordem de hora. "
+          "Responder a uma mensagem sai pela conta que a recebeu. Ao "
+          "escrever uma mensagem nova, o Aurora Social pergunta por qual conta "
+          "enviar. Só se juntam conversas individuais cujo número de "
+          "telefone é o mesmo; com a busca ligada, e nas conversas "
+          "arquivadas ou trancadas, as conversas aparecem soltas. "
+          "Desmarcada, cada conta tem a sua conversa."),
     Opcao("pedir_conversas_ao_celular",
           "Pedir ao celular as conversas que o pareamento deixou de fora",
           "Mensagens", True,
@@ -1807,6 +1821,13 @@ OPCOES = OPCOES + (
           "Quando chega uma mensagem enquanto outro aviso está tocando, o som "
           "novo toca junto com o anterior, sem cortá-lo. Desligada, o som novo "
           "toma o lugar do anterior, como antes."),
+    Opcao("volume_dos_sons", "Volume dos sons, em porcentagem", "Sons", 100,
+          "Volume dos sons dos avisos do Aurora Social: mensagens, envio, erro, "
+          "chamadas e os demais eventos, com o pacote que estiver escolhido. "
+          "100 é o volume do som como ele é; 0 desliga todos. Ao mudar o "
+          "número, um aviso toca para você ouvir. Não muda o volume das "
+          "mensagens de voz nem o das pessoas nas chamadas.",
+          numero=(0, 100)),
     Opcao("tom_de_chamada", "Tom de chamada feita", "Sons", "europa",
           "O tom que você ouve enquanto espera a outra pessoa atender, "
           "repetido até ela atender. Europa: 425 Hz, 1 segundo de tom e 3 de "
@@ -2020,6 +2041,7 @@ PADROES.update({
     "pacote_de_sons": "diversos",   # padrao, aurora_social, diversos ou p:<nome>
     "sons_desativados": {},      # pacote -> eventos sem som
     "sons_sem_cortar": False,    # avisos juntos tocam ao mesmo tempo
+    "volume_dos_sons": 100,      # volume dos avisos, em porcentagem
     "lista_conversas": {"ordem": ["nome", "servico", "nao_lidas", "previa",
                                   "estado", "reacoes", "quem_reagiu"],
                         "ocultos": ["previa", "estado", "reacoes",

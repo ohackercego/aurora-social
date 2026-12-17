@@ -1865,6 +1865,8 @@ class ProvedorWhatsApp(Provedor):
         self._disponivel = False    # presenca "disponivel" enviada
         self._observadas = {}       # JID da conversa observada -> conversa_id
         self._presenca_cid = None   # a conversa aberta com presenca
+        self._membros_do_grupo = {}  # JID de membro do grupo aberto -> pessoa
+        self._online_do_grupo = set()   # pessoas do grupo aberto online
         self._varridas = {}         # JID verificado (contatos online) -> id
         self._presencas_recebidas = 0
         self._presencas_sem_par = 0
@@ -5523,13 +5525,73 @@ class ProvedorWhatsApp(Provedor):
         self._presenca_cid = cid
         try:
             self._ficar_disponivel()
+            self._membros_do_grupo = {}
+            self._online_do_grupo = set()
             if not cid.endswith("@g.us"):
                 jid = self._jid(cid)
                 for forma in self._formas_da_pessoa(jid):
                     self._observadas[forma] = cid
                 self.cliente.subscribe_presence(jid)
+            else:
+                threading.Thread(target=self._assinar_membros, args=(cid,),
+                                 daemon=True, name="online-do-grupo").start()
         except Exception as e:
             log.warning("não consegui observar a presença: %r", e)
+
+    LIMITE_ONLINE_DO_GRUPO = 300
+
+    def _assinar_membros(self, cid):
+        """Grupo aberto: o WhatsApp nao diz quantos estao online; so manda a
+        presenca de quem a gente assina. Assina os membros (ate o limite),
+        aos poucos, e cada resposta atualiza a contagem do titulo."""
+        try:
+            usuario, servidor = jid_de_texto(cid)
+            info = self.cliente.get_group_info(_jid_obj(usuario, servidor))
+            eu = self.cliente.get_me()
+            meus = {eu.JID.User, eu.LID.User} - {""}
+            membros = {}
+            alvos = []
+            for p in info.Participants:
+                formas = [x for x in (p.JID, p.PhoneNumber, p.LID) if x.User]
+                if not formas or meus & {x.User for x in formas}:
+                    continue
+                pessoa = jid_texto(formas[0])
+                for x in formas:
+                    membros[jid_texto(x)] = pessoa
+                alvos.append(next((x for x in formas
+                                   if x.Server == "s.whatsapp.net"),
+                                  formas[0]))
+            if self._presenca_cid != cid:
+                return
+            self._membros_do_grupo = membros
+            for jid in alvos[:self.LIMITE_ONLINE_DO_GRUPO]:
+                if self._presenca_cid != cid or self._parar.is_set() or \
+                        not self._conectada:
+                    return
+                try:
+                    self.cliente.subscribe_presence(jid)
+                except Exception as e:
+                    log.info("não consegui assinar um membro do grupo: %r", e)
+                time.sleep(online.PAUSA_ENTRE_PESSOAS_S)
+        except Exception as e:
+            log.info("não consegui ler os membros online do grupo: %r", e)
+
+    def _presenca_de_membro(self, jid, online_agora):
+        """A presenca e de um membro do grupo aberto? Atualiza a contagem e
+        avisa a tela. Devolve True se era."""
+        pessoa = self._membros_do_grupo.get(jid_texto(jid))
+        cid = self._presenca_cid
+        if pessoa is None or not cid:
+            return False
+        antes = len(self._online_do_grupo)
+        if online_agora:
+            self._online_do_grupo.add(pessoa)
+        else:
+            self._online_do_grupo.discard(pessoa)
+        if len(self._online_do_grupo) != antes or not online_agora:
+            self.barramento.publicar(ev.OnlineDoGrupo(
+                self.conta.id, cid, len(self._online_do_grupo)))
+        return True
 
     def _ficar_disponivel(self):
         """Marca a conta como disponivel (o servidor so manda a presenca dos
@@ -5563,6 +5625,8 @@ class ProvedorWhatsApp(Provedor):
             return                  # ja abriram outra conversa
         self._presenca_cid = None
         self._observadas = {}
+        self._membros_do_grupo = {}
+        self._online_do_grupo = set()
         self._reavaliar_disponibilidade()
 
     def _precisa_disponivel(self):
@@ -5717,6 +5781,10 @@ class ProvedorWhatsApp(Provedor):
     def _ao_presenca(self, cliente, e):
         """Online ou visto por ultimo da pessoa da conversa aberta."""
         try:
+            if self._membros_do_grupo and self._presenca_de_membro(
+                    e.From, not e.Unavailable) and \
+                    jid_texto(e.From) not in self._varridas:
+                return
             cid = self._id_observado(e.From)
             self._presencas_recebidas += 1
             if jid_texto(e.From) not in self._varridas and                     jid_texto(e.From) not in self._observadas:

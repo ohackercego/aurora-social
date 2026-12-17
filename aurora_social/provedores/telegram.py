@@ -4341,6 +4341,7 @@ class ProvedorTelegram(Provedor):
             return
         self._observada = conversa_id
         self._agendar(self._ler_status(conversa_id))
+        self._agendar(self._vigiar_online_do_grupo(conversa_id))
 
     def parar_presenca(self, conversa_id):
         if self._observada == conversa_id:
@@ -4375,6 +4376,35 @@ class ProvedorTelegram(Provedor):
                                      getattr(ent, "status", None))
         if p is not None:
             self.barramento.publicar(p)
+
+    INTERVALO_ONLINE_DO_GRUPO_S = 30
+
+    async def _vigiar_online_do_grupo(self, conversa_id):
+        """Grupo aberto: pergunta ao Telegram quantos membros estao online, ao
+        abrir e a cada 30 s enquanto ele seguir aberto. Conversa que nao e
+        grupo (ou que o Telegram nao informa) encerra sem avisar nada."""
+        from telethon.tl import functions, types as tipos
+        try:
+            ent = await self.cliente.get_entity(self._chat_id(conversa_id))
+        except Exception:
+            return
+        if not (isinstance(ent, tipos.Chat) or (
+                isinstance(ent, tipos.Channel) and ent.megagroup)):
+            return
+        ultimo = None
+        while self._observada == conversa_id:
+            try:
+                r = await self.cliente(functions.messages.GetOnlinesRequest(
+                    await self._entidade(conversa_id)))
+                n = int(r.onlines)
+                if n != ultimo:
+                    ultimo = n
+                    self.barramento.publicar(
+                        ev.OnlineDoGrupo(self.conta.id, conversa_id, n))
+            except Exception as e:
+                log.info("não consegui ler quantos estão online: %r", e)
+                return
+            await asyncio.sleep(self.INTERVALO_ONLINE_DO_GRUPO_S)
 
     # ---- contatos online
     PRESENCA_DE_CONTATOS = True
@@ -4740,18 +4770,58 @@ def _rotulo_da_midia(msg):
     return "mídia"
 
 
+# tipos de conteudo que um grupo pode proibir (codigo do Telegram -> nome)
+_CONTEUDO_PROIBIDO = (
+    ("SEND_VOICES", "mensagens de voz"), ("SEND_ROUNDVIDEOS", "vídeos redondos"),
+    ("SEND_AUDIOS", "áudios"), ("SEND_PHOTOS", "fotos"),
+    ("SEND_VIDEOS", "vídeos"), ("SEND_DOCS", "documentos"),
+    ("SEND_STICKERS", "figurinhas"), ("SEND_GIFS", "GIFs"),
+    ("SEND_POLL", "enquetes"), ("SEND_INLINE", "resultados de robôs"),
+    ("SEND_PLAIN", "mensagens de texto"), ("SEND_MEDIA", "mídias"),
+    ("SEND_GAME", "jogos"),
+)
+
+
+def _tempo_de_espera(seg):
+    """"1 hora", "5 minutos e 10 segundos"... para o aviso do modo lento."""
+    seg = int(seg)
+    h, resto = divmod(seg, 3600)
+    mi, s = divmod(resto, 60)
+    partes = []
+    if h:
+        partes.append("%d hora%s" % (h, "" if h == 1 else "s"))
+    if mi:
+        partes.append("%d minuto%s" % (mi, "" if mi == 1 else "s"))
+    if s and not h:
+        partes.append("%d segundo%s" % (s, "" if s == 1 else "s"))
+    return " e ".join(partes) if partes else "alguns segundos"
+
+
 def _motivo(erro):
     nome = type(erro).__name__
+    texto = str(erro).upper()
     if nome == "SlowModeWaitError":
         seg = getattr(erro, "seconds", 0) or 0
         return ("este grupo está em modo lento: só dá para enviar uma "
-                "mensagem de cada vez, com intervalo%s" % (
-                    ". Espere %d segundos e tente de novo" % seg
-                    if seg else ""))
+                "mensagem a cada intervalo definido pelos administradores%s"
+                % (". Você poderá enviar de novo daqui a %s"
+                   % _tempo_de_espera(seg) if seg else ""))
     if "Flood" in nome:
         return "o Telegram pediu para esperar antes de enviar de novo"
+    for codigo, conteudo in _CONTEUDO_PROIBIDO:
+        if "CHAT_" + codigo + "_FORBIDDEN" in texto:
+            return ("os administradores deste grupo não permitem enviar %s. "
+                    "Envie outro tipo de conteúdo ou peça a um administrador "
+                    "que libere" % conteudo)
+    if "USER_BANNED_IN_CHANNEL" in texto:
+        return ("você está impedido de enviar mensagens (o Telegram "
+                "restringiu sua conta neste grupo ou canal)")
+    if "CHAT_ADMIN_REQUIRED" in texto or "CHAT_WRITE_FORBIDDEN" in texto:
+        return ("só administradores podem enviar mensagens aqui, ou você "
+                "não tem permissão para escrever nesta conversa")
     if "Write" in nome or "Forbidden" in nome or "Admin" in nome:
-        return "você não tem permissão para escrever nesta conversa"
+        return ("o Telegram não permite que você envie isto nesta conversa "
+                "(permissão negada)")
     if isinstance(erro, (ConnectionError, OSError)):
         return "sem conexão"
     from telethon import errors

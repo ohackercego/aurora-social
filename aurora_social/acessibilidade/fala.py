@@ -144,6 +144,26 @@ LIMITE_SEGUNDOS_ARQUIVO = 15
 _sem_cortar = False
 
 
+# Volume dos avisos, de 0 a 100 (Configuracoes, Sons). Vale para todos os
+# sons: arquivos, bips e tom de chamada.
+_volume = 100
+
+
+def definir_volume(valor):
+    """Escolhe o volume dos sons dos avisos, em porcentagem (0 a 100)."""
+    global _volume
+    try:
+        _volume = max(0, min(100, int(valor)))
+    except (TypeError, ValueError):
+        _volume = 100
+
+
+def _ganho(volume=None):
+    """Multiplicador (0.0 a 1.0) do volume dado ou do escolhido."""
+    v = _volume if volume is None else max(0, min(100, int(volume)))
+    return v / 100.0
+
+
 def definir_sem_cortar(valor):
     """Escolhe se avisos que chegam juntos tocam ao mesmo tempo."""
     global _sem_cortar
@@ -227,16 +247,20 @@ def tocar_tom_de_chamada(tom=None):
     """Toca uma vez o tom de chamada feita, o escolhido ou o dado (para
     ouvir antes de aplicar). Numa thread a parte."""
     tom = tom if tom in TONS_DE_CHAMADA else _tom_de_chamada
+    if _volume == 0:
+        return
     threading.Thread(target=_tocar_tom, args=(tom,), daemon=True).start()
 
 
 def _tocar_tom(tom):
     freqs, ms, _ = TONS_DE_CHAMADA[tom]
+    ganho = _ganho()
     try:
         dispositivo = _indice_dos_avisos()
-        if dispositivo is not None:
+        # o Beep do Windows nao tem volume: abaixo de 100% toca pelo fluxo
+        if dispositivo is not None or ganho < 1.0:
             _tocar_pelo_fluxo(_onda(((freqs, ms),)), TAXA_SINTETICA,
-                              dispositivo)
+                              dispositivo, ganho)
             return
     except Exception as e:
         log.warning("não consegui tocar o tom de chamada no dispositivo "
@@ -349,14 +373,17 @@ def _som_fixo_da_casa(tipo):
     return caminho if os.path.isfile(caminho) else ""
 
 
-def bipe(tipo="nova", valor=None, servico="", topo=False):
+def bipe(tipo="nova", valor=None, servico="", topo=False, volume=None):
     """Sons curtos: nova (mensagem recebida), enviada, erro, pronto
     (codigo ou QR pronto), atualizado (QR trocado), conectado e, nas
     chamadas, toque, chamando e desligada. Cada um pode ser desligado ou
     trocado por um arquivo de som (opcoes som_*). Tocam numa thread a parte
     para nao travar a janela. `topo` so vale para limite_da_lista: bateu no
     comeco da lista, entao o som da casa toca espelhado (pende para a
-    direita; o do fim da lista pende para a esquerda)."""
+    direita; o do fim da lista pende para a esquerda). `volume` (0 a 100) vale
+    no lugar do escolhido, para ouvir antes de aplicar."""
+    if _ganho(volume) == 0:
+        return
     if tipo == "chamando":
         tocar_tom_de_chamada()
         return
@@ -369,16 +396,16 @@ def bipe(tipo="nova", valor=None, servico="", topo=False):
         espelhar = topo and os.path.basename(caminho).lower().startswith(
             "limite_da_lista.")
         threading.Thread(target=_tocar_arquivo,
-                         args=(tipo, caminho, espelhar),
+                         args=(tipo, caminho, espelhar, volume),
                          daemon=True).start()
         return
     if winsound is None and _indice_dos_avisos() is None:
         return
-    threading.Thread(target=_tocar, args=(tom_padrao(tipo),),
+    threading.Thread(target=_tocar, args=(tom_padrao(tipo), volume),
                      daemon=True).start()
 
 
-def _tocar_arquivo(tipo, caminho, espelhar=False):
+def _tocar_arquivo(tipo, caminho, espelhar=False, volume=None):
     """Toca o arquivo de som (as primeiras LIMITE_SEGUNDOS_ARQUIVO); se nao
     der, cai no som padrao do evento. `espelhar` troca os canais esquerdo e
     direito (som estereo)."""
@@ -396,12 +423,12 @@ def _tocar_arquivo(tipo, caminho, espelhar=False):
             dados = dados[:, ::-1].copy()
         # o fluxo dos avisos fica aberto: tocar so troca as amostras (abrir o
         # dispositivo a cada som era o que atrasava a reproducao)
-        _tocar_pelo_fluxo(dados, taxa, _indice_dos_avisos())
+        _tocar_pelo_fluxo(dados, taxa, _indice_dos_avisos(), _ganho(volume))
     except Exception as e:
         log.warning("não consegui tocar o som escolhido (%r); usando o "
                     "padrão", e)
         if winsound is not None:
-            _tocar(tom_padrao(tipo))
+            _tocar(tom_padrao(tipo), volume)
 
 
 # Os sons padrao, nota a nota: (frequencia em Hz, duracao em ms)
@@ -485,12 +512,15 @@ def _onda(notas):
     return np.concatenate(partes).astype("float32")
 
 
-def _tocar(tipo):
+def _tocar(tipo, volume=None):
     notas = NOTAS.get(tipo, NOTAS_PADRAO)
+    ganho = _ganho(volume)
     try:
         dispositivo = _indice_dos_avisos()
-        if dispositivo is not None:
-            _tocar_pelo_fluxo(_onda(notas), TAXA_SINTETICA, dispositivo)
+        # o Beep do Windows nao tem volume: abaixo de 100% toca pelo fluxo
+        if dispositivo is not None or ganho < 1.0:
+            _tocar_pelo_fluxo(_onda(notas), TAXA_SINTETICA, dispositivo,
+                              ganho)
             return
     except Exception as e:
         log.warning("não consegui tocar o aviso no dispositivo escolhido "
@@ -610,8 +640,10 @@ class _SaidaDosAvisos:
             except Exception:
                 pass
 
-    def tocar(self, dados, taxa, dispositivo=None):
+    def tocar(self, dados, taxa, dispositivo=None, ganho=1.0):
         dados = _preparar_som(dados, taxa)
+        if ganho != 1.0:
+            dados = dados * ganho      # copia: o pre-carregado nao muda
         with self._trava:
             if self._fluxo is not None and not getattr(
                     self._fluxo, "active", True):
@@ -676,7 +708,7 @@ _saida = None
 _trava_saida = threading.Lock()
 
 
-def _tocar_pelo_fluxo(dados, taxa, dispositivo=None):
+def _tocar_pelo_fluxo(dados, taxa, dispositivo=None, ganho=1.0):
     """Toca pelo fluxo dos avisos, abrindo-o so na primeira vez."""
     global _saida
     if _saida is None:
@@ -684,7 +716,7 @@ def _tocar_pelo_fluxo(dados, taxa, dispositivo=None):
         with _trava_saida:
             if _saida is None:
                 _saida = _SaidaDosAvisos()
-    _saida.tocar(dados, taxa, dispositivo)
+    _saida.tocar(dados, taxa, dispositivo, ganho)
 
 
 def fechar_sons():

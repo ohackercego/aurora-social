@@ -2004,6 +2004,25 @@ def test_falha_do_servidor_do_telegram_tem_explicacao():
         "erro do Telegram (ValueError)"
 
 
+def test_grupo_que_proibe_audio_e_modo_lento_tem_explicacao_clara():
+    # relato do savio (17/12/2026): voz recusada com CHAT_SEND_AUDIOS_FORBIDDEN
+    # aparecia como "voce nao tem permissao para escrever"
+    from telethon import errors
+    from telezapp.provedores import telegram as tg
+    proibido = errors.ForbiddenError(
+        request=None, message="CHAT_SEND_AUDIOS_FORBIDDEN")
+    texto = tg._motivo(proibido)
+    assert "não permitem enviar áudios" in texto
+    voz = errors.ForbiddenError(
+        request=None, message="CHAT_SEND_VOICES_FORBIDDEN")
+    assert "mensagens de voz" in tg._motivo(voz)
+    lento = errors.SlowModeWaitError(request=None, capture=3572)
+    assert "daqui a 59 minutos e 32 segundos" in tg._motivo(lento) or \
+        "59 minutos" in tg._motivo(lento)
+    assert tg._tempo_de_espera(3600) == "1 hora"
+    assert tg._tempo_de_espera(90) == "1 minuto e 30 segundos"
+
+
 def _provedor_de_topicos(resposta=None, erro=None):
     import asyncio
     from telethon.tl import types as T

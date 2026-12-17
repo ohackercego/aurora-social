@@ -126,3 +126,21 @@ def test_botao_de_dispositivos_abre_a_janela_por_cima_das_configuracoes():
     d.dispositivos = donas.append
     d._abrir_dispositivos()
     assert donas == [d]          # a janela nasce da de Configuracoes
+
+
+def test_volume_dos_sons_fica_na_tela_de_sons_e_toca_um_aviso(
+        tmp_path, monkeypatch):
+    from telezapp.interface import configuracoes as ui
+    monkeypatch.setenv("TELEZAPP_DADOS", str(tmp_path / "dados"))
+    cfg = config.Config()
+    modelo = ModeloConfiguracoes(cfg)
+    opcao = next(o for o in config.OPCOES if o.chave == "volume_dos_sons")
+    assert opcao.categoria == "Sons" and opcao.numero == (0, 100)
+    assert modelo.valor("volume_dos_sons") == 100          # padrao
+    tocados = []
+    monkeypatch.setattr(ui, "bipe",
+                        lambda tipo, **k: tocados.append((tipo, k)))
+    d = _dialogo_com_sons(cfg, modelo)
+    d._ao_mudar_volume_dos_sons(35)
+    assert modelo.pendentes["volume_dos_sons"] == 35
+    assert tocados == [("nova", {"volume": 35})]      # ouve antes de aplicar

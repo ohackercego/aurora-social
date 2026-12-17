@@ -61,7 +61,7 @@ def test_limite_do_topo_toca_o_som_da_casa_espelhado(monkeypatch, tmp_path):
     monkeypatch.setattr(fala, "_indice_dos_avisos", lambda: None)
     monkeypatch.setattr(fala, "_ler_som", lambda c, s: (dados, 44100))
     monkeypatch.setattr(fala, "_tocar_pelo_fluxo",
-                        lambda d, t, disp=None: tocados.append(d.copy()))
+                        lambda d, t, disp=None, g=1.0: tocados.append(d.copy()))
     monkeypatch.setattr(fala, "_pre_carregados", {})
     arq = str(tmp_path / "x.ogg")
     open(arq, "wb").close()
@@ -76,7 +76,7 @@ def test_arquivo_de_som_toca_pelo_fluxo(tmp_path, monkeypatch):
     tocados = []
     monkeypatch.setattr(fala, "_indice_dos_avisos", lambda: None)
     monkeypatch.setattr(fala, "_tocar_pelo_fluxo",
-                        lambda dados, taxa, dispositivo=None:
+                        lambda dados, taxa, dispositivo=None, g=1.0:
                         tocados.append((dados.shape, taxa, dispositivo)))
     fala._tocar_arquivo("nova", wav(tmp_path / "a.wav", segundos=30))
     (quadros, canais), taxa, dispositivo = tocados[0]
@@ -88,7 +88,7 @@ def test_arquivo_ilegivel_cai_no_som_padrao(tmp_path, monkeypatch):
     ruim = tmp_path / "ruim.wav"
     ruim.write_bytes(b"nao e som")
     padrao = []
-    monkeypatch.setattr(fala, "_tocar", lambda tipo: padrao.append(tipo))
+    monkeypatch.setattr(fala, "_tocar", lambda tipo, v=None: padrao.append(tipo))
     monkeypatch.setattr(fala, "winsound", object())
     monkeypatch.setitem(sys.modules, "sounddevice",
                         types.SimpleNamespace(play=lambda *a: None))
@@ -298,7 +298,7 @@ def test_eventos_novos_herdam_o_som_certo_e_tem_bip_proprio():
 def test_aviso_no_dispositivo_escolhido_toca_pelo_fluxo(monkeypatch):
     tocados, beeps = [], []
     monkeypatch.setattr(fala, "_tocar_pelo_fluxo",
-                        lambda dados, taxa, dispositivo=None:
+                        lambda dados, taxa, dispositivo=None, g=1.0:
                         tocados.append((len(dados), taxa, dispositivo)))
     monkeypatch.setattr(fala, "winsound", types.SimpleNamespace(
         Beep=lambda f, ms: beeps.append(f)))
@@ -323,7 +323,7 @@ def test_arquivo_de_aviso_vai_para_o_dispositivo_escolhido(tmp_path,
                                                            monkeypatch):
     tocados = []
     monkeypatch.setattr(fala, "_tocar_pelo_fluxo",
-                        lambda dados, taxa, dispositivo=None:
+                        lambda dados, taxa, dispositivo=None, g=1.0:
                         tocados.append(dispositivo))
     monkeypatch.setattr(fala, "_indice_dos_avisos", lambda: 3)
     fala._tocar_arquivo("nova", wav(tmp_path / "a.wav"))
@@ -571,3 +571,39 @@ def test_limite_da_lista_sem_som_escolhido_toca_o_arquivo_estereo_da_casa():
     # desligado continua desligado; outros eventos seguem no bip
     assert fala.acao_do_som("limite_da_lista", "desligado")[0] == "nenhum"
     assert fala.acao_do_som("enviada", fala.BIP)[0] == "padrao"
+
+
+def test_volume_dos_sons_muda_o_ganho_e_zero_nao_toca(monkeypatch):
+    ganhos = []
+    monkeypatch.setattr(fala, "_indice_dos_avisos", lambda: None)
+    monkeypatch.setattr(fala, "winsound", types.SimpleNamespace(
+        Beep=lambda f, ms: ganhos.append("beep")))
+    monkeypatch.setattr(fala, "_tocar_pelo_fluxo",
+                        lambda d, t, disp=None, g=1.0: ganhos.append(g))
+    monkeypatch.setattr(fala, "_volume", 100)
+    fala._tocar("nova")
+    assert ganhos == ["beep", "beep"]          # 100%: o bip do Windows
+    ganhos.clear()
+    fala.definir_volume(40)
+    fala._tocar("nova")
+    assert ganhos == [0.4]                     # abaixo disso: pelo fluxo
+    fala.definir_volume(150)
+    assert fala._volume == 100                 # limitado a 0..100
+    fala.definir_volume("lixo")
+    assert fala._volume == 100
+    fala.definir_volume(0)
+    ganhos.clear()
+    fala.bipe("nova")
+    fala.bipe("nova", volume=0)
+    assert ganhos == []                        # mudo: nem inicia o som
+
+
+def test_saida_dos_avisos_aplica_o_ganho_sem_mexer_no_original():
+    import numpy as np
+    saida = fala._SaidaDosAvisos()
+    saida._abrir = lambda dispositivo: types.SimpleNamespace(active=True)
+    original = np.full((100, 2), 0.5, dtype="float32")
+    saida.tocar(original, fala.TAXA_DOS_AVISOS, None, 0.5)
+    saida._ocioso.cancel()
+    assert abs(float(saida._dados[0, 0]) - 0.25) < 1e-6
+    assert float(original[0, 0]) == 0.5
