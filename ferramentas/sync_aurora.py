@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Sincroniza o fork Aurora Social com o upstream Aurora Social.
 
-- Busca o upstream (reffehcsoibaf/TeleZapp) e compara com HEAD.
+- Busca o upstream (reffehcsoibaf/Aurora Social) e compara com HEAD.
 - Se houver commit novo: merge; em conflito, pega a versao do upstream e
   re-aplica o rebrand "Aurora Social" sobre ela (modulo Signal e preservado
   com --ours).
@@ -13,7 +13,43 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-PROTEGE = re.compile(r"(Roaming[\/]+Aurora Social|AppData.*Aurora Social|Aurora Social\.db|aurora_social\.db)")
+PROTEGE = re.compile(
+    r"(Roaming[\\/]+Aurora Social|AppData.*Aurora Social|Aurora Social\.db|aurora_social\.db"
+    # o migrador procura a pasta e o banco do app ANTIGO por esses nomes
+    r"|TeleZapp[\\/]|TeleZapp\.db|https?://\S+)"
+)
+# os endereços do projeto, que o rebrand não deve "traduzir" do upstream
+ENDERECOS = {
+    "https://github.com/ohackercego/aurora-social": "https://github.com/ohackercego/aurora-social",
+    "https://ohackercego.github.io/aurora-social": "https://ohackercego.github.io/aurora-social",
+}
+
+
+def resolver_marcadores(caminho: Path) -> None:
+    """Resolve os conflitos de um arquivo mesclado, hunk a hunk.
+
+    Cada bloco <<<<<<< ... ======= ... >>>>>>> fica com o lado do upstream
+    (o segundo): é ele que traz a atualização, enquanto o resto do arquivo
+    preserva o que o fork tem de próprio.
+    """
+    texto = caminho.read_text(encoding="utf-8", errors="surrogateescape")
+    if "<<<<<<< " not in texto:
+        return
+    saida, dentro_nosso, dentro_deles = [], False, False
+    for linha in texto.splitlines(keepends=True):
+        if linha.startswith("<<<<<<< "):
+            dentro_nosso = True
+            continue
+        if dentro_nosso and linha.startswith("======="):
+            dentro_nosso, dentro_deles = False, True
+            continue
+        if dentro_deles and linha.startswith(">>>>>>> "):
+            dentro_deles = False
+            continue
+        if dentro_nosso:
+            continue
+        saida.append(linha)
+    caminho.write_text("".join(saida), encoding="utf-8", errors="surrogateescape")
 
 
 def sh(cmd):
@@ -33,12 +69,15 @@ def rebrand():
             t = f.read_text(encoding="utf-8")
         except Exception:
             continue
-        if "Aurora Social" not in t and "TeleZapp" not in t:
+        if "Aurora Social" not in t and "Aurora Social" not in t and "telezapp" not in t:
             continue
-        # o upstream chama o app de TeleZapp: troca pelo nome do fork, sem
-        # tocar nos caminhos de dados do usuário (que o migrador lê)
+        for endereco, nosso in ENDERECOS.items():
+            t = t.replace(endereco, nosso)
+        # o pacote do upstream chama-se telezapp: o nosso é aurora_social
+        if f.suffix in (".py", ".spec"):
+            t = re.sub(r"(\b(?:from|import) )telezapp\b", r"\1aurora_social", t)
         novo = re.sub(
-            r"TeleZapp|Aurora Social",
+            r"Aurora Social|Aurora Social",
             lambda m: m.group(0) if PROTEGE.search(
                 t[max(0, m.start()-60):m.end()+40]) else "Aurora Social",
             t,
@@ -50,7 +89,7 @@ def rebrand():
 
 
 def realinhar_nomes():
-    """O upstream usa os nomes antigos (telezapp/, TeleZapp.spec,
+    """O upstream usa os nomes antigos (telezapp/, Aurora Social.spec,
     iniciar-telezapp.bat). Depois do merge, traz esses arquivos para os nomes
     novos; o rebrand() que roda em seguida ajusta o conteudo."""
     import os
@@ -65,7 +104,7 @@ def realinhar_nomes():
                 shutil.copy2(origem, destino)
         shutil.rmtree("telezapp", ignore_errors=True)
     pares = [("iniciar-telezapp.bat", "iniciar-aurora-social.bat"),
-             ("ferramentas/empacotar/TeleZapp.spec",
+             ("ferramentas/empacotar/Aurora Social.spec",
               "ferramentas/empacotar/Aurora Social.spec")]
     for antigo, novo in pares:
         if os.path.exists(antigo):
@@ -126,22 +165,24 @@ def main():
         for c in conflitos:
             if "provedores" in c and "signal" in c:
                 sh(["git", "checkout", "--ours", "--", c])
-                sh(["git", "add", "--", c])
             else:
-                r = sh(["git", "checkout", "--theirs", "--", c])
-                if r.returncode == 0 and Path(c).exists():
-                    # resolve no índice: sem isso o arquivo continua "não
-                    # mesclado" (e um rm precipitado o apagaria)
-                    sh(["git", "add", "--", c])
+                # o arquivo mesclado já traz o que só o upstream mudou:
+                # aqui só o marcador de conflito é resolvido, hunk a hunk,
+                # tomando o lado do upstream e mantendo o resto do arquivo
+                # (o checkout --theirs descartaria as nossas mudanças).
+                caminho = Path(c)
+                if caminho.exists():
+                    resolver_marcadores(caminho)
                 else:
                     # o upstream apagou este arquivo: a resposta é ficar sem ele
                     sh(["git", "rm", "-q", "--", c])
+                    continue
+            sh(["git", "add", "--", c])
         # um checkout que falhou deixaria marcadores: procura antes de commitar
         com_marcadores = sh(["git", "grep", "-l", "-E", "^(<<<<<<< |>>>>>>> )"]).stdout.split()
-        if com_marcadores:
-            print("marcadores de conflito em:", com_marcadores[:5])
-            for c in com_marcadores:
-                sh(["git", "checkout", "--theirs", "--", c])
+        for c in com_marcadores:
+            resolver_marcadores(Path(c))
+            sh(["git", "add", "--", c])
         rebrand()
         sh(["git", "add", "-A"])
         r = sh(["git", "commit", "-m", "sync upstream + rebrand Aurora Social (conflitos auto)"])
