@@ -228,9 +228,15 @@ def smoke_test():
     print("smoke: python -m aurora_social --help")
     r = sh([PYTHON, "-m", "aurora_social", "--help"], timeout=180)
     if r.returncode != 0:
-        problemas.append("a abertura falhou (codigo %d):\n%s\n%s"
+        problemas.append("a abertura falhou (código %d):\n%s\n%s"
                          % (r.returncode, (r.stdout or "")[-800:],
                             (r.stderr or "")[-800:]))
+    if os.environ.get("AURORA_SYNC_SEM_TESTES"):
+        # CI do sync: o runner não tem o ambiente gráfico do app (wx, as
+        # bibliotecas nativas dos provedores). Identidade e --help bastam
+        # para barrar um merge quebrado; a suíte roda no portão local.
+        print("smoke: suíte pulada (AURORA_SYNC_SEM_TESTES definido)")
+        return problemas
     print("smoke: suite do fork (%s)" % ", ".join(TESTES_RAPIDOS))
     r = sh([PYTHON, "-m", "pytest", *TESTES_RAPIDOS, "-q"], timeout=1800)
     if r.returncode != 0:

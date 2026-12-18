@@ -31,4 +31,9 @@ jobs:
           git fetch upstream main
           git fetch upstream "+refs/tags/20*:refs/tags/telezapp/20*"
       - name: Sync + rebrand
+        env:
+          # o runner não tem o ambiente gráfico do app (wx e as bibliotecas
+          # nativas dos provedores): o portão do CI é identidade + --help.
+          # A suíte completa roda no portão local antes do push.
+          AURORA_SYNC_SEM_TESTES: "1"
         run: python ferramentas/sync_aurora.py
