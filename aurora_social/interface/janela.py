@@ -9015,7 +9015,8 @@ class Janela(wx.Frame):
         """(id, provedor) quando o filtro aponta para uma conta só do Teams."""
         if self.contas is None:
             return None, None
-        contas = [(d["id"], d["servico"]) for d in self.cfg.contas()]
+        contas = [(d["id"], d["servico"]) for d in self.cfg.contas()
+                  if self.estados.get(d["id"]) == ev.CONECTADA]
         cid = pastas_nucleo.conta_unica(self.filtro_conta, contas)
         if not cid or dict(contas).get(cid) != "teams":
             return None, None

@@ -164,6 +164,13 @@ class ProvedorTeamsPessoal(Provedor):
         if self._rodando:
             return
         self._rodando = True
+        if self.motor is not None:
+            # abre ou reaproveita a página do Teams (o perfil é o da conta):
+            # sem isso a árvore não tem de onde ler as conversas
+            try:
+                self.motor.abrir(URL_TEAMS_PESSOAL)
+            except Exception:                  # noqa: BLE001
+                log.exception("não consegui abrir a página do Teams")
         if self.esta_logado():
             self.barramento.publicar(ev.EstadoConta(self.conta.id, ev.CONECTADA))
             self.atualizar_conversas()
