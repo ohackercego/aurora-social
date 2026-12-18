@@ -9669,7 +9669,73 @@ class Janela(wx.Frame):
         if not dados:
             return
         if dados.get("tipo") == "registro":
-            self._meet_mostrar_registro(dados["nome"])
+            self._meet_mostrar_registro(dados)
+
+    def _meet_mostrar_registro(self, dados):
+        """A janela só de leitura com os detalhes da reunião escolhida.
+
+        Lê pela API fora da janela: registro, participantes, sessões,
+        gravações e transcrições; depois mostra tudo numa caixa que o
+        usuário lê mas não edita.
+        """
+        cid, prov = self._conta_meet_da_vista()
+        if prov is None:
+            return
+        nome = dados.get("nome") or ""
+
+        def trabalho():
+            linhas = []
+            try:
+                r = prov.registro(nome) or {}
+                linhas.append("Reunião: %s" % (r.get("space") or nome))
+                linhas.append("Início: %s" % (r.get("startTime") or "?"))
+                linhas.append("Fim: %s" % (r.get("endTime") or "em andamento"))
+                linhas.append("Código: %s" % (r.get("expireTime") or ""))
+                participantes = ((prov.participantes(nome) or {})
+                                 .get("participants") or [])
+                linhas.append("")
+                linhas.append("Participantes (%d):" % len(participantes))
+                for x in participantes:
+                    quem = (x.get("signedinUser") or x.get("anonymousUser")
+                            or x.get("phoneUser") or {}).get("displayName") or "?"
+                    linhas.append("  - %s  (%s a %s)" % (
+                        quem, (x.get("earliestStartTime") or "")[:19],
+                        (x.get("latestEndTime") or "")[:19]))
+                g = ((prov.gravacoes(nome) or {}).get("recordings") or [])
+                linhas.append("Gravações: %d" % len(g))
+                t = ((prov.transcricoes(nome) or {}).get("transcripts") or [])
+                linhas.append("Transcrições: %d" % len(t))
+                for x in t[:3]:
+                    tid = (x.get("name") or "").split("/")[-1]
+                    entradas = ((prov.entradas_da_transcricao(nome, tid) or {})
+                                .get("transcriptEntries") or [])
+                    linhas.append("  transcrição %s: %d entradas" % (
+                        tid[:12], len(entradas)))
+                    for e in entradas[:5]:
+                        linhas.append("     %s: %s" % (
+                            e.get("participant") or "?",
+                            (e.get("text") or "")[:80]))
+            except Exception as e:             # noqa: BLE001
+                linhas.append("Falhou ao ler: %s" % e)
+            wx.CallAfter(self._meet_mostrar_caixa, nome, "
+".join(linhas))
+
+        threading.Thread(target=trabalho, daemon=True).start()
+
+    def _meet_mostrar_caixa(self, nome, texto):
+        """Caixa somente leitura (o texto é copiável) com os detalhes."""
+        dlg = wx.Dialog(self, title="Reunião do Meet: %s" % (nome or ""))
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        caixa = wx.TextCtrl(dlg, value=texto,
+                            style=wx.TE_MULTILINE | wx.TE_READONLY,
+                            size=(560, 380))
+        sizer.Add(caixa, 1, wx.ALL | wx.EXPAND, 12)
+        botao = wx.Button(dlg, wx.ID_OK, "Fechar")
+        sizer.Add(botao, 0, wx.ALL | wx.ALIGN_RIGHT, 12)
+        botao.Bind(wx.EVT_BUTTON, lambda e: dlg.EndModal(wx.ID_OK))
+        dlg.SetSizerAndFit(sizer)
+        dlg.ShowModal()
+        dlg.Destroy()
 
     def _menu_do_arvore_meet(self, evento):
         """Botão direito numa reunião: participantes, gravações, transcrições,
@@ -9690,17 +9756,6 @@ class Janela(wx.Frame):
             self.Bind(wx.EVT_MENU, seguro(lambda e, f=acoes[it]: f()), it)
         self.PopupMenu(menu)
         menu.Destroy()
-
-    def _meet_mostrar_registro(self, nome):
-        cid, prov = self._conta_meet_da_vista()
-        if prov is None or not nome:
-            return
-        def ler():
-            r = prov.registro(nome) or {}
-            return "Reunião %s: %s até %s" % (
-                r.get("space") or nome, (r.get("startTime") or "?")[:19],
-                (r.get("endTime") or "em andamento")[:19])
-        self._teams_rodar("Reunião do Meet", ler)
 
     def _meet_participantes(self, dados):
         cid, prov = self._conta_meet_da_vista()
@@ -9765,7 +9820,12 @@ class Janela(wx.Frame):
         if not link:
             self.fala.falar("Não consegui criar a reunião.", interromper=True)
             return
-        self.fala.falar("Reunião criada: %s" % link, interromper=True)
+        self.fala.falar("Reunião criada: %s. Abrindo a sala." % link,
+                        interromper=True)
+        # criar reunião já entra na sala dela (o navegador oculto)
+        cid, prov = self._conta_meet_da_vista()
+        if prov is not None:
+            prov.entrar_chamada_por_link(link)
         self._popular_arvore_meet()
 
     def _meet_entrar(self, evento=None):

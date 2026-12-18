@@ -480,27 +480,32 @@ class ProvedorMeet(Provedor):
         """Um conferenceRecord (nome completo 'conferenceRecords/...')."""
         return self._requisicao("GET", "/%s" % nome.lstrip("/"))
 
+    @staticmethod
+    def _id_do_registro(conference_id):
+        """Só o id do conferenceRecord (sem 'conferenceRecords/' dobrado)."""
+        return str(conference_id or "").strip("/").split("/")[-1]
+
     def participantes(self, conference_id):
         return self._requisicao(
-            "GET", "/conferenceRecords/%s/participants" % conference_id)
+            "GET", "/conferenceRecords/%s/participants" % self._id_do_registro(conference_id))
 
     def sessoes_do_participante(self, conference_id, participant_id):
         return self._requisicao(
             "GET", "/conferenceRecords/%s/participants/%s/participantSessions"
-            % (conference_id, participant_id))
+            % (self._id_do_registro(conference_id), participant_id))
 
     def gravacoes(self, conference_id):
         return self._requisicao(
-            "GET", "/conferenceRecords/%s/recordings" % conference_id)
+            "GET", "/conferenceRecords/%s/recordings" % self._id_do_registro(conference_id))
 
     def transcricoes(self, conference_id):
         return self._requisicao(
-            "GET", "/conferenceRecords/%s/transcripts" % conference_id)
+            "GET", "/conferenceRecords/%s/transcripts" % self._id_do_registro(conference_id))
 
     def entradas_da_transcricao(self, conference_id, transcript_id):
         return self._requisicao(
             "GET", "/conferenceRecords/%s/transcripts/%s/entries"
-            % (conference_id, transcript_id))
+            % (self._id_do_registro(conference_id), transcript_id))
 
     # -------------------------------------------------- interface Provedor
     def atualizar_conversas(self):
