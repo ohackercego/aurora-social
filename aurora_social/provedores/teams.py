@@ -189,13 +189,18 @@ class ProvedorTeams(Provedor):
             args.append("--device-code")
         return self._rodar(*args, timeout=600) is not None
 
-    def entrar_pessoal(self):
+    def entrar_pessoal(self, visivel=False):
         """Conta pessoal (Teams Free): o Graph/IC3 da CLI só aceita conta
         institucional, mas a página real do Teams aceita conta pessoal.
-        Abre ela no motor oculto (navegador) para o login e as conversas."""
+        Abre ela no motor (navegador) para o login e as conversas.
+
+        [visivel] mostra a janela: o login, o código e o MFA são do usuário.
+        """
         url = "https://teams.live.com/v2/"
         if self.motor is not None:
             self.motor.abrir(url)
+            if visivel:
+                self.motor.mostrar()
         else:
             webbrowser.open(url)
         return url
@@ -215,7 +220,7 @@ class ProvedorTeams(Provedor):
         else:
             self.barramento.publicar(ev.EstadoConta(
                 self.conta.id, ev.PRECISA_LOGIN,
-                "Entre pelo Teams: teams init / teams auth login"))
+                "Entre pelo Teams: Ferramentas > Microsoft Teams > Entrar"))
 
     def _sessao_ok(self):
         """A CLI tem sessão válida? (auth status / user me)"""

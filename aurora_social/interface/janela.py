@@ -9114,16 +9114,24 @@ class Janela(wx.Frame):
         menu.Destroy()
 
     # ------------------------------------------------------- Microsoft Teams
-    def _provedor_teams(self):
-        """O provedor da conta Teams em foco (ou o primeiro conectado)."""
+    def _provedor_teams(self, criar=False):
+        """O provedor da conta Teams configurada ou, com [criar], de uma
+        conta nova (o 'Entrar' tem que funcionar antes de qualquer conta)."""
         for dados in self.cfg.contas():
             if dados.get("servico") != "teams":
                 continue
             p = self.contas.provedor(dados["id"]) if self.contas else None
             if p is not None:
                 return p
-        self.fala.falar("Não há conta do Teams configurada.",
-                        interromper=True)
+        if criar and self.contas is not None:
+            self.contas.adicionar("teams")
+            for dados in self.cfg.contas():
+                if dados.get("servico") == "teams":
+                    p = self.contas.provedor(dados["id"])
+                    if p is not None:
+                        return p
+        self.fala.falar("Não há conta do Teams configurada. Use Novo, "
+                        "Nova conta, Microsoft Teams.", interromper=True)
         return None
 
     def _teams_rodar(self, rotulo, fn):
@@ -9157,15 +9165,14 @@ class Janela(wx.Frame):
         self._teams_rodar("Status do Teams", ler)
 
     def _teams_entrar(self):
-        p = self._provedor_teams()
+        p = self._provedor_teams(criar=True)
         if p is None:
             return
         # Duas entradas, porque são dois mundos: conta institucional pelo
         # Graph da CLI (work/school) e conta pessoal pela página do Teams.
         dlg = wx.MessageDialog(
             self, "Como entrar?\n\nSim: conta institucional (empresa ou "
-            "escola), com código no navegador.\nNão: conta pessoal "
-            "(Teams Free), pela página do Teams no navegador.",
+            "escola).\nNão: conta pessoal (Teams Free).",
             "Entrar no Teams", wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION)
         try:
             r = dlg.ShowModal()
@@ -9174,11 +9181,18 @@ class Janela(wx.Frame):
         if r == wx.ID_CANCEL:
             return
         if r == wx.NO:
-            self._teams_rodar("Entrar com conta pessoal", p.entrar_pessoal)
+            # conta pessoal: a página do Teams no navegador VISÍVEL (o login,
+            # o código e o MFA são do usuário, na tela dele)
+            url = p.entrar_pessoal(visivel=True)
+            self.fala.falar("Abrindo a página do Teams para você entrar. "
+                            "Depois de entrar, use Mostrar a janela da "
+                            "chamada no menu Chamadas.", interromper=True)
             return
-        self._teams_rodar("Entrar no Teams (conta institucional)",
-                          lambda: "ok" if p.iniciar_sessao(device_code=True)
-                          else "não entrou")
+        # institucional: a CLI abre o navegador sozinha e mostra o código
+        self._teams_rodar(
+            "Entrar no Teams (conta institucional)",
+            lambda: "siga as instruções no navegador que abriu"
+            if p.iniciar_sessao(device_code=False) else "não entrou")
 
     def _teams_sair(self):
         p = self._provedor_teams()
