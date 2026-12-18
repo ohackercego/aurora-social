@@ -41,6 +41,9 @@ não a encontra no PATH.
       apagar (`message delete`), editar (`update`)
 - [x] Reuniões (`meeting list/create/join-url/attendance`) e presença
 - [x] Arquivos de canal (`file list/upload/download`) com diálogos de escolha
+- [x] Anexos de mensagem (`message attachments list/download/delete`)
+- [x] Ações na mensagem selecionada: responder, reagir, editar, apagar, fixar
+- [x] Busca de mensagens e de equipes; tags da equipe
 - [x] Árvore própria na janela com rádio de filtro (Equipes/Canais ou Conversas)
 - [x] Menu do módulo em Ferramentas > Microsoft Teams
 - [~] Entrar na conta (precisa do teu login no navegador)

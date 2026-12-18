@@ -1406,6 +1406,18 @@ class Janela(wx.Frame):
         item(m_teams, "teams_arquivos_enviar", "Enviar arquivo ao canal...")
         item(m_teams, "teams_arquivos_baixar", "Baixar arquivo do canal...")
         m_teams.AppendSeparator()
+        # ações na MENSAGEM selecionada
+        item(m_teams, "teams_msg_responder", "Responder à mensagem selecionada...")
+        item(m_teams, "teams_msg_reagir", "Reagir à mensagem selecionada...")
+        item(m_teams, "teams_msg_editar", "Editar a mensagem selecionada...")
+        item(m_teams, "teams_msg_apagar", "Apagar a mensagem selecionada")
+        item(m_teams, "teams_msg_fixar", "Fixar ou desafixar a mensagem")
+        item(m_teams, "teams_msg_anexos", "Anexos da mensagem selecionada...")
+        m_teams.AppendSeparator()
+        item(m_teams, "teams_buscar_mensagens", "Buscar &mensagens...")
+        item(m_teams, "teams_buscar_equipes", "Buscar e&quipes...")
+        item(m_teams, "teams_tags", "Ver as &tags da equipe em foco...")
+        m_teams.AppendSeparator()
         item(m_teams, "teams_instalar_cli", "Instalar ou atualizar a CLI do Teams")
         m_fer.AppendSubMenu(m_teams, "Microsoft &Teams")
         m_fer.AppendSeparator()
@@ -1630,6 +1642,15 @@ class Janela(wx.Frame):
             "teams_arquivos_listar": lambda e: self._teams_arquivos("listar"),
             "teams_arquivos_enviar": lambda e: self._teams_arquivos("enviar"),
             "teams_arquivos_baixar": lambda e: self._teams_arquivos("baixar"),
+            "teams_msg_responder": lambda e: self._teams_msg("responder"),
+            "teams_msg_reagir": lambda e: self._teams_msg("reagir"),
+            "teams_msg_editar": lambda e: self._teams_msg("editar"),
+            "teams_msg_apagar": lambda e: self._teams_msg("apagar"),
+            "teams_msg_fixar": lambda e: self._teams_msg("fixar"),
+            "teams_msg_anexos": lambda e: self._teams_msg("anexos"),
+            "teams_buscar_mensagens": lambda e: self._teams_buscar("mensagens"),
+            "teams_buscar_equipes": lambda e: self._teams_buscar("equipes"),
+            "teams_tags": lambda e: self._teams_tags(),
             "teams_instalar_cli": lambda e: self._teams_instalar_cli(),
             "chamada_sala": lambda e: self._sala_de_espera_da_chamada(),
             "chamada_aprovacao": lambda e: self._alternar_aprovacao(),
@@ -9398,6 +9419,142 @@ class Janela(wx.Frame):
             "Baixar arquivo",
             lambda: "baixado em %s" % destino
             if p.baixar_arquivo(equipe, canal, arquivo_id, destino) else "falhou")
+
+    def _teams_msg(self, acao):
+        """Ação na mensagem selecionada da conversa em foco."""
+        p = self._provedor_teams()
+        if p is None:
+            return
+        conversa = self._conversa_em_foco()
+        msg = self._mensagem_selecionada()
+        if conversa is None or msg is None:
+            self.fala.falar("Abra um canal ou conversa do Teams e selecione "
+                            "uma mensagem primeiro.", interromper=True)
+            return
+        if acao == "responder":
+            dlg = wx.TextEntryDialog(self, "Resposta:", "Responder à mensagem")
+            try:
+                if dlg.ShowModal() != wx.ID_OK:
+                    return
+                texto = dlg.GetValue()
+            finally:
+                dlg.Destroy()
+            if texto.strip():
+                self._teams_rodar(
+                    "Responder",
+                    lambda: "enviada" if p.responder(conversa.id, msg.id, texto)
+                    is not None else "falhou")
+            return
+        if acao == "reagir":
+            reacoes = ["like", "heart", "laugh", "surprised", "sad", "angry"]
+            nome = self._escolher_da_lista("Reagir", "Qual reação?",
+                                          reacoes, reacoes[0])
+            if nome is None:
+                return
+            self._teams_rodar(
+                "Reagir",
+                lambda: "ok" if p.reagir(conversa.id, msg.id, nome) is not None
+                else "falhou")
+            return
+        if acao == "editar":
+            dlg = wx.TextEntryDialog(self, "Novo texto:", "Editar a mensagem",
+                                     value=msg.texto or "")
+            try:
+                if dlg.ShowModal() != wx.ID_OK:
+                    return
+                texto = dlg.GetValue()
+            finally:
+                dlg.Destroy()
+            if texto.strip():
+                self._teams_rodar(
+                    "Editar",
+                    lambda: "ok" if p.editar_mensagem(conversa.id, msg.id, texto)
+                    is not None else "falhou")
+            return
+        if acao == "apagar":
+            dlg = wx.MessageDialog(self, "Apagar a mensagem selecionada?",
+                                  "Apagar", wx.YES_NO | wx.ICON_WARNING)
+            try:
+                if dlg.ShowModal() != wx.ID_YES:
+                    return
+            finally:
+                dlg.Destroy()
+            self._teams_rodar(
+                "Apagar", lambda: "apagada" if p.apagar_mensagem(msg) else "falhou")
+            return
+        if acao == "fixar":
+            self._teams_rodar(
+                "Fixar",
+                lambda: "ok" if p.fixar_mensagem(conversa.id, msg.id)
+                is not None else "falhou")
+            return
+        # anexos: lista e oferece baixar
+        def trabalho():
+            anexos = p.anexos_da_mensagem(conversa.id, msg.id)
+            wx.CallAfter(self._teams_anexos_listados, p, conversa.id, msg.id,
+                         anexos)
+        threading.Thread(target=trabalho, daemon=True).start()
+
+    def _teams_anexos_listados(self, p, conversa_id, msg_id, anexos):
+        if not anexos:
+            self.fala.falar("A mensagem não tem anexos.", interromper=True)
+            return
+        nomes = [a.get("name") or a.get("id") or "anexo" for a in anexos]
+        escolha = self._escolher_da_lista("Anexos", "Qual anexo?",
+                                         nomes, nomes[0])
+        if escolha is None:
+            return
+        dlg = wx.DirDialog(self, "Pasta para salvar o anexo")
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            destino = dlg.GetPath()
+        finally:
+            dlg.Destroy()
+        self._teams_rodar(
+            "Baixar anexo",
+            lambda: "salvo em %s" % destino
+            if p.baixar_anexo(conversa_id, msg_id, destino) else "falhou")
+
+    def _teams_buscar(self, tipo):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        dlg = wx.TextEntryDialog(self, "O que buscar:", "Buscar no Teams")
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            texto = dlg.GetValue()
+        finally:
+            dlg.Destroy()
+        if not texto.strip():
+            return
+        def ler():
+            achados = (p.buscar_mensagens(texto) if tipo == "mensagens"
+                       else p.buscar_equipes(texto))
+            if not achados:
+                return "nada encontrado"
+            return "; ".join(str(a.get("subject") or a.get("displayName")
+                                  or a.get("name") or a.get("id") or "")
+                             for a in achados[:8])
+        self._teams_rodar("Buscar %s" % tipo, ler)
+
+    def _teams_tags(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        equipe = ""
+        conversa = self._conversa_em_foco()
+        if conversa is not None and str(conversa.id).startswith("canal:"):
+            equipe = conversa.id.split(":", 2)[1]
+        if not equipe:
+            self.fala.falar("Abra um canal do Teams primeiro.", interromper=True)
+            return
+        def ler():
+            tags = p.tags(equipe)
+            return "; ".join(t.get("displayName") or t.get("id") or ""
+                             for t in tags[:10]) or "nenhuma tag"
+        self._teams_rodar("Tags da equipe", ler)
 
     @seguro
     def _nav_clicar(self, acao):

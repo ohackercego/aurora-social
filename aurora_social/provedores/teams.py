@@ -364,6 +364,63 @@ class ProvedorTeams(Provedor):
                     "--message", msg_id]
         return self._rodar(*args, "--yes") is not None
 
+    def editar_mensagem(self, conversa_id, mensagem_id, texto):
+        if conversa_id.startswith("chat:"):
+            return self._rodar("message", "update", "--chat", conversa_id[5:],
+                               "--message", mensagem_id, "--body", texto)
+        _, tid, cid = (conversa_id.split(":", 2) + ["", ""])[:3]
+        return self._rodar("message", "update", "--team", tid, "--channel", cid,
+                           "--message", mensagem_id, "--body", texto)
+
+    def fixar_mensagem(self, conversa_id, mensagem_id, fixar=True):
+        verbo = "pin" if fixar else "unpin"
+        return self._rodar("message", verbo, "--chat",
+                           conversa_id[5:] if conversa_id.startswith("chat:")
+                           else conversa_id, "--message", mensagem_id)
+
+    # -------------------------------------------- anexos de mensagem
+    def _args_da_mensagem(self, conversa_id, mensagem_id):
+        if conversa_id.startswith("chat:"):
+            return ["--chat", conversa_id[5:], mensagem_id]
+        _, tid, cid = (conversa_id.split(":", 2) + ["", ""])[:3]
+        return ["--team", tid, "--channel", cid, mensagem_id]
+
+    def anexos_da_mensagem(self, conversa_id, mensagem_id):
+        return _lista(self._rodar("message", "attachments", "list",
+                                  *self._args_da_mensagem(conversa_id,
+                                                          mensagem_id)),
+                      "attachments")
+
+    def baixar_anexo(self, conversa_id, mensagem_id, destino):
+        return self._rodar("message", "attachments", "download",
+                           *self._args_da_mensagem(conversa_id, mensagem_id),
+                           "--path", destino) is not None
+
+    def apagar_anexo(self, conversa_id, mensagem_id):
+        return self._rodar("message", "attachments", "delete",
+                           *self._args_da_mensagem(conversa_id, mensagem_id),
+                           "--yes") is not None
+
+    # ------------------------------------------------------- busca e avisos
+    def buscar_mensagens(self, texto, limite=20):
+        return _lista(self._rodar("search", "messages", "--query", texto,
+                                  "--top", limite), "messages")
+
+    def buscar_equipes(self, texto):
+        return _lista(self._rodar("search", "teams", texto), "teams")
+
+    def notificar(self, usuario_id, texto, atividade="", previa=""):
+        """Activity notification para um usuário. A CLI exige
+        --activity-type (que tem que existir no manifesto do app) e
+        --preview, por isso os padrões."""
+        args = ["notify", "send", "--user", usuario_id, "--topic", texto,
+                "--activity-type", atividade or "taskCreated",
+                "--preview", previa or texto[:80]]
+        return self._rodar(*args)
+
+    def tags(self, equipe_id):
+        return _lista(self._rodar("tag", "list", equipe_id), "tags")
+
     # ------------------------------------------------------------- arquivos
     def listar_arquivos(self, equipe_id, canal_id):
         return _lista(self._rodar("file", "list", "--team", equipe_id,
