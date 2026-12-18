@@ -233,6 +233,64 @@ class ClienteGraph:
         return (self._requisicao("GET", "/me/events", params=params) or {}).get(
             "value") or []
 
+    # ------------------------------------------------ mais do Teams/Graph
+    def equipe(self, equipe_id):
+        return self._requisicao("GET", "/teams/%s" % equipe_id)
+
+    def canal(self, equipe_id, canal_id):
+        return self._requisicao("GET", "/teams/%s/channels/%s"
+                                % (equipe_id, canal_id))
+
+    def mensagem_do_chat(self, chat_id, mensagem_id):
+        return self._requisicao("GET", "/me/chats/%s/messages/%s"
+                                % (chat_id, mensagem_id))
+
+    def anexos_da_mensagem(self, chat_id, mensagem_id):
+        """Anexos/hostedContents de uma mensagem de chat."""
+        d = self.mensagem_do_chat(chat_id, mensagem_id) or {}
+        return d.get("attachments") or [], d.get("hostedContents") or []
+
+    def fixar_ou_desafixar_chat(self, chat_id, fixar=True):
+        """Pin/unpin do chat na lista (a API é do chat, não da mensagem)."""
+        metodo = "POST" if fixar else "DELETE"
+        return self._requisicao(
+            metodo, "/me/chats/%s/pinnedMessages" % chat_id,
+            {"message@odata.bind":
+             "https://graph.microsoft.com/v1.0/me/chats('%s')/messages('x')" % chat_id}
+            if fixar else None)
+
+    def marcar_chat_lido(self, chat_id):
+        corpo = {"lastMessageReadDateTime": time.strftime(
+            "%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        return self._requisicao(
+            "POST", "/me/chats/%s/markChatReadForUser" % chat_id, corpo)
+
+    def membros_do_chat(self, chat_id):
+        return (self._requisicao("GET", "/me/chats/%s/members" % chat_id) or {}).get(
+            "value") or []
+
+    def criar_chat(self, membros_ids, topico=""):
+        """Cria (ou reusa) um chat. 1:1 = um membro; grupo = 2+ membros."""
+        membros = [{"@odata.type": "#microsoft.graph.aadUserConversationMember",
+                    "roles": ["owner"],
+                    "user@odata.bind": "https://graph.microsoft.com/v1.0/users('%s')" % m}
+                   for m in membros_ids]
+        corpo = {"chatType": "oneOnOne" if len(membros_ids) == 1 else "group",
+                 "members": membros}
+        if topico and len(membros_ids) > 1:
+            corpo["topic"] = topico
+        return self._requisicao("POST", "/chats", corpo)
+
+    def equipe_criada_por_mim(self, equipe_id):
+        """Arquiva/desarquiva uma equipe (só com papel de dono)."""
+        return self._requisicao(
+            "POST", "/teams/%s/archive" % equipe_id,
+            {"shouldSetSpoSiteReadOnlyForMembers": False})
+
+    def canais_criados(self, equipe_id):
+        return (self._requisicao(
+            "GET", "/teams/%s/allChannels" % equipe_id) or {}).get("value") or []
+
 
 def _json(texto):
     try:
