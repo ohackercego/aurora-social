@@ -40,6 +40,7 @@ não a encontra no PATH.
 - [x] Responder (`message reply`/`--quote`), reagir (`message react/unreact`),
       apagar (`message delete`), editar (`update`)
 - [x] Reuniões (`meeting list/create/join-url/attendance`) e presença
+- [x] Arquivos de canal (`file list/upload/download`) com diálogos de escolha
 - [x] Árvore própria na janela com rádio de filtro (Equipes/Canais ou Conversas)
 - [x] Menu do módulo em Ferramentas > Microsoft Teams
 - [~] Entrar na conta (precisa do teu login no navegador)

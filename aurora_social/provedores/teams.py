@@ -364,6 +364,21 @@ class ProvedorTeams(Provedor):
                     "--message", msg_id]
         return self._rodar(*args, "--yes") is not None
 
+    # ------------------------------------------------------------- arquivos
+    def listar_arquivos(self, equipe_id, canal_id):
+        return _lista(self._rodar("file", "list", "--team", equipe_id,
+                                  "--channel", canal_id), "files")
+
+    def baixar_arquivo(self, equipe_id, canal_id, arquivo_id, destino):
+        """Baixa o arquivo do canal para [destino] (pasta ou arquivo)."""
+        return self._rodar("file", "download", "--team", equipe_id,
+                           "--channel", canal_id, "--file-id", arquivo_id,
+                           "--path", destino) is not None
+
+    def enviar_arquivo(self, equipe_id, canal_id, caminho):
+        return self._rodar("file", "upload", "--team", equipe_id,
+                           "--channel", canal_id, "--file", caminho) is not None
+
     # ----------------------------------------------------------- reuniões
     def criar_reuniao(self, assunto="", inicio="", fim=""):
         args = ["meeting", "create", "--subject", assunto or "Reunião"]

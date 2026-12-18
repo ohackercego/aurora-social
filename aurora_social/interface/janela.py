@@ -1402,6 +1402,10 @@ class Janela(wx.Frame):
         item(m_teams, "teams_estado_envio", "Ver as minhas &reuniões e links")
         item(m_teams, "teams_criar_reuniao", "&Criar reunião...")
         m_teams.AppendSeparator()
+        item(m_teams, "teams_arquivos_listar", "Listar &arquivos do canal...")
+        item(m_teams, "teams_arquivos_enviar", "Enviar arquivo ao canal...")
+        item(m_teams, "teams_arquivos_baixar", "Baixar arquivo do canal...")
+        m_teams.AppendSeparator()
         item(m_teams, "teams_instalar_cli", "Instalar ou atualizar a CLI do Teams")
         m_fer.AppendSubMenu(m_teams, "Microsoft &Teams")
         m_fer.AppendSeparator()
@@ -1623,6 +1627,9 @@ class Janela(wx.Frame):
             "teams_gravacoes": lambda e: self._teams_gravacoes(),
             "teams_estado_envio": lambda e: self._teams_estado_envio(),
             "teams_criar_reuniao": lambda e: self._teams_criar_reuniao(),
+            "teams_arquivos_listar": lambda e: self._teams_arquivos("listar"),
+            "teams_arquivos_enviar": lambda e: self._teams_arquivos("enviar"),
+            "teams_arquivos_baixar": lambda e: self._teams_arquivos("baixar"),
             "teams_instalar_cli": lambda e: self._teams_instalar_cli(),
             "chamada_sala": lambda e: self._sala_de_espera_da_chamada(),
             "chamada_aprovacao": lambda e: self._alternar_aprovacao(),
@@ -9326,6 +9333,71 @@ class Janela(wx.Frame):
             from aurora_social.nucleo.chamada_navegador import MotorNavegador
             self.motor_navegador = MotorNavegador()
         self.motor_navegador.abrir(link)
+
+    def _teams_arquivos(self, acao):
+        """Anexos de canal: listar, enviar ou baixar.
+
+        Precisa de uma conta do Teams e de uma conversa de CANAL aberta
+        (equipe e canal vêm do id `canal:<equipe>:<canal>`).
+        """
+        p = self._provedor_teams()
+        if p is None:
+            return
+        conversa = self._conversa_em_foco()
+        if conversa is None or not str(conversa.id).startswith("canal:"):
+            self.fala.falar("Abra um canal do Teams primeiro (árvore em "
+                            "Equipes e canais).", interromper=True)
+            return
+        _, equipe, canal = (conversa.id.split(":", 2) + ["", ""])[:3]
+        if acao == "listar":
+            def ler():
+                arquivos = p.listar_arquivos(equipe, canal)
+                if not arquivos:
+                    return "nenhum arquivo no canal"
+                return "; ".join("%s (%s)" % (a.get("name") or a.get("id"),
+                                              a.get("id") or "")
+                                 for a in arquivos[:10])
+            self._teams_rodar("Arquivos do canal", ler)
+            return
+        if acao == "enviar":
+            dlg = wx.FileDialog(self, "Arquivo para enviar ao canal",
+                                wildcard="Todos os arquivos (*.*)|*.*",
+                                style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST)
+            try:
+                if dlg.ShowModal() != wx.ID_OK:
+                    return
+                caminho = dlg.GetPath()
+            finally:
+                dlg.Destroy()
+            self._teams_rodar(
+                "Enviar arquivo",
+                lambda: "enviado" if p.enviar_arquivo(equipe, canal, caminho)
+                else "falhou")
+            return
+        # baixar: escolhe da lista do canal e pergunta o destino
+        arquivos = p.listar_arquivos(equipe, canal)
+        if not arquivos:
+            self.fala.falar("Nenhum arquivo no canal.", interromper=True)
+            return
+        nomes = ["%s (%s)" % (a.get("name") or a.get("id"), a.get("id") or "")
+                 for a in arquivos]
+        escolha = self._escolher_da_lista("Baixar arquivo",
+                                         "Qual arquivo?", nomes, nomes[0])
+        if escolha is None:
+            return
+        indice = nomes.index(escolha)
+        arquivo_id = arquivos[indice].get("id") or ""
+        dlg = wx.DirDialog(self, "Pasta para salvar o arquivo")
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            destino = dlg.GetPath()
+        finally:
+            dlg.Destroy()
+        self._teams_rodar(
+            "Baixar arquivo",
+            lambda: "baixado em %s" % destino
+            if p.baixar_arquivo(equipe, canal, arquivo_id, destino) else "falhou")
 
     @seguro
     def _nav_clicar(self, acao):
