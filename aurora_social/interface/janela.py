@@ -2086,6 +2086,22 @@ class Janela(wx.Frame):
                                      seguro(self._popular_arvore_teams))
         self.radio_teams_conversas.Bind(wx.EVT_RADIOBUTTON,
                                        seguro(self._popular_arvore_teams))
+        # --- Meet: reuniões (spaces) com as ações num menu próprio ---
+        self.rot_meet = wx.StaticText(painel, label="Reuniões do Meet")
+        self.arvore_meet = wx.TreeCtrl(painel, size=(280, 0),
+                                      style=wx.TR_HAS_BUTTONS | wx.TR_HIDE_ROOT,
+                                      name="Reuniões do Meet")
+        self.arvore_meet.Bind(wx.EVT_TREE_ITEM_ACTIVATED,
+                             seguro(self._abrir_do_arvore_meet))
+        self.arvore_meet.Bind(wx.EVT_TREE_ITEM_MENU,
+                             seguro(self._menu_do_arvore_meet))
+        self.botao_meet_criar = wx.Button(painel, label="Criar reunião")
+        self.botao_meet_entrar = wx.Button(painel, label="Entrar pelo link")
+        self.botao_meet_atualizar = wx.Button(painel, label="Atualizar reuniões")
+        for b, fn in ((self.botao_meet_criar, self._meet_criar),
+                      (self.botao_meet_entrar, self._meet_entrar),
+                      (self.botao_meet_atualizar, self._meet_atualizar)):
+            b.Bind(wx.EVT_BUTTON, seguro(fn))
         self.rot_msgs = wx.StaticText(painel, label="Mensagens")
         if self.modo_exibicao == aparencia.VISUAL:
             from aurora_social.interface.lista_visual import ListaVisual
@@ -2189,6 +2205,16 @@ class Janela(wx.Frame):
         self.radio_teams_equipes.Hide()
         self.radio_teams_conversas.Hide()
         self.arvore_teams.Hide()
+        esq.Add(self.rot_meet, 0, wx.TOP | wx.BOTTOM, 4)
+        esq.Add(self.arvore_meet, 1, wx.EXPAND)
+        for b in (self.botao_meet_criar, self.botao_meet_entrar,
+                  self.botao_meet_atualizar):
+            esq.Add(b, 0, wx.EXPAND | wx.BOTTOM, 4)
+        self.rot_meet.Hide()
+        self.arvore_meet.Hide()
+        self.botao_meet_criar.Hide()
+        self.botao_meet_entrar.Hide()
+        self.botao_meet_atualizar.Hide()
         dir_ = wx.BoxSizer(wx.VERTICAL)
         dir_.Add(self.rot_msgs, 0, wx.BOTTOM, 4)
         dir_.Add(self.lista_msgs, 3, wx.EXPAND)
@@ -3501,6 +3527,7 @@ class Janela(wx.Frame):
         self._preencher_conversas()
         self._ajustar_vista_discord()
         self._ajustar_vista_teams()
+        self._ajustar_vista_meet()
         self._conferir_previas_velhas(e)
         conv = self.indice.get(self.atual) if self.atual else None
         if conv is not None and e.conta_id == conv.conta_id and \
@@ -7709,6 +7736,7 @@ class Janela(wx.Frame):
         self._preencher_conversas()
         self._ajustar_vista_discord()
         self._ajustar_vista_teams()
+        self._ajustar_vista_meet()
         if self._online_atual():
             # pergunta ao WhatsApp quem esta online: fala o andamento e, no
             # fim, "Lista atualizada: N contatos online"
@@ -9582,6 +9610,184 @@ class Janela(wx.Frame):
             return "; ".join(t.get("displayName") or t.get("id") or ""
                              for t in tags[:10]) or "nenhuma tag"
         self._teams_rodar("Tags da equipe", ler)
+
+    # ----------------------------------------------------- Google Meet
+    def _conta_meet_da_vista(self):
+        """(id, provedor) quando o filtro aponta para uma conta só do Meet."""
+        if self.contas is None:
+            return None, None
+        contas = [(d["id"], d["servico"]) for d in self.cfg.contas()
+                  if self.estados.get(d["id"]) == ev.CONECTADA]
+        cid = pastas_nucleo.conta_unica(self.filtro_conta, contas)
+        if not cid or dict(contas).get(cid) != "meet":
+            return None, None
+        try:
+            prov = self.contas.provedor(cid)
+        except Exception:                      # noqa: BLE001
+            prov = None
+        return cid, prov
+
+    def _ajustar_vista_meet(self):
+        """Com a conta do Meet em foco: a árvore de reuniões aparece."""
+        if not hasattr(self, "arvore_meet"):
+            return
+        cid, prov = self._conta_meet_da_vista()
+        tem = cid is not None and prov is not None
+        for c in (self.rot_meet, self.arvore_meet, self.botao_meet_criar,
+                  self.botao_meet_entrar, self.botao_meet_atualizar):
+            if c.IsShown() != tem:
+                c.Show(tem)
+        self.Layout()
+        if tem:
+            self._popular_arvore_meet()
+
+    def _popular_arvore_meet(self, evento=None):
+        """As reuniões do histórico (conferenceRecords) na árvore do Meet."""
+        arv = getattr(self, "arvore_meet", None)
+        if arv is None or not arv.IsShown():
+            return
+        cid, prov = self._conta_meet_da_vista()
+        if prov is None:
+            return
+        arv.DeleteAllItems()
+        raiz = arv.AddRoot("Meet")
+        try:
+            dados = prov.historico(limite=25) or {}
+        except Exception as e:                 # noqa: BLE001
+            log.warning("árvore do Meet: %s", e)
+            return
+        for r in dados.get("conferenceRecords") or []:
+            nome = r.get("name") or ""
+            inicio = (r.get("startTime") or "")[:16].replace("T", " ")
+            rot = "%s  (%s)" % (r.get("space") or nome, inicio)
+            item = arv.AppendItem(raiz, rot)
+            arv.SetItemData(item, {"tipo": "registro", "nome": nome,
+                                   "space": r.get("space") or ""})
+
+    def _abrir_do_arvore_meet(self, evento):
+        dados = self.arvore_meet.GetItemData(evento.GetItem())
+        if not dados:
+            return
+        if dados.get("tipo") == "registro":
+            self._meet_mostrar_registro(dados["nome"])
+
+    def _menu_do_arvore_meet(self, evento):
+        """Botão direito numa reunião: participantes, gravações, transcrições,
+        entrar pelo link e encerrar."""
+        item = evento.GetItem()
+        dados = self.arvore_meet.GetItemData(item) or {}
+        if dados.get("tipo") != "registro":
+            return
+        menu = wx.Menu()
+        acoes = {
+            menu.Append(wx.ID_ANY, "Ver os participantes"): lambda: self._meet_participantes(dados),
+            menu.Append(wx.ID_ANY, "Ver as gravações"): lambda: self._meet_artefatos(dados, "gravacoes"),
+            menu.Append(wx.ID_ANY, "Ver as transcrições"): lambda: self._meet_artefatos(dados, "transcricoes"),
+            menu.Append(wx.ID_ANY, "Entrar na reunião pelo link"): lambda: self._meet_abrir(dados),
+            menu.Append(wx.ID_ANY, "Encerrar a conferência ativa"): lambda: self._meet_encerrar(dados),
+        }
+        for it in acoes:
+            self.Bind(wx.EVT_MENU, seguro(lambda e, f=acoes[it]: f()), it)
+        self.PopupMenu(menu)
+        menu.Destroy()
+
+    def _meet_mostrar_registro(self, nome):
+        cid, prov = self._conta_meet_da_vista()
+        if prov is None or not nome:
+            return
+        def ler():
+            r = prov.registro(nome) or {}
+            return "Reunião %s: %s até %s" % (
+                r.get("space") or nome, (r.get("startTime") or "?")[:19],
+                (r.get("endTime") or "em andamento")[:19])
+        self._teams_rodar("Reunião do Meet", ler)
+
+    def _meet_participantes(self, dados):
+        cid, prov = self._conta_meet_da_vista()
+        if prov is None:
+            return
+        def ler():
+            conf = (dados["nome"] or "").split("/")[-1]
+            itens = ((prov.participantes(conf) or {}).get("participants") or [])
+            return "; ".join(
+                ((x.get("signedinUser") or x.get("anonymousUser") or
+                  x.get("phoneUser") or {}).get("displayName") or "?")
+                for x in itens[:10]) or "ninguém registrado"
+        self._teams_rodar("Participantes", ler)
+
+    def _meet_artefatos(self, dados, tipo):
+        cid, prov = self._conta_meet_da_vista()
+        if prov is None:
+            return
+        def ler():
+            conf = (dados["nome"] or "").split("/")[-1]
+            if tipo == "gravacoes":
+                itens = ((prov.gravacoes(conf) or {}).get("recordings") or [])
+                return "%d gravação(ões)" % len(itens)
+            itens = ((prov.transcricoes(conf) or {}).get("transcripts") or [])
+            return "%d transcrição(ões)" % len(itens)
+        self._teams_rodar("Artefatos da reunião", ler)
+
+    def _meet_abrir(self, dados):
+        cid, prov = self._conta_meet_da_vista()
+        if prov is None:
+            return
+        conversa_id = "space:" + (dados.get("space") or "").split("/")[-1]
+        link = prov.abrir_chamada(conversa_id)
+        self.fala.falar("Abrindo %s na chamada." % link, interromper=True)
+
+    def _meet_encerrar(self, dados):
+        cid, prov = self._conta_meet_da_vista()
+        if prov is None:
+            return
+        dlg = wx.MessageDialog(self, "Encerrar a conferência ativa desta reunião?",
+                              "Encerrar", wx.YES_NO | wx.ICON_WARNING)
+        try:
+            if dlg.ShowModal() != wx.ID_YES:
+                return
+        finally:
+            dlg.Destroy()
+        self._teams_rodar("Encerrar a reunião",
+                          lambda: "encerrada" if prov.encerrar(
+                              dados.get("space") or "") is not None else "falhou")
+
+    def _meet_criar(self):
+        cid, prov = self._conta_meet_da_vista()
+        if prov is None:
+            return
+        def trabalho():
+            space = prov.criar_reuniao()
+            wx.CallAfter(self._meet_reuniao_criada, space or {})
+        threading.Thread(target=trabalho, daemon=True).start()
+
+    def _meet_reuniao_criada(self, space):
+        link = space.get("meetingUri") or ""
+        if not link:
+            self.fala.falar("Não consegui criar a reunião.", interromper=True)
+            return
+        self.fala.falar("Reunião criada: %s" % link, interromper=True)
+        self._popular_arvore_meet()
+
+    def _meet_entrar(self):
+        cid, prov = self._conta_meet_da_vista()
+        if prov is None:
+            return
+        dlg = wx.TextEntryDialog(self, "Cole o link ou o código da reunião:",
+                                "Entrar no Meet")
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            texto = dlg.GetValue()
+        finally:
+            dlg.Destroy()
+        if texto.strip():
+            prov.entrar_chamada_por_link(texto)
+            self.fala.falar("Abrindo a chamada no navegador oculto.",
+                            interromper=True)
+
+    def _meet_atualizar(self):
+        self._popular_arvore_meet()
+        self.fala.falar("Lista de reuniões atualizada.", interromper=True)
 
     @seguro
     def _nav_clicar(self, acao):
