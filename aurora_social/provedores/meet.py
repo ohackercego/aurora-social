@@ -280,6 +280,11 @@ class ProvedorMeet(Provedor):
                 return ""
             corpo = urllib.parse.urlencode({
                 "client_id": self.client_id,
+                "client_secret": self.client_secret,
+                "refresh_token": dados["refresh_token"],
+                "grant_type": "refresh_token",
+            }).encode() if self.client_secret else urllib.parse.urlencode({
+                "client_id": self.client_id,
                 "refresh_token": dados["refresh_token"],
                 "grant_type": "refresh_token",
             }).encode()

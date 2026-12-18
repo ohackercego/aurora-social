@@ -9751,7 +9751,7 @@ class Janela(wx.Frame):
                           lambda: "encerrada" if prov.encerrar(
                               dados.get("space") or "") is not None else "falhou")
 
-    def _meet_criar(self):
+    def _meet_criar(self, evento=None):
         cid, prov = self._conta_meet_da_vista()
         if prov is None:
             return
@@ -9768,7 +9768,7 @@ class Janela(wx.Frame):
         self.fala.falar("Reunião criada: %s" % link, interromper=True)
         self._popular_arvore_meet()
 
-    def _meet_entrar(self):
+    def _meet_entrar(self, evento=None):
         cid, prov = self._conta_meet_da_vista()
         if prov is None:
             return
@@ -9785,7 +9785,7 @@ class Janela(wx.Frame):
             self.fala.falar("Abrindo a chamada no navegador oculto.",
                             interromper=True)
 
-    def _meet_atualizar(self):
+    def _meet_atualizar(self, evento=None):
         self._popular_arvore_meet()
         self.fala.falar("Lista de reuniões atualizada.", interromper=True)
 
