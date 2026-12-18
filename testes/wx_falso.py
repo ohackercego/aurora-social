@@ -16,13 +16,12 @@ ICON_WARNING = ICON_QUESTION = ICON_INFORMATION = 0
 DEFAULT_DIALOG_STYLE = RESIZE_BORDER = 0
 LB_SINGLE = LB_HSCROLL = TE_MULTILINE = TE_PASSWORD = TE_READONLY = 0
 TR_HAS_BUTTONS = TR_HIDE_ROOT = 0
-RB_GROUP = 1
 VERTICAL = HORIZONTAL = EXPAND = ALL = BOTTOM = TOP = LEFT = RIGHT = 0
 ALIGN_RIGHT = ALIGN_CENTER = RA_SPECIFY_COLS = 0
 TE_PROCESS_ENTER = 1024
 LB_EXTENDED = FD_SAVE = FD_OPEN = FD_OVERWRITE_PROMPT = 0
 FD_FILE_MUST_EXIST = 0
-EVT_RADIOBOX = EVT_SIZE = EVT_RADIOBUTTON = object()
+EVT_RADIOBOX = EVT_SIZE = object()
 EVT_TEXT_ENTER, EVT_TEXT_PASTE = object(), object()
 EVT_TEXT_MAXLEN = object()
 TE_CENTER = 0
@@ -402,20 +401,6 @@ class CheckBox(Janela):
 
     def SetValue(self, v):
         self.marcado = bool(v)
-
-
-class RadioButton(Janela):
-    """Radio de verdade o bastante: um grupo compartilha o `grupo` do pai."""
-
-    def __init__(self, *a, **k):
-        super().__init__()
-        self.valor = bool(k.get("style", 0) & 1)  # RB_GROUP começa marcado
-
-    def GetValue(self):
-        return self.valor
-
-    def SetValue(self, v):
-        self.valor = bool(v)
 
 
 class StaticText(Janela):

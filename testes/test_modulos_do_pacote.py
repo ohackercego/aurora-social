@@ -23,8 +23,6 @@ ARQUIVOS = [
     "_internal/aurora_social/provedores/chat_de_voz_telegram.pyc",
     "_internal/aurora_social/provedores/signal.pyc",
     "_internal/aurora_social/provedores/discord.pyc",
-    "_internal/aurora_social/provedores/teams.pyc",
-    "_internal/aurora_social/provedores/meet.pyc",
     "_internal/discord/discord.py",
     "_internal/discord/gateway.py",
     "_internal/aurora_social/provedores/bin/presage-bridge.exe",

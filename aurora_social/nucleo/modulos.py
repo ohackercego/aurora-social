@@ -57,14 +57,6 @@ MODULOS = (
            "AVISO: o Discord proíbe automação de contas de usuário "
            "(self-bots). Este módulo usa a sua conta com o seu token e "
            "o risco de suspensão é de quem ativa."),
-    Modulo("teams", "Microsoft Teams",
-           "Conversar pelo Teams: chats, equipes, canais e mensagens. "
-           "Usa a CLI oficial teams-cli (instalada automaticamente).",
-           (), ("aurora_social.provedores.teams",), "", ("teams",)),
-    Modulo("meet", "Google Meet",
-           "Criar, agendar e participar de reuniões do Google Meet, com "
-           "chamada de áudio pelo navegador.",
-           (), ("aurora_social.provedores.meet",)),
     Modulo("imagem_video", "Imagem e vídeo (OpenCV)",
            "Ler código QR (arquivo e câmera), preparar fotos de perfil e de "
            "grupo, mostrar o vídeo das chamadas e descrever vídeos com IA.",
@@ -126,18 +118,15 @@ def _raizes_do_programa():
 
 def _binario_existe(nome):
     """True se o executavel `nome` (com ou sem .exe) esta na pasta do
-    programa, em aurora_social/provedores/bin ou no PATH do sistema (a CLI
-    do Teams, por exemplo, e instalada externamente pelo pipx/uv tool).
-
-    Os mesmos lugares em que o provedor procura o presage-bridge."""
+    programa ou em aurora_social/provedores/bin — os mesmos lugares em que o
+    provedor procura o presage-bridge."""
     alvos = (nome, nome + ".exe", nome + ".dll") if os.name == "nt" else (nome,)
     for raiz in _raizes_do_programa():
         for sub in ("", os.path.join("aurora_social", "provedores", "bin")):
             for alvo in alvos:
                 if os.path.isfile(os.path.join(raiz, sub, alvo)):
                     return True
-    import shutil
-    return any(shutil.which(a) for a in alvos)
+    return False
 
 
 def _proprio_presente(m):

@@ -22,15 +22,13 @@ log = logging.getLogger("aurora_social.contas")
 
 class Contas:
     def __init__(self, cfg, banco, barramento, pedir, credenciais_telegram,
-                 fabrica=None, motor_navegador=None):
+                 fabrica=None):
         """pedir(conta, etapa, erro) -> texto ou None (bloqueia a thread do
-        provedor). credenciais_telegram() -> (api_id, api_hash) ou None.
-        motor_navegador: MotorNavegador (Meet/Teams) compartilhado, ou None."""
+        provedor). credenciais_telegram() -> (api_id, api_hash) ou None."""
         self.cfg = cfg
         self.banco = banco
         self.barramento = barramento
         self.pedir = pedir
-        self.motor_navegador = motor_navegador
         self.credenciais_telegram = credenciais_telegram
         self.fabrica = fabrica or self._criar_provedor
         self.provedores = {}
@@ -83,34 +81,6 @@ class Contas:
             return ProvedorDiscord(
                 conta, self.barramento, self.banco, token=token,
                 pasta_sessoes=config.pasta_sessoes(conta.id))
-        if conta.servico == "teams":
-            from aurora_social.provedores.teams import ProvedorTeams
-            perfil = ""
-            for d in self.cfg.contas():
-                if d.get("id") == conta.id:
-                    perfil = d.get("perfil") or ""
-                    break
-            return ProvedorTeams(
-                conta, self.barramento, self.banco, perfil=perfil,
-                pasta_sessoes=config.pasta_sessoes(conta.id),
-                motor=self.motor_navegador)
-        if conta.servico == "meet":
-            from aurora_social.provedores.meet import ProvedorMeet
-            client_id = client_secret = escopos = ""
-            for d in self.cfg.contas():
-                if d.get("id") == conta.id:
-                    client_id = d.get("client_id") or ""
-                    client_secret = d.get("client_secret") or ""
-                    escopos = d.get("escopos") or ""
-                    break
-            prov = ProvedorMeet(
-                conta, self.barramento, self.banco,
-                pasta_sessoes=config.pasta_sessoes(conta.id),
-                client_id=client_id, client_secret=client_secret,
-                motor=self.motor_navegador)
-            if escopos:
-                prov.escopos = escopos.split()
-            return prov
         log.warning("serviço ainda sem suporte: %s", conta.servico)
         return None
 
@@ -211,12 +181,6 @@ class Contas:
             self.cfg.salvar_conta({"id": conta.id, "servico": servico,
                                    "telefone": telefone_sugerido,
                                    "token": token})
-        elif servico in ("teams", "meet"):
-            # sem token (o login e depois, pela interface): a conta tambem
-            # precisa estar na configuracao ANTES de ligar, senao o provedor
-            # sobe mas some ao reabrir e o "Entrar" nunca a encontra.
-            self.cfg.salvar_conta({"id": conta.id, "servico": servico,
-                                   "telefone": telefone_sugerido})
         self._novas.add(conta.id)
         self._historico[conta.id] = historico
         if not self._ligar(conta):
@@ -357,13 +321,7 @@ class Contas:
                          config.mascarar_telefone(conta.telefone))
         elif isinstance(e, ev.EstadoConta) and e.estado == ev.PRECISA_LOGIN \
                 and e.conta_id in self._novas:
-            # Conta nova sem login (o usuário fechou o pareamento) é
-            # descartada. Exceção: o Teams, cujo login é OAuth no navegador
-            # e pode continuar aberto esperando o usuário aprovar.
-            if getattr(self.provedores.get(e.conta_id), "servico", "") == "teams":
-                log.info("conta Teams nova aguardando o login no navegador: %s",
-                         e.conta_id)
-                return
+            # login de conta nova cancelado: desliga e esquece
             self._novas.discard(e.conta_id)
             p = self.provedores.pop(e.conta_id, None)
             self.contas.pop(e.conta_id, None)
