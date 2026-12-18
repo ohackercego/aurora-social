@@ -93,7 +93,6 @@ class ProvedorTeams(Provedor):
         if self._perfil:
             cmd += ["--profile", self._perfil]
         return cmd + [str(a) for a in args]
-
     def _rodar(self, *args, timeout=120):
         """Executa a CLI e devolve o JSON da saída (None em erro)."""
         if not self._cli or not os.path.isfile(self._cli):
@@ -106,18 +105,18 @@ class ProvedorTeams(Provedor):
                 errors="replace", timeout=timeout, creationflags=_SEM_JANELA,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
-            log.warning("teams %s falhou: %s", " ".join(args), exc)
+            log.warning("teams %s falhou: %s", " ".join(str(a) for a in args), exc)
             return None
         dados = _json_de_saida(r.stdout)
         if r.returncode != 0:
             # erro estruturado da CLI: kind + mensagem estáveis
             erro = dados or {}
-            log.warning("teams %s saiu %s: %s", " ".join(args), r.returncode,
+            log.warning("teams %s saiu %s: %s", " ".join(str(a) for a in args), r.returncode,
                         (erro.get("message") or r.stderr or "")[:300])
             return None
         return dados
 
-    # ------------------------------------------------------- ciclo de vida
+    # ------------------------------------------------------ ciclo de vida
     def iniciar(self):
         if self._rodando:
             return
@@ -126,6 +125,47 @@ class ProvedorTeams(Provedor):
                                        name="teams-%s" % self.conta.id,
                                        daemon=True)
         self._thread.start()
+
+    # ------------------------------------------------- sessao e perfis
+    def status_da_sessao(self):
+        """Mapa da sessão (backend, configurado, perfil…), como a CLI informa."""
+        return self._rodar("auth", "status") or {}
+
+    def perfis(self):
+        return _lista(self._rodar("profile", "list"), "profiles")
+
+    def usar_perfil(self, nome):
+        return self._rodar("profile", "use", nome) is not None
+
+    def remover_perfil(self, nome):
+        return self._rodar("profile", "remove", nome) is not None
+
+    def configuracao(self):
+        return self._rodar("config", "show") or {}
+
+    def caminho_da_configuracao(self):
+        dados = self._rodar("config", "path")
+        if isinstance(dados, dict):
+            return dados.get("path") or ""
+        return str(dados or "")
+
+    def capacidades(self):
+        return self._rodar("capabilities") or {}
+
+    def diagnostico(self):
+        return self._rodar("doctor") or {}
+
+    def iniciar_sessao(self, device_code=False, channel_history=False):
+        """Login delegado. device_code mostra o código/URL em vez do navegador."""
+        args = ["auth", "login"]
+        if device_code:
+            args.append("--device-code")
+        if channel_history:
+            args.append("--channel-history")
+        return self._rodar(*args) is not None
+
+    def sair(self):
+        return self._rodar("auth", "logout") is not None
 
     def _acompanhar(self):
         if not self._cli or not os.path.isfile(self._cli):
@@ -164,11 +204,53 @@ class ProvedorTeams(Provedor):
         self._thread = None
 
     # ----------------------------------------------------------- conversas
+    def equipes(self, limite=50):
+        return _lista(self._rodar("list", "--limit", limite), "teams")
+
+    def canais(self, equipe_id, limite=50):
+        return _lista(self._rodar("channels", "list", "--team", equipe_id,
+                                  "--limit", limite), "channels")
+
+    def buscar_pessoas(self, texto, limite=20):
+        return _lista(self._rodar("people", "search", texto, "--limit", limite),
+                      "people")
+
+    def chats(self, limite=50):
+        return _lista(self._rodar("chats", "list", "--limit", limite), "chats")
+
+    def criar_chat(self, destinatario):
+        """Abre (ou reusa) uma conversa 1:1 com a pessoa."""
+        return self._rodar("chats", "create", "--recipient", destinatario)
+
+    def mensagens(self, conversa_id, limite=50, cursor=""):
+        if conversa_id.startswith("chat:"):
+            args = ["messages", "list", "--chat", conversa_id[5:],
+                    "--limit", limite]
+        else:
+            _, tid, cid = (conversa_id.split(":", 2) + ["", ""])[:3]
+            args = ["messages", "list", "--team", tid, "--channel", cid,
+                    "--limit", limite]
+        if cursor:
+            args += ["--cursor", cursor]
+        return self._rodar(*args) or {}
+
+    def gravacoes(self, conversa_id, paginas=1):
+        """Gravações de uma conversa (chat)."""
+        dados = self._rodar("messages", "recordings", "--chat",
+                            conversa_id[5:] if conversa_id.startswith("chat:")
+                            else conversa_id, "--pages", paginas)
+        return dados or {}
+
+    def estado_do_envio(self, conversa_id, client_message_id):
+        """Confere se uma mensagem enviada chegou (evita reenvio cego)."""
+        return self._rodar("messages", "status", "--chat",
+                           conversa_id[5:] if conversa_id.startswith("chat:")
+                           else conversa_id,
+                           "--client-message-id", client_message_id) or {}
+
     def atualizar_conversas(self):
         conversas = []
-        dados = self._rodar("chats", "list")
-        itens = _lista(dados, "chats")
-        for c in itens:
+        for c in self.chats(limite=50):
             cid = "chat:" + str(c.get("id") or "")
             nome = (c.get("topic") or c.get("title")
                     or c.get("displayName") or _participantes(c) or cid)
@@ -176,17 +258,13 @@ class ProvedorTeams(Provedor):
                             servico="teams",
                             tipo="grupo" if c.get("chatType") in ("group", "meeting")
                             else "privada",
-                            data=_timestamp(c.get("lastUpdatedDateTime")
-                                            or c.get("lastMessagePreview")
-                                            or ""),
+                            data=_timestamp(c.get("lastUpdatedDateTime") or ""),
                             nao_lidas=int(c.get("unreadCount") or 0))
             conversas.append(conv)
             self._conversas[cid] = conv
-        equipes = self._rodar("list")
-        for t in _lista(equipes, "teams"):
+        for t in self.equipes():
             tid = t.get("id") or t.get("displayName") or ""
-            canal_dados = self._rodar("channels", "list", "--team", str(tid))
-            for ch in _lista(canal_dados, "channels"):
+            for ch in self.canais(tid):
                 cid = "canal:%s:%s" % (tid, ch.get("id"))
                 conv = Conversa(conta_id=self.conta.id, id=cid,
                                 nome="%s / %s" % (t.get("displayName") or tid,
@@ -198,13 +276,7 @@ class ProvedorTeams(Provedor):
 
     def carregar_mensagens(self, conversa_id, limite=50):
         mensagens = []
-        if conversa_id.startswith("chat:"):
-            dados = self._rodar("messages", "list", "--chat", conversa_id[5:],
-                                "--limit", limite)
-        else:
-            _, tid, cid = (conversa_id.split(":", 2) + ["", ""])[:3]
-            dados = self._rodar("messages", "list", "--team", tid,
-                                "--channel", cid, "--limit", limite)
+        dados = self.mensagens(conversa_id, limite)
         for m in _lista(dados, "messages"):
             autor = ((m.get("from") or {}).get("user") or {}).get("displayName") \
                 if isinstance(m.get("from"), dict) else (m.get("sender") or "")
@@ -222,21 +294,51 @@ class ProvedorTeams(Provedor):
     # ------------------------------------------------------------- envio
     def enviar_texto(self, conversa_id, texto, resposta_a="", mencoes=None,
                      encaminhada=False):
+        """Envia pelo `messages send`.
+
+        O corpo vai pelo STDIN (`--body -`): mensagens longas não estouram
+        o limite de argumento do Windows. Em `unconfirmed` a mensagem PODE
+        ter chegado: devolve o erro (o chamador decide pelo `estado_do_envio`),
+        nunca reenvia sozinho.
+        """
         if conversa_id.startswith("chat:"):
-            dados = self._rodar("messages", "send", "--chat", conversa_id[5:],
-                                "--text", texto, "--yes")
+            args = ["messages", "send", "--chat", conversa_id[5:]]
         else:
             _, tid, cid = (conversa_id.split(":", 2) + ["", ""])[:3]
-            dados = self._rodar("messages", "send", "--team", tid,
-                                "--channel", cid, "--text", texto, "--yes")
+            args = ["messages", "send", "--team", tid, "--channel", cid]
+        args += ["--body", "-", "--yes"]
+        dados, erro = self._rodar_com_stdin(texto, *args)
         if dados is None:
             self.barramento.publicar(ev.EnvioFalhou(
-                self.conta.id, conversa_id, "A CLI do Teams recusou o envio"))
+                self.conta.id, conversa_id, texto,
+                erro or "A CLI do Teams recusou o envio"))
             return
         msg = Mensagem(conta_id=self.conta.id, conversa_id=conversa_id,
                        id=str((dados or {}).get("id") or ""), minha=True,
                        autor=self._eu, texto=texto)
         self.barramento.publicar(ev.MensagemNova(msg, enviada_daqui=True))
+
+    def _rodar_com_stdin(self, entrada, *args, timeout=120):
+        """Como _rodar, mas manda [entrada] pelo stdin. (dados, erro)."""
+        if not self._cli or not os.path.isfile(self._cli):
+            return None, "A CLI do Teams não está instalada"
+        try:
+            r = subprocess.run(
+                self._comando(*args), input=entrada,
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=timeout, creationflags=_SEM_JANELA,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            log.warning("teams %s falhou: %s", " ".join(str(a) for a in args), exc)
+            return None, str(exc)
+        dados = _json_de_saida(r.stdout)
+        if r.returncode == 0:
+            return dados, ""
+        erro = ((dados or {}).get("error") or {}).get("message") \
+            if isinstance(dados, dict) else ""
+        erro = erro or (r.stderr or "").strip()[:300]
+        log.warning("teams %s saiu %s: %s", " ".join(str(a) for a in args), r.returncode, erro)
+        return None, erro
 
     def marcar_como_lida(self, conversa_id):
         # a CLI não expõe marcação de leitura em 2026: nada a fazer
