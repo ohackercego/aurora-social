@@ -31,6 +31,7 @@ from aurora_social.acessibilidade.fala import (Fala, intervalo_do_tom_de_chamada
                                           definir_tom_de_chamada,
                                           duracao_do_som)
 from aurora_social.interface import colagem, dialogos, robos, visualizadores
+from aurora_social.interface.dialogo_meet import DialogoMeet
 from aurora_social.interface import salvar as ui_salvar
 from aurora_social.nucleo import agendamento as ag_nucleo
 from aurora_social.nucleo import copia_oficial, localizacao, saude_dados, silenciados
@@ -2849,19 +2850,23 @@ class Janela(wx.Frame):
         if servico == "meet":
             # O Meet não usa telefone: pede o client id OAuth (do Google
             # Cloud) e já abre o login do Google no navegador.
-            dlg = wx.TextEntryDialog(
-                self, "Id do cliente OAuth (Desktop) do Google Cloud:",
-                "Adicionar o Google Meet")
+            dlg = DialogoMeet(self)
             try:
                 if dlg.ShowModal() != wx.ID_OK:
                     return
-                client_id = dlg.GetValue().strip()
+                client_id, client_secret, escopos = (dlg.client_id,
+                                                     dlg.client_secret,
+                                                     dlg.escopos)
             finally:
                 dlg.Destroy()
             dados = {"id": "meet-%s" % __import__("uuid").uuid4().hex[:8],
                      "servico": "meet"}
             if client_id:
                 dados["client_id"] = client_id
+            if client_secret:
+                dados["client_secret"] = client_secret
+            if escopos:
+                dados["escopos"] = escopos
             self.cfg.salvar_conta(dados)
             self.contas.ativar(dados["id"]) if hasattr(self.contas, "ativar") else None
             self._ajustar_menu_por_contas()

@@ -116,10 +116,18 @@ class ProvedorMeet(Provedor):
     suporta_chamadas = True
 
     def __init__(self, conta, barramento, banco, pedir=None, pasta_sessoes="",
-                 client_id="", abrir_navegador=None, motor=None):
+                 client_id="", abrir_navegador=None, motor=None,
+                 client_secret=""):
         super().__init__(conta, barramento, banco, pedir)
         self.pasta_sessoes = Path(pasta_sessoes or ".")
         self.client_id = client_id or os.environ.get("AURORA_MEET_CLIENT_ID", "")
+        # O Google pode exigir o segredo na troca do token mesmo em cliente
+        # Desktop (ele avisa "client_secret is missing"). Em app instalado o
+        # segredo não é segredo de verdade: o PKCE é a proteção real.
+        self.client_secret = (client_secret
+                              or os.environ.get("AURORA_MEET_CLIENT_SECRET", ""))
+        # escopos colados pelo usuário (padrão: os da Meet REST API v2)
+        self.escopos = list(ESCOPOS)
         self._abrir = abrir_navegador or webbrowser.open
         # MotorNavegador (Chrome oculto + CDP) quando a janela injeta um:
         # é ele que segura a chamada e responde aos botões do Aurora.
@@ -200,7 +208,7 @@ class ProvedorMeet(Provedor):
             "client_id": self.client_id,
             "redirect_uri": redirect,
             "response_type": "code",
-            "scope": " ".join(ESCOPOS),
+            "scope": " ".join(self.escopos),
             "code_challenge": desafio,
             "code_challenge_method": "S256",
             "state": estado,
@@ -221,11 +229,14 @@ class ProvedorMeet(Provedor):
         return self._trocar_codigo(_ReceptorOAuth.codigo, redirect, verifier)
 
     def _trocar_codigo(self, codigo, redirect, verifier):
-        corpo = urllib.parse.urlencode({
+        campos = {
             "code": codigo, "client_id": self.client_id,
             "redirect_uri": redirect, "grant_type": "authorization_code",
             "code_verifier": verifier,
-        }).encode()
+        }
+        if self.client_secret:
+            campos["client_secret"] = self.client_secret
+        corpo = urllib.parse.urlencode(campos).encode()
         dados = self._post_form(TOKEN, corpo)
         if not dados or not dados.get("access_token"):
             return False
@@ -244,6 +255,12 @@ class ProvedorMeet(Provedor):
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            # o corpo do erro diz o motivo exato (invalid_grant,
+            # redirect_uri_mismatch, invalid_client...) - sem ele fica adivinhando
+            detalhe = exc.read().decode("utf-8", "replace")[:400]
+            log.warning("token do Google falhou: HTTP %s: %s", exc.code, detalhe)
+            return None
         except Exception as exc:                 # noqa: BLE001
             log.warning("token do Google falhou: %s", exc)
             return None
