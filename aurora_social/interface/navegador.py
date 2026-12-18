@@ -37,6 +37,16 @@ SCRIPT_DAS_TECLAS = """
       e.preventDefault();
     } else {
       so_alt = false;
+      var a = %(atalhos)s;
+      for (var i = 0; i < a.length; i++) {
+        var t = a[i];
+        if (e.ctrlKey === t.c && e.altKey === t.a && e.shiftKey === t.s &&
+            (e.key.length === 1 ? e.key.toUpperCase() : e.key) === t.k) {
+          e.preventDefault();
+          window.%(m)s.postMessage(t.x);
+          break;
+        }
+      }
     }
   }, true);
   window.addEventListener('keyup', function (e) {
@@ -47,7 +57,7 @@ SCRIPT_DAS_TECLAS = """
     }
   }, true);
 })();
-""" % {"m": MANIPULADOR}
+"""
 
 # Lembrar o que a pessoa marca e preenche, e a senha. So a pagina de cima
 # (nao os quadros dentro dela). Manda ao Aurora Social so o que a PESSOA mexeu
@@ -212,6 +222,59 @@ SCRIPT_DOS_SITES = r"""
 })();
 """ % {"m": MANIPULADOR}
 
+# nome da tecla no navegador, para as que nao se escrevem como estao
+TECLAS_DA_PAGINA = {"Up": "ArrowUp", "Down": "ArrowDown", "Left": "ArrowLeft",
+                    "Right": "ArrowRight", "PgUp": "PageUp", "PgDn": "PageDown",
+                    "Space": " ", "Esc": "Escape"}
+# acao da janela -> chave do atalho (janela principal, Atalhos)
+ATALHOS_DO_NAVEGADOR = (("copiar_link", "navegador_copiar_link"),
+                        ("endereco", "navegador_endereco"))
+
+
+def normalizar_endereco(texto):
+    """O que a pessoa digitou como endereco: sem esquema ganha https://;
+    sem ponto nem esquema (ou com espacos) vira uma busca. "" se vazio."""
+    from urllib.parse import quote_plus
+    t = (texto or "").strip()
+    if not t:
+        return ""
+    if re.match(r"^[a-z][a-z0-9+.-]*://", t, re.I) or             t.lower().startswith(("about:", "file:", "data:")):
+        return t
+    if " " not in t and t.lower().startswith("localhost"):
+        return "http://" + t
+    if " " not in t and "." in t:
+        return "https://" + t
+    return "https://www.google.com/search?q=" + quote_plus(t)
+
+
+def atalhos_do_navegador():
+    """{acao: combinacao} dos atalhos que a pessoa escolheu (so os com tecla)."""
+    from aurora_social.nucleo import atalhos as nucleo_atalhos
+    try:
+        reg = nucleo_atalhos.Registro(config.Config().get("atalhos") or {})
+    except Exception:
+        return {}
+    r = {}
+    for acao, chave in ATALHOS_DO_NAVEGADOR:
+        canon = reg.efetivo(chave)
+        if canon:
+            r[acao] = canon
+    return r
+
+
+def script_das_teclas(atalhos):
+    from aurora_social.nucleo import atalhos as nucleo_atalhos
+    lista = []
+    for acao, canon in atalhos.items():
+        c, a, sh, tecla = nucleo_atalhos.partes(canon)
+        tecla = TECLAS_DA_PAGINA.get(tecla, tecla)
+        if len(tecla) == 1:
+            tecla = tecla.upper()
+        lista.append({"c": c, "a": a, "s": sh, "k": tecla, "x": acao})
+    return SCRIPT_DAS_TECLAS % {"m": MANIPULADOR,
+                                "atalhos": json.dumps(lista)}
+
+
 LARGURA_CELULAR = 430
 ALTURA_CELULAR = 880
 
@@ -227,10 +290,11 @@ def disponivel():
 
 
 class JanelaNavegador(wx.Frame):
-    def __init__(self, pai, url):
+    def __init__(self, pai, url, pedir_endereco=False):
         import wx.html2 as webview
         super().__init__(pai, title=NOME, size=(1000, 720))
         self._url = url
+        self._atalhos = atalhos_do_navegador()
         self._sites = sites.SitesDoNavegador(
             os.path.join(config.pasta_dados(), "navegador_sites.json"))
         self._modo = sites.COMPUTADOR
@@ -244,7 +308,7 @@ class JanelaNavegador(wx.Frame):
         painel = wx.Panel(self)
         self.web = webview.WebView.New(painel, backend=webview.WebViewBackendEdge)
         self.web.AddScriptMessageHandler(MANIPULADOR)
-        self.web.AddUserScript(SCRIPT_DAS_TECLAS)
+        self.web.AddUserScript(script_das_teclas(self._atalhos))
         self.web.AddUserScript(SCRIPT_DOS_SITES)
         self.web.Bind(webview.EVT_WEBVIEW_SCRIPT_MESSAGE_RECEIVED,
                       self._ao_mensagem_da_pagina)
@@ -274,12 +338,18 @@ class JanelaNavegador(wx.Frame):
             self._aplicar_modo(sites.CELULAR)
         self.web.LoadURL(url)
         self.Show()
+        if pedir_endereco:
+            wx.CallAfter(self._pedir_endereco)
 
     def _montar_menu(self):
         menu = wx.Menu()
         voltar = menu.Append(wx.ID_ANY, "&Voltar	Alt+Left")
         avancar = menu.Append(wx.ID_ANY, "Ava&nçar	Alt+Right")
         recarregar = menu.Append(wx.ID_ANY, "&Recarregar	F5")
+        endereco = menu.Append(wx.ID_ANY, self._rotulo(
+            "&Ir para o endereço...", "endereco"))
+        copiar = menu.Append(wx.ID_ANY, self._rotulo(
+            "Copiar o &link da página atual", "copiar_link"))
         externo = menu.Append(wx.ID_ANY, "Abrir no &navegador externo")
         celular = menu.AppendCheckItem(wx.ID_ANY, "&Exibição de celular")
         celular.Check(self._modo == sites.CELULAR)
@@ -292,11 +362,65 @@ class JanelaNavegador(wx.Frame):
         self.Bind(wx.EVT_MENU, lambda e: self.web.GoBack(), voltar)
         self.Bind(wx.EVT_MENU, lambda e: self.web.GoForward(), avancar)
         self.Bind(wx.EVT_MENU, lambda e: self.web.Reload(), recarregar)
+        self.Bind(wx.EVT_MENU, lambda e: self._pedir_endereco(), endereco)
+        self.Bind(wx.EVT_MENU, lambda e: self._copiar_link(), copiar)
         self.Bind(wx.EVT_MENU, self._abrir_externo, externo)
         self.Bind(wx.EVT_MENU, self._mudar_exibicao, celular)
         self.Bind(wx.EVT_MENU, self._esquecer_site, esquecer)
         self.Bind(wx.EVT_MENU, lambda e: self.Close(), fechar)
         return menu, voltar, avancar
+
+    def _rotulo(self, texto, acao):
+        """O rotulo do item com o atalho escolhido, se houver."""
+        from aurora_social.nucleo import atalhos as nucleo_atalhos
+        canon = self._atalhos.get(acao)
+        if not canon:
+            return texto
+        nome = nucleo_atalhos.exibir(canon)
+        if nucleo_atalhos.no_fim_do_texto(canon):
+            return "%s (%s)" % (texto, nome)
+        return "%s	%s" % (texto, nome)
+
+    def _copiar_link(self):
+        """O endereco da pagina que esta na tela, na area de transferencia."""
+        url = self.web.GetCurrentURL() or self._url
+        if not url or url == "about:blank":
+            wx.MessageBox("Não há nenhuma página aberta.", NOME,
+                          wx.OK | wx.ICON_INFORMATION, self)
+            return
+        if wx.TheClipboard.Open():
+            try:
+                wx.TheClipboard.SetData(wx.TextDataObject(url))
+                wx.TheClipboard.Flush()
+            finally:
+                wx.TheClipboard.Close()
+            try:
+                from aurora_social.acessibilidade.fala import Fala
+                Fala().falar("Link copiado.", interromper=True)
+            except Exception:
+                log.exception("não consegui falar que o link foi copiado")
+        else:
+            wx.MessageBox("Não consegui copiar o link. O endereço é:\n%s"
+                          % url, NOME, wx.OK | wx.ICON_WARNING, self)
+
+    def _pedir_endereco(self):
+        """Caixa para digitar o endereco e abrir nesta janela."""
+        atual = self.web.GetCurrentURL() or ""
+        if atual == "about:blank":
+            atual = ""
+        dlg = wx.TextEntryDialog(self, "Endereço da página (ou o que buscar):",
+                                 "Ir para o endereço", atual)
+        r = dlg.ShowModal()
+        texto = dlg.GetValue()
+        dlg.Destroy()
+        if r != wx.ID_OK:
+            self.web.SetFocus()
+            return
+        destino = normalizar_endereco(texto)
+        if destino:
+            self.web.LoadURL(destino)
+        else:
+            self.web.SetFocus()
 
     def _atualizar_botoes(self):
         self._voltar.Enable(self.web.CanGoBack())
@@ -308,6 +432,10 @@ class JanelaNavegador(wx.Frame):
             wx.CallAfter(self.Close)
         elif acao == "menu":
             wx.CallAfter(self._abrir_menu)
+        elif acao == "copiar_link":
+            wx.CallAfter(self._copiar_link)
+        elif acao == "endereco":
+            wx.CallAfter(self._pedir_endereco)
         elif acao.startswith("{"):
             try:
                 dado = json.loads(acao)
