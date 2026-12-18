@@ -2847,39 +2847,71 @@ class Janela(wx.Frame):
     @seguro
     def adicionar_conta(self, servico):
         if servico == "teams":
-            from aurora_social.interface.dialogo_teams import DialogoLoginTeams
-            dlg = DialogoLoginTeams(self)
-            try:
-                escolha = dlg.ShowModal()
-                modo = dlg.modo
-            finally:
-                dlg.Destroy()
-            if escolha != wx.ID_OK or not modo:
+            escolha = self._teams_login()
+            if escolha is None:
                 return
-            antes = set(self.contas.provedores)
-            if not self.contas.adicionar("teams"):
-                wx.MessageBox("Não foi possível criar a conta do Teams.",
-                              NOME, wx.OK | wx.ICON_WARNING, self)
-                return
-            novas = set(self.contas.provedores) - antes
-            p = self.contas.provedor(next(iter(novas))) if novas else None
-            self._ajustar_menu_por_contas()
+            modo = escolha
+            # uma conta pessoal só (id fixo): o login é o mesmo navegador e
+            # duplicar criava contas sem sessão
             if modo == "pessoal":
-                # a página pessoal do Teams: login, código e MFA na tela
-                if self.motor_navegador is None:
-                    from aurora_social.nucleo.chamada_navegador import MotorNavegador
-                    self.motor_navegador = MotorNavegador()
-                if p is not None:
-                    p.motor = self.motor_navegador
-                    p.entrar_pessoal(visivel=True)
-                self.fala.falar("Abrindo a página do Teams para entrar.",
-                                interromper=True)
+                # uma conta pessoal só: reusa a existente (o id não importa,
+                # a fábrica manda ids com 'pessoal' para o provedor da página)
+                existentes = [c for c in self.cfg.contas()
+                              if c.get("servico") == "teams"
+                              and ("pessoal" in str(c.get("id"))
+                                   or c.get("nome") == "Teams pessoal")]
+                if existentes:
+                    conta_id = existentes[0]["id"]
+                else:
+                    antes = set(self.contas.provedores)
+                    if not self.contas.adicionar("teams"):
+                        wx.MessageBox("Não foi possível criar a conta do Teams.",
+                                      NOME, wx.OK | wx.ICON_WARNING, self)
+                        return
+                    novas = set(self.contas.provedores) - antes
+                    conta_id = next(iter(novas)) if novas else ""
+                    if conta_id:
+                        self.cfg.salvar_conta({"id": "teams-pessoal",
+                                              "servico": "teams",
+                                              "nome": "Teams pessoal"})
+                        self.cfg.remover_conta(conta_id)
+                        conta_id = "teams-pessoal"
             else:
+                antes = set(self.contas.provedores)
+                if not self.contas.adicionar("teams"):
+                    wx.MessageBox("Não foi possível criar a conta do Teams.",
+                                  NOME, wx.OK | wx.ICON_WARNING, self)
+                    return
+                novas = set(self.contas.provedores) - antes
+                p = self.contas.provedor(next(iter(novas))) if novas else None
+                self._ajustar_menu_por_contas()
                 self._teams_rodar(
                     "Entrar no Teams (conta institucional)",
                     lambda: "siga as instruções no navegador que abriu"
                     if p is not None and p.iniciar_sessao(device_code=False)
                     else "não entrou")
+                return
+            if not any(c.get("id") == "teams-pessoal" for c in self.cfg.contas()):
+                if not self.contas.adicionar("teams"):
+                    wx.MessageBox("Não foi possível criar a conta do Teams.",
+                                  NOME, wx.OK | wx.ICON_WARNING, self)
+                    return
+                for d in self.cfg.contas():     # id fixo para a pessoal
+                    if d.get("servico") == "teams" and d.get("id") != "teams-pessoal" \
+                            and not any(x.get("id") == "teams-pessoal" for x in self.cfg.contas()):
+                        self.cfg.salvar_conta({"id": "teams-pessoal", "servico": "teams",
+                                              "nome": "Teams pessoal"})
+                        break
+            p = self.contas.provedor("teams-pessoal") if self.contas else None
+            if self.motor_navegador is None:
+                from aurora_social.nucleo.chamada_navegador import MotorNavegador
+                self.motor_navegador = MotorNavegador()
+            if p is not None:
+                p.motor = self.motor_navegador
+                p.entrar_pessoal(visivel=True)
+            self._ajustar_menu_por_contas()
+            self.fala.falar("Abrindo a página do Teams para entrar.",
+                            interromper=True)
             return
         token = ""
         if servico == "discord":
@@ -9089,6 +9121,18 @@ class Janela(wx.Frame):
         menu.Destroy()
 
     # ------------------------------------------------------- Microsoft Teams
+    def _teams_login(self):
+        """Diálogo de entrada no Teams. Devolve 'pessoal', 'institucional'
+        ou None (cancelado)."""
+        from aurora_social.interface.dialogo_teams import DialogoLoginTeams
+        dlg = DialogoLoginTeams(self)
+        try:
+            escolha = dlg.ShowModal()
+            modo = dlg.modo
+        finally:
+            dlg.Destroy()
+        return modo if escolha == wx.ID_OK and modo else None
+
     def _provedor_teams(self, criar=False):
         """O provedor da conta Teams configurada ou, com [criar], de uma
         conta nova (o 'Entrar' tem que funcionar antes de qualquer conta)."""
