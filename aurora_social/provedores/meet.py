@@ -402,12 +402,20 @@ class ProvedorMeet(Provedor):
 
     def encerrar(self, space_id):
         """POST /v2/{space}:endActiveConference: encerra a reunião ativa."""
-        return self._requisicao("POST", "/%s:endActiveConference" % space_id, {})
+        return self._requisicao("POST", "/%s:endActiveConference" % self._nome_do_space(space_id), {})
 
     # ------------------------------------- 100% dos recursos da Meet API v2
     # spaces (consultar/atualizar) e members (convidar/alterar/remover)
+    @staticmethod
+    def _nome_do_space(space_id):
+        """'spaces/{id}' com um 'spaces/' so (a API recusa o dobro com 404)."""
+        nome = str(space_id or "").strip("/")
+        while nome.startswith("spaces/spaces/"):
+            nome = "spaces/" + nome[len("spaces/spaces/"):]
+        return nome if nome.startswith("spaces/") else "spaces/" + nome
+
     def obter_space(self, space_id):
-        return self._requisicao("GET", "/spaces/%s" % space_id)
+        return self._requisicao("GET", "/%s" % self._nome_do_space(space_id))
 
     def atualizar_space(self, space_id, config=None):
         """PATCH /v2/spaces/{id}: muda accessType, entryPointAccess,
@@ -415,35 +423,40 @@ class ProvedorMeet(Provedor):
         corpo = {"config": config or {}}
         campos = ",".join("config." + k for k in (config or {}))
         return self._requisicao(
-            "PATCH", "/spaces/%s?updateMask=%s" % (space_id, campos), corpo)
+            "PATCH", "/%s?updateMask=%s" % (self._nome_do_space(space_id), campos), corpo)
 
     def membros(self, space_id):
-        return self._requisicao("GET", "/spaces/%s/members" % space_id)
+        return self._requisicao("GET", "/%s/members" % self._nome_do_space(space_id))
 
-    def convidar_membro(self, space_id, email, papel="MEMBER"):
-        """Cria o membro do space (convite por e-mail). Papel: MEMBER, HOST,
-        COHOST."""
+    def convidar_membro(self, space_id, email, papel=""):
+        """Cria o membro do space (convite por e-mail).
+
+        O único papel que a API aceita é COHOST (ou nenhum): aí o papel
+        do usuário é decidido ao entrar na reunião.
+        """
+        corpo = {"email": email}
+        if papel:
+            corpo["role"] = papel
         return self._requisicao(
-            "POST", "/spaces/%s/members" % space_id,
-            {"email": email, "role": papel})
+            "POST", "/%s/members" % self._nome_do_space(space_id), corpo)
 
     def alterar_membro(self, space_id, membro, papel):
-        nome = membro if "/" in str(membro) else "spaces/%s/members/%s" % (
-            space_id, membro)
+        nome = membro if "/" in str(membro) else "%s/members/%s" % (
+            self._nome_do_space(space_id), membro)
         return self._requisicao(
             "PATCH", "/%s?updateMask=role" % nome, {"role": papel})
 
     def remover_membro(self, space_id, membro):
-        nome = membro if "/" in str(membro) else "spaces/%s/members/%s" % (
-            space_id, membro)
+        nome = membro if "/" in str(membro) else "%s/members/%s" % (
+            self._nome_do_space(space_id), membro)
         return self._requisicao("DELETE", "/%s" % nome)
 
     def convidar_membros_em_lote(self, space_id, membros):
         """POST spaces/{id}/members:batchUpdate: [{email, role}, ...]."""
         return self._requisicao(
-            "POST", "/spaces/%s/members:batchUpdate" % space_id,
+            "POST", "/%s/members:batchUpdate" % self._nome_do_space(space_id),
             {"requests": [{"member": {"email": m.get("email"),
-                                      "role": m.get("role", "MEMBER")}}
+                                      **({"role": m["role"]} if m.get("role") else {})}}
                           for m in membros]})
 
     # conferenceRecords: listar/consultar e filtrar por space ou por data
