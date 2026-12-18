@@ -457,6 +457,28 @@ def main():
         janela = Janela(cfg, banco, barramento)
         janela.vigiar_o_fim = _vigiar_o_fim
         etapa(log, "janela criada")
+        # O motor da chamada/navegador (Teams pessoal, Meet) precisa existir
+        # ANTES das contas: o provedor pessoal do Teams opera a página por
+        # ele. Reaproveita a janela do Teams pessoal já aberta (mesma porta).
+        try:
+            import socket
+            from aurora_social.nucleo.chamada_navegador import MotorNavegador
+            porta = 0
+            with socket.socket() as s:
+                try:
+                    s.connect(("127.0.0.1", 19223))
+                    porta = 19223
+                except OSError:
+                    porta = 0
+            janela.motor_navegador = MotorNavegador(
+                pasta_perfil=str(config.pasta_sessoes("teams-pessoal")
+                                / "chrome") if hasattr(config, "pasta_sessoes")
+                else "",
+                porta=porta or None)
+            etapa(log, "motor do navegador pronto (porta %s)" % (porta or "livre"))
+        except Exception:
+            log.warning("motor do navegador não pôde ser criado:\n%s",
+                        traceback.format_exc())
         janela.contas = Contas(cfg, banco, barramento, janela.pedir,
                                janela.obter_credenciais_telegram,
                                motor_navegador=janela.motor_navegador)

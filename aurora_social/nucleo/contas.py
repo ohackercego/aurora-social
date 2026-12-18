@@ -85,6 +85,14 @@ class Contas:
                 pasta_sessoes=config.pasta_sessoes(conta.id))
         if conta.servico == "teams":
             from aurora_social.provedores.teams import ProvedorTeams
+            if "pessoal" in conta.id:
+                # a conta pessoal vive na página real do Teams (motor CDP),
+                # não no Graph da CLI institucional
+                from aurora_social.provedores.teams_pessoal import ProvedorTeamsPessoal
+                return ProvedorTeamsPessoal(
+                    conta, self.barramento, self.banco,
+                    pasta_sessoes=config.pasta_sessoes(conta.id),
+                    motor=self.motor_navegador)
             perfil = ""
             for d in self.cfg.contas():
                 if d.get("id") == conta.id:

@@ -96,26 +96,30 @@ class MotorNavegador:
                 s.bind(("127.0.0.1", 0))
                 self.porta = s.getsockname()[1]
         os.makedirs(self.perfil, exist_ok=True)
-        args = [
-            binario,
-            "--remote-debugging-port=%d" % self.porta,
-            "--user-data-dir=" + self.perfil,
-            "--no-first-run", "--no-default-browser-check",
-            # janela fora da tela: a chamada roda sem o usuário ver
-            "--window-position=-32000,-32000",
-            "--window-size=800,600",
-            "--autoplay-policy=no-user-gesture-required",
-            url,
-        ]
+        # Se a porta ja esta no ar (uma janela do Teams ja aberta), so conecta
+        # nela: subir outro Chrome no mesmo perfil duplicaria a janela.
+        ja_aberto = self._esperar_cdp(2)
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        self._proc = subprocess.Popen(args, creationflags=flags,
-                                     stdout=subprocess.DEVNULL,
-                                     stderr=subprocess.DEVNULL)
+        if not ja_aberto:
+            args = [
+                binario,
+                "--remote-debugging-port=%d" % self.porta,
+                "--user-data-dir=" + self.perfil,
+                "--no-first-run", "--no-default-browser-check",
+                # janela fora da tela: a chamada roda sem o usuário ver
+                "--window-position=-32000,-32000",
+                "--window-size=800,600",
+                "--autoplay-policy=no-user-gesture-required",
+                url,
+            ]
+            self._proc = subprocess.Popen(args, creationflags=flags,
+                                         stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL)
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._loop.run_forever,
                                        name="chamada-cdp", daemon=True)
         self._thread.start()
-        ok = self._esperar_cdp(timeout)
+        ok = ja_aberto or self._esperar_cdp(timeout)
         if ok:
             self.abaixar(url)
         return ok
