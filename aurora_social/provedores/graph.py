@@ -1,25 +1,27 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Juan Mathews Rebello Santos
-"""Cliente do Microsoft Graph do Aurora Social.
+"""Cliente do Microsoft Graph do Aurora Social (sem CLI).
 
-Fala direto com https://graph.microsoft.com/v1.0 (mensagens, equipes, canais,
-contatos e reuniões) e usa a CLI oficial do Teams só para o que o Graph não
-atende, mantendo-a como processo externo.
+Fala direto com https://graph.microsoft.com/v1.0: mensagens, equipes, canais,
+contatos e reuniões.
 
-Token: vem da própria CLI (`teams auth token --format json`), que guarda a
-sessão no cofre do sistema. Quando ele expira, `teams auth refresh` renova
-sem pedir login. Nada de senha: o login continua sendo o do usuário, no
-navegador, feito uma vez pela CLI.
+Login: OAuth 2.0 com o fluxo de CÓDIGO DE DISPOSITIVO da Microsoft, dentro do
+app. O usuário abre a página da Microsoft, digita o código, e o SSO/MFA
+acontecem lá; o app nunca vê a senha. O token vem do endpoint público do
+Entra (login.microsoftonline.com), não de nenhuma CLI.
 
-Escopos: o que a conta tiver consentido (Chat.ReadWrite, Team.ReadBasic.All,
-ChannelMessage.Read.All só com admin consent, OnlineMeetings.* para reuniões,
-Contacts.Read). Um 403 vira "sem permissão" claro em vez de erro genérico.
+Configuração: o id do cliente (app registrado no Entra) vem da
+configuração da conta (campo `client_id`) ou da variável
+AURORA_TEAMS_CLIENT_ID. Um cliente público com o fluxo de dispositivo
+habilitado não precisa de segredo nem de servidor.
+
+Credenciais: access token + refresh token ficam no arquivo da conta
+(0600), e o access token é renovado sozinho pelo refresh token.
 """
 
 import json
 import logging
 import os
-import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -28,7 +30,8 @@ import urllib.request
 log = logging.getLogger("aurora_social.provedores.graph")
 
 GRAPH = "https://graph.microsoft.com/v1.0"
-SEM_JANELA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+AUTORIDADE = "https://login.microsoftonline.com/organizations"
+ESCOPOS_PADRAO = ("https://graph.microsoft.com/.default",)
 
 
 class ErroGraph(Exception):
@@ -37,122 +40,142 @@ class ErroGraph(Exception):
         self.status = status
 
 
-def _cli_padrao():
-    from aurora_social.provedores.teams import _encontrar_cli
-    return _encontrar_cli()
-
-
 class ClienteGraph:
-    """Chamadas ao Graph com o token da CLI do Teams e cache curto."""
+    """Chamadas ao Graph com OAuth de dispositivo e cache curto."""
 
-    def __init__(self, cli="", perfil="", timeout=30, motor=None):
-        self.cli = cli or _cli_padrao()
-        self.perfil = perfil
+    def __init__(self, pasta_sessoes="", client_id="", pedir=None, conta=None,
+                 timeout=30):
+        self.pasta = pasta_sessoes or "."
+        self.client_id = client_id or os.environ.get("AURORA_TEAMS_CLIENT_ID", "")
+        # pedir(conta, etapa, erro) -> texto digitado (ou None): abre o
+        # diálogo da janela. É por aqui que o usuário vê o código.
+        self.pedir = pedir
+        self.conta = conta
         self.timeout = timeout
         self._token = ""
         self._expira = 0.0
         self._cache = {}
         self._cache_s = 30
-        # MotorNavegador (a página do Teams logada): fonte PRIMÁRIA do token.
-        # A CLI fica de reserva (integração complementar).
-        self.motor = motor
 
-    # ------------------------------------------------------------- token
+    # ----------------------------------------------------------- credenciais
+    def _arquivo(self):
+        os.makedirs(self.pasta, exist_ok=True)
+        return os.path.join(self.pasta, "graph-%s.json" % (
+            getattr(self.conta, "id", "conta")))
+
+    def _guardar(self, dados):
+        caminho = self._arquivo()
+        with open(caminho, "w", encoding="utf-8") as f:
+            json.dump(dados, f)
+        try:
+            os.chmod(caminho, 0o600)
+        except OSError:
+            pass
+
+    def _ler(self):
+        try:
+            with open(self._arquivo(), encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return {}
+
+    # ---------------------------------------------------------------- token
     def _token_valido(self):
         if self._token and time.time() < self._expira:
             return self._token
-        token, expira = self._token_da_pagina()
-        if not token:
-            token, expira = self._ler_token()
-        self._token, self._expira = token, expira
-        return token
-
-    def _token_da_pagina(self):
-        """Token do Graph direto da página do Teams logada (motor CDP).
-
-        A página guarda os tokens MSAL no armazenamento local; leio a entrada
-        cujo escopo é graph.microsoft.com e devolvo só o token (o valor nunca
-        aparece em log). Sem motor ou sem entrada do Graph, devolve ("", 0).
-        """
-        if self.motor is None:
-            return "", 0.0
-        js = """
-        (() => {
-          for (const k of Object.keys(localStorage)) {
-            if (!/graph\\.microsoft\\.com/i.test(k)) continue;
-            try {
-              const v = JSON.parse(localStorage.getItem(k));
-              if (v && v.secret) return JSON.stringify({s: v.secret, e: v.expiresOn || ''});
-            } catch (e) {}
-          }
-          return '';
-        })()
-        """
-        bruto = self.motor.executar_js(js) or ""
-        if not bruto:
-            return "", 0.0
-        try:
-            dado = json.loads(bruto)
-        except ValueError:
-            return "", 0.0
-        token = dado.get("s") or ""
-        if not token:
-            return "", 0.0
-        expira = time.time() + 3000
-        try:                                    # "expiresOn" em epoch, às vezes string
-            valor = dado.get("e")
-            if valor:
-                n = float(valor)
-                expira = n / 1000 if n > 10_000_000_000 else n
-        except (TypeError, ValueError):
-            pass
-        return token, expira
-
-    def _comando(self, *args):
-        cmd = [self.cli, "--output", "json", "--quiet"]
-        if self.perfil:
-            cmd += ["--profile", self.perfil]
-        return cmd + list(args)
-
-    def _ler_token(self):
-        """Lê o token pela CLI; se expirou, pede refresh e tenta de novo."""
-        for tentativa in (1, 2):
-            try:
-                r = subprocess.run(
-                    self._comando("auth", "token", "--format", "json"),
-                    capture_output=True, text=True, encoding="utf-8",
-                    errors="replace", timeout=60, creationflags=SEM_JANELA)
-            except (OSError, subprocess.TimeoutExpired) as exc:
-                log.warning("CLI do Teams falhou ao dar o token: %s", exc)
-                return "", 0.0
-            dados = _json(r.stdout) or {}
-            token = (dados.get("access_token") or dados.get("token")
-                     or dados.get("accessToken") or "")
-            expira = dados.get("expires_on") or dados.get("expiresOn") or 0
-            try:
-                expira = float(expira)
-                if expira > 10_000_000:          # epoch em segundos
-                    expira = min(expira, time.time() + 3500)
-                elif expira > 1_000_000_000:      # epoch absoluto
-                    pass
-                else:                            # segundos restantes
-                    expira = time.time() + expira
-            except (TypeError, ValueError):
-                expira = time.time() + 3000
+        dados = self._ler()
+        if dados.get("access_token") and dados.get("expira", 0) > time.time():
+            self._token = dados["access_token"]
+            self._expira = dados["expira"]
+            return self._token
+        if dados.get("refresh_token"):
+            token = self._renovar(dados["refresh_token"])
             if token:
-                return token, expira
-            if tentativa == 1:
-                subprocess.run(self._comando("auth", "refresh"),
-                               capture_output=True, text=True, timeout=120,
-                               creationflags=SEM_JANELA)
-        return "", 0.0
+                return token
+        return self._entrar() or ""
+
+    def _post_form(self, url, corpo):
+        req = urllib.request.Request(
+            url, data=urllib.parse.urlencode(corpo).encode(),
+            headers={"Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detalhe = exc.read().decode("utf-8", "replace")[:400]
+            log.warning("token do Graph recusado (%s): %s", exc.code, detalhe)
+            return {"erro": detalhe}
+        except Exception as exc:               # noqa: BLE001
+            log.warning("token do Graph falhou: %s", exc)
+            return {"erro": str(exc)}
+
+    def _salvar_resposta(self, resposta, anterior=None):
+        anterior = anterior or {}
+        if not resposta.get("access_token"):
+            return ""
+        dados = {
+            "access_token": resposta["access_token"],
+            "refresh_token": resposta.get("refresh_token")
+            or anterior.get("refresh_token", ""),
+            "expira": time.time() + float(resposta.get("expires_in", 3600)) - 60,
+            "scope": resposta.get("scope", ""),
+        }
+        self._guardar(dados)
+        self._token = dados["access_token"]
+        self._expira = dados["expira"]
+        return self._token
+
+    def _renovar(self, refresh):
+        resposta = self._post_form(AUTORIDADE + "/oauth2/v2.0/token", {
+            "client_id": self.client_id, "grant_type": "refresh_token",
+            "refresh_token": refresh,
+            "scope": " ".join(ESCOPOS_PADRAO)})
+        return self._salvar_resposta(resposta, {"refresh_token": refresh})
+
+    def _entrar(self):
+        """Fluxo de código de dispositivo, todo dentro do app."""
+        if not self.client_id:
+            log.warning("Graph: sem client_id (configure o app no Entra)")
+            return ""
+        pedido = self._post_form(AUTORIDADE + "/oauth2/v2.0/devicecode", {
+            "client_id": self.client_id,
+            "scope": " ".join(ESCOPOS_PADRAO)})
+        if not pedido.get("device_code"):
+            log.warning("código de dispositivo falhou: %s",
+                        str(pedido.get("erro") or pedido)[:200])
+            return ""
+        instrucao = ("Para entrar na sua conta Microsoft, abra %s e digite "
+                     "o código %s." % (pedido.get("verification_uri"),
+                                       pedido.get("user_code")))
+        log.info(instrucao)
+        if self.pedir is not None:
+            # mostra o código no diálogo da janela (o usuário lê com o leitor)
+            self.pedir(self.conta, "graph", instrucao)
+        intervalo = int(pedido.get("interval", 5))
+        fim = time.time() + int(pedido.get("expires_in", 900))
+        while time.time() < fim:
+            time.sleep(intervalo)
+            resposta = self._post_form(AUTORIDADE + "/oauth2/v2.0/token", {
+                "client_id": self.client_id,
+                "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+                "device_code": pedido.get("device_code", "")})
+            if resposta.get("access_token"):
+                return self._salvar_resposta(resposta)
+            erro = str(resposta.get("erro", ""))
+            if "authorization_pending" in erro or "slow_down" in erro:
+                if "slow_down" in erro:
+                    intervalo += 5
+                continue
+            log.warning("login do Graph encerrado: %s", erro[:200])
+            return ""
+        return ""
 
     # -------------------------------------------------------------- HTTP
     def _requisicao(self, metodo, caminho, corpo=None, params=None):
         token = self._token_valido()
         if not token:
-            raise ErroGraph(401, "sem sessão do Teams: entre pela interface")
-        url = GRAPH + caminho
+            raise ErroGraph(401, "sem login do Graph: entre pela interface")
+        url = caminho if caminho.startswith("https://") else GRAPH + caminho
         if params:
             url += "?" + urllib.parse.urlencode(params)
         chave = (metodo, url)
@@ -181,8 +204,7 @@ class ClienteGraph:
             if exc.code == 401:
                 self._token = ""
             if exc.code == 429:
-                espera = int(exc.headers.get("Retry-After") or 10)
-                time.sleep(espera)
+                time.sleep(int(exc.headers.get("Retry-After") or 10))
             raise ErroGraph(exc.code, mensagem[:300])
         except Exception as exc:               # noqa: BLE001
             raise ErroGraph(0, str(exc))
@@ -261,7 +283,6 @@ class ClienteGraph:
 
     # ------------------------------------------------------ reuniões
     def reuniao_da_url(self, url_reuniao):
-        """A reunião online a partir do link (meeting join URL)."""
         url = ("/me/onlineMeetings?$filter=%s" % urllib.parse.quote(
             "JoinWebUrl eq '%s'" % url_reuniao))
         return (self._requisicao("GET", url) or {}).get("value") or []
@@ -292,18 +313,8 @@ class ClienteGraph:
                                 % (chat_id, mensagem_id))
 
     def anexos_da_mensagem(self, chat_id, mensagem_id):
-        """Anexos/hostedContents de uma mensagem de chat."""
         d = self.mensagem_do_chat(chat_id, mensagem_id) or {}
         return d.get("attachments") or [], d.get("hostedContents") or []
-
-    def fixar_ou_desafixar_chat(self, chat_id, fixar=True):
-        """Pin/unpin do chat na lista (a API é do chat, não da mensagem)."""
-        metodo = "POST" if fixar else "DELETE"
-        return self._requisicao(
-            metodo, "/me/chats/%s/pinnedMessages" % chat_id,
-            {"message@odata.bind":
-             "https://graph.microsoft.com/v1.0/me/chats('%s')/messages('x')" % chat_id}
-            if fixar else None)
 
     def marcar_chat_lido(self, chat_id):
         corpo = {"lastMessageReadDateTime": time.strftime(
@@ -316,7 +327,6 @@ class ClienteGraph:
             "value") or []
 
     def criar_chat(self, membros_ids, topico=""):
-        """Cria (ou reusa) um chat. 1:1 = um membro; grupo = 2+ membros."""
         membros = [{"@odata.type": "#microsoft.graph.aadUserConversationMember",
                     "roles": ["owner"],
                     "user@odata.bind": "https://graph.microsoft.com/v1.0/users('%s')" % m}
@@ -326,16 +336,6 @@ class ClienteGraph:
         if topico and len(membros_ids) > 1:
             corpo["topic"] = topico
         return self._requisicao("POST", "/chats", corpo)
-
-    def equipe_criada_por_mim(self, equipe_id):
-        """Arquiva/desarquiva uma equipe (só com papel de dono)."""
-        return self._requisicao(
-            "POST", "/teams/%s/archive" % equipe_id,
-            {"shouldSetSpoSiteReadOnlyForMembers": False})
-
-    def canais_criados(self, equipe_id):
-        return (self._requisicao(
-            "GET", "/teams/%s/allChannels" % equipe_id) or {}).get("value") or []
 
 
 def _json(texto):

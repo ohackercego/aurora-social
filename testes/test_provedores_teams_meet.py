@@ -30,45 +30,41 @@ class Barramento:
 
 
 # ------------------------------------------------------------------ Teams
-def test_teams_cli_encontrada_quando_instalada():
-    cli = T._encontrar_cli()
-    if not cli:
-        pytest.skip("CLI do Teams não instalada nesta máquina")
-    assert cli.endswith(("teams-osodev.exe", "teams.exe", "teams"))
+# Institucional: tudo pelo Graph (sem CLI). O login é OAuth de dispositivo;
+# sem client_id/sessão as chamadas recusam com 401 claro.
+def test_teams_institucional_usa_graph_sem_cli():
+    from aurora_social.provedores.graph import ClienteGraph
+    p = T.ProvedorTeams(conta=_conta(), barramento=Barramento(), banco=None,
+                        pasta_sessoes=_pasta())
+    assert isinstance(p.graph, ClienteGraph)
+    # nada de CLI no caminho institucional
+    assert not hasattr(T, "_encontrar_cli")
 
 
-def test_teams_sem_cli_avisa_precisa_login():
+def test_teams_sem_sessao_avisa_precisa_login():
     bar = Barramento()
     p = T.ProvedorTeams(conta=_conta(), barramento=bar, banco=None,
-                        cli="C:/nao/existe/teams.exe")
+                        pasta_sessoes=_pasta())
     p.iniciar()
-    p._thread.join(timeout=10)
+    p._thread.join(timeout=15)
     estados = [e for e in bar.eventos if isinstance(e, ev.EstadoConta)]
     assert estados and estados[-1].estado == ev.PRECISA_LOGIN
-    assert "não está instalada" in estados[-1].detalhe
 
 
-def test_teams_rodar_cli_ausente_devolve_none():
+def test_teams_requisicao_sem_token_recusa():
+    from aurora_social.provedores.graph import ErroGraph
     p = T.ProvedorTeams(conta=_conta(), barramento=Barramento(), banco=None,
-                        cli="C:/nao/existe/teams.exe")
-    assert p._rodar("schema") is None
+                        pasta_sessoes=_pasta())
+    with pytest.raises(ErroGraph) as e:
+        p.graph._requisicao("GET", "/me")
+    assert e.value.status == 401
 
 
-def test_teams_schema_offline_da_cli_real():
-    cli = T._encontrar_cli()
-    if not cli:
-        pytest.skip("CLI do Teams não instalada nesta máquina")
+def test_teams_status_da_sessao_sem_login():
     p = T.ProvedorTeams(conta=_conta(), barramento=Barramento(), banco=None,
-                        cli=cli)
-    # sem login a CLI recusa comandos de conta; a ajuda é offline e responde
-    ajuda = p._rodar("--help")
-    assert ajuda is None or isinstance(ajuda, (dict, list, str))
-
-
-def test_teams_json_de_saida_tolera_texto():
-    assert T._json_de_saida("") is None
-    assert T._json_de_saida("isso não é json") is None
-    assert T._json_de_saida('{"ok": 1}') == {"ok": 1}
+                        pasta_sessoes=_pasta())
+    s = p.status_da_sessao()
+    assert s["autenticado"] is False
 
 
 def test_teams_timestamp_iso():
@@ -77,22 +73,16 @@ def test_teams_timestamp_iso():
     assert T._timestamp("") == 0.0
 
 
-def test_teams_lista_aceita_as_duas_formas():
-    assert T._lista([1, 2], "chats") == [1, 2]
-    assert T._lista({"chats": [1]}, "chats") == [1]
-    assert T._lista({"value": [3]}, "chats") == [3]
-    assert T._lista(None, "chats") == []
+def test_teams_participantes_do_chat():
+    chat = {"members": [{"displayName": "Ana"}, {"email": "bia@x.com"}]}
+    assert T._participantes(chat) == "Ana, bia@x.com"
 
 
-def test_teams_sem_sessao_nao_marca_conectada():
-    cli = T._encontrar_cli()
-    if not cli:
-        pytest.skip("CLI do Teams não instalada nesta máquina")
-    p = T.ProvedorTeams(conta=_conta(), barramento=Barramento(), banco=None,
-                        cli=cli)
-    # sem login salvo o whoami falha; o teste não exige o resultado exato,
-    # só que não estoure e devolva booleano
-    assert isinstance(p._sessao_ok(), bool)
+def test_graph_sem_client_id_nao_entra():
+    from aurora_social.provedores.graph import ClienteGraph
+    g = ClienteGraph(pasta_sessoes=_pasta(), client_id="")
+    assert g._entrar() == ""
+
 
 
 # ------------------------------------------------------------------- Meet
@@ -188,3 +178,9 @@ def test_meet_post_429_respeita_retry_after():
 def _conta():
     from aurora_social.nucleo.modelos import Conta
     return Conta(id="teste", servico="teams")
+
+
+def _pasta():
+    """Pasta de sessão isolada por teste (o token nunca vaza entre testes)."""
+    import tempfile
+    return tempfile.mkdtemp(prefix="graph-teste-")
