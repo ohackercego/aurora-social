@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidade: Aurora Social</title>
+<meta name="description" content="Política de privacidade do Aurora Social: o que fica no seu computador, o que sai dele e por quê.">
+<style>
+:root {
+  --fundo: #ffffff;
+  --texto: #1b1f24;
+  --suave: #4a5460;
+  --linha: #d3d9e0;
+  --destaque: #0b5cad;
+  --destaque-texto: #ffffff;
+  --card: #f4f6f9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #12161b;
+    --texto: #e8ecf1;
+    --suave: #aab4bf;
+    --linha: #2c353f;
+    --destaque: #6cb2ff;
+    --destaque-texto: #0a1420;
+    --card: #1a2027;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 1.0625rem/1.6 system-ui, "Segoe UI", sans-serif;
+}
+a { color: var(--destaque); }
+a:focus-visible { outline: 3px solid var(--destaque); outline-offset: 3px; }
+.conteudo { max-width: 46rem; margin: 0 auto; padding: 0 1rem; }
+header { padding: 2.5rem 0 1rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
+h2 { font-size: 1.35rem; margin: 2.2rem 0 .6rem; }
+h3 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
+.lema { font-size: 1.1rem; color: var(--suave); margin: 0; }
+.atualizado { color: var(--suave); font-size: .95rem; }
+ul, ol { padding-left: 1.4rem; }
+li { margin: .35rem 0; }
+code { background: var(--card); padding: .1rem .35rem; border-radius: .25rem; word-break: break-all; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+th, td { border: 1px solid var(--linha); padding: .5rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--card); }
+footer { border-top: 1px solid var(--linha); margin-top: 3rem; padding: 1.5rem 0 3rem; color: var(--suave); font-size: .95rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="conteudo">
+    <h1>Política de privacidade do Aurora Social</h1>
+    <p class="lema">O que fica no seu computador, o que sai dele e por quê.</p>
+    <p class="atualizado">Última atualização: 18 de dezembro de 2026.</p>
+  </div>
+</header>
+<main class="conteudo">
+  <p>O Aurora Social é um aplicativo gratuito, de código aberto, feito para
+  conversar por vários serviços (WhatsApp, Telegram, Signal, Discord,
+  Microsoft Teams e Google Meet) na mesma janela, com leitor de tela. Esta
+  política explica quais dados o programa trata. Ela vale para o aplicativo
+  para Windows e para este site.</p>
+
+  <h2>Resumo em uma frase</h2>
+  <p>Suas conversas ficam no seu computador. O programa só envia algo para a
+  internet quando você usa um serviço de conversa (e aí é o próprio serviço
+  que recebe) ou quando você liga a proteção contra golpes em chamadas, que
+  manda o áudio da chamada para a análise do Me Protect.</p>
+
+  <h2>O que fica no seu computador</h2>
+  <ul>
+    <li><strong>Mensagens e conversas</strong>: guardadas num banco local
+    (SQLite), na pasta de dados do aplicativo (<code>%APPDATA%\Aurora Social</code>).</li>
+    <li><strong>Sessões das contas</strong>: os arquivos de login que cada
+    serviço gera (WhatsApp, Telegram, Signal, Discord, Microsoft, Google).</li>
+    <li><strong>Tokens de acesso</strong> do Microsoft Teams e do Google Meet,
+    guardados em arquivos com permissão restrita ao seu usuário.</li>
+    <li><strong>Configurações, contatos e histórico de chamadas</strong>.</li>
+  </ul>
+  <p>Nada disso é enviado ao desenvolvedor. Não há telemetria, nem
+  rastreamento, nem anúncios.</p>
+
+  <h2>O que sai do computador, e para quem</h2>
+  <table>
+    <tr><th>Quando</th><th>O que</th><th>Para quem</th></tr>
+    <tr>
+      <td>Você conversa</td>
+      <td>As mensagens que você envia e recebe</td>
+      <td>O próprio serviço (WhatsApp, Telegram, Signal, Discord, Microsoft
+      Graph, Google Meet), como em qualquer cliente oficial</td>
+    </tr>
+    <tr>
+      <td>Você entra numa conta</td>
+      <td>O login e o código de verificação</td>
+      <td>O próprio serviço, na página dele no navegador. O Aurora Social
+      nunca vê a sua senha</td>
+    </tr>
+    <tr>
+      <td>A proteção de chamadas está ligada e há uma chamada</td>
+      <td>Trechos do áudio da chamada</td>
+      <td>O servidor do Me Protect, para transcrição e análise de golpe.
+      Com o golpe confirmado, a chamada pode ser encerrada</td>
+    </tr>
+    <tr>
+      <td>Você atualiza o programa</td>
+      <td>O pedido da versão mais nova</td>
+      <td>GitHub (as versões oficiais do projeto)</td>
+    </tr>
+  </table>
+
+  <h2>Análise de chamadas (Me Protect)</h2>
+  <p>Quando a proteção contra golpes em chamadas está ativa, o aplicativo
+  envia trechos do áudio da chamada em andamento para o servidor do Me
+  Protect. Lá o áudio é transcrito e analisado (motor determinístico
+  anti-golpe e, quando configurado, inteligência artificial) para avisar se
+  a ligação parece golpe. O áudio é guardado no servidor para o histórico da
+  análise, em pasta por aparelho, e pode ser apagado pelo próprio
+  aplicativo. Desligar a proteção de chamadas interrompe o envio.</p>
+
+  <h2>Permissões que o aplicativo pede</h2>
+  <ul>
+    <li><strong>Acessibilidade</strong>: para ler a tela do Teams/pareamento e
+    anunciar eventos.</li>
+    <li><strong>Gravação de áudio</strong>: para gravar as chamadas quando a
+    proteção está ligada.</li>
+    <li><strong>Contatos e registro de chamadas</strong>: para mostrar nomes e o
+    histórico.</li>
+    <li><strong>Notificações e sobreposição</strong>: para avisar mensagens e
+    golpes.</li>
+    <li><strong>Configuração restrita / escrita em configurações</strong>: só no
+    pareamento do Teams pelo próprio aparelho.</li>
+  </ul>
+  <p>Cada permissão é pedida quando faz sentido e pode ser recusada.</p>
+
+  <h2>Credenciais</h2>
+  <p>O aplicativo nunca pede nem guarda a sua senha. O login acontece no site
+  do serviço (ou no aparelho, como o código do WhatsApp) e o aplicativo guarda
+  os tokens que esse login gera, no seu computador. Você pode remover uma
+  conta pelo aplicativo, o que apaga esses arquivos locais.</p>
+
+  <h2>Por quanto tempo</h2>
+  <p>Os dados locais ficam no seu computador até você apagá-los (pelo
+  aplicativo ou apagando a pasta de dados). O áudio enviado ao Me Protect fica
+  no servidor da análise até ser apagado pelo aplicativo ou pela retenção
+  configurada do serviço.</p>
+
+  <h2>Seus direitos (LGPD)</h2>
+  <p>Os dados das suas conversas estão sob seu controle, no seu aparelho. Para
+  o áudio enviado ao Me Protect, você pode pedir acesso, correção ou exclusão
+  pelos contatos abaixo.</p>
+
+  <h2>Menores</h2>
+  <p>O aplicativo não é dirigido a menores de 13 anos.</p>
+
+  <h2>Mudanças nesta política</h2>
+  <p>Se a política mudar, a versão nova é publicada nesta mesma página, com a
+  data de atualização no topo, e o histórico fica no repositório do projeto.</p>
+
+  <h2>Contato</h2>
+  <ul>
+    <li>Desenvolvedor: Juan Mathews Rebello Santos</li>
+    <li>E-mail: <a href="mailto:contato@juanmathewsrebellosantos.com">contato@juanmathewsrebellosantos.com</a></li>
+    <li>Código-fonte: <a href="https://github.com/ohackercego/aurora-social">github.com/ohackercego/aurora-social</a></li>
+  </ul>
+
+  <p><a href="https://ohackercego.github.io/aurora-social/">Voltar para a página do Aurora Social</a></p>
+</main>
+<footer>
+  <div class="conteudo">Aurora Social: software livre (GPL-3.0-or-later), sem
+  anúncios nem telemetria.</div>
+</footer>
+</body>
+</html>
