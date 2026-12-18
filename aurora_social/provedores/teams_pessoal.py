@@ -98,24 +98,28 @@ class ProvedorTeamsPessoal(Provedor):
         return bool(self._js(js))
 
     def escrever_e_enviar(self, texto):
-        """Escreve na caixa do chat e clica em Enviar."""
-        import json as _json
-        js = """
+        """Foca a caixa, digita como teclado de verdade e aperta Enter.
+
+        Evento de JavaScript não entrega a mensagem no Teams (o texto some da
+        caixa e não chega na conversa); o CDP `Input.insertText` +
+        `Input.dispatchKeyEvent` é a entrada real.
+        """
+        if self.motor is None:
+            return False
+        focado = self._js("""
         (() => {
-          const t = %s;
           const caixas = [...document.querySelectorAll('[contenteditable=true],[role=textbox],textarea')];
-          const caixa = caixas.find(e => (e.getAttribute('aria-label')||'').toLowerCase().match(/mensagem|message|digite|type/)) || caixas[0];
+          const caixa = caixas.find(e => /mensagem|message|digite|type/i.test(e.getAttribute('aria-label')||'')) || caixas[0];
           if (!caixa) return '';
           caixa.focus();
-          document.execCommand('insertText', false, t);
-          const rot = caixa.innerText || caixa.value || '';
-          const btn = [...document.querySelectorAll('button,[role=button]')]
-            .find(e => /^(enviar|send)$/i.test(((e.getAttribute('aria-label')||e.innerText||'').trim())));
-          if (btn) btn.click();
-          return rot.slice(0, 120);
+          return (caixa.getAttribute('aria-label') || 'caixa');
         })()
-        """ % _json.dumps(texto)
-        return self._js(js)
+        """)
+        if not focado:
+            return False
+        if not self.motor.digitar_texto(texto):
+            return False
+        return bool(self.motor.pressionar_tecla("Enter"))
 
     def abrir_reuniao(self):
         """Clica em 'Reunir agora' (cria a reunião na página do Teams)."""
@@ -138,6 +142,22 @@ class ProvedorTeamsPessoal(Provedor):
 
     def chats(self, limite=50):
         return [{"id": t, "topic": t} for t in self.corpo_dos_chats()[:limite]]
+
+    def abrir_conversa(self, nome):
+        """Clica na conversa [nome] na lista lateral da página."""
+        import json as _json
+        js = """
+        (() => {
+          const alvo = %s;
+          const itens = [...document.querySelectorAll('[role=listitem],[role=treeitem],li')];
+          for (const it of itens) {
+            const rot = (it.getAttribute('aria-label') || it.innerText || '').trim();
+            if (rot.startsWith(alvo)) { it.click(); return rot.slice(0, 80); }
+          }
+          return '';
+        })()
+        """ % _json.dumps(nome)
+        return bool(self._js(js))
 
     # -------------------------------------------------- interface Provedor
     def iniciar(self):

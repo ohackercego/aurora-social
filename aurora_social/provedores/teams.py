@@ -183,11 +183,18 @@ class ProvedorTeams(Provedor):
         return self._rodar("auth", "switch", nome) is not None
 
     def iniciar_sessao(self, device_code=False):
-        """Login institucional (work/school). device_code mostra o código."""
-        args = ["auth", "login"]
+        """Login institucional pelo Graph.
+
+        O token vem de um login OAuth 2.0 legítimo do Microsoft Graph (a CLI
+        oficial é usada só para o que a Teams API não cobre, como os escopos
+        que o Graph não expõe ao usuário). Sem login, o Graph responde 401.
+        """
         if device_code:
-            args.append("--device-code")
-        return self._rodar(*args, timeout=600) is not None
+            # caminho complementar: a CLI faz o fluxo de código de dispositivo
+            args = ["auth", "login", "--device-code"]
+            return self._rodar(*args, timeout=600) is not None
+        # caminho principal: o navegador do OAuth do Graph da própria CLI
+        return self._rodar("auth", "login", timeout=600) is not None
 
     def entrar_pessoal(self, visivel=False):
         """Conta pessoal (Teams Free): o Graph/IC3 da CLI só aceita conta

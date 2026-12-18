@@ -226,6 +226,51 @@ class MotorNavegador:
             return None
         return (resultado.get("result") or {}).get("value")
 
+    # ------------------------------------------------- entrada de verdade
+    def digitar_texto(self, texto, espera=10):
+        """Digita no elemento em foco como um teclado de verdade.
+
+        `Input.insertText` insere o texto no campo focado pelo mesmo caminho
+        do teclado (não um evento JS), e é o que o Teams aceita.
+        """
+        if not self._ws or not self._loop:
+            return False
+        coro = self._enviar("Input.insertText", {"text": texto})
+        try:
+            return asyncio.run_coroutine_threadsafe(
+                coro, self._loop).result(timeout=espera) is not None
+        except Exception as exc:               # noqa: BLE001
+            log.warning("insertText falhou: %s", exc)
+            return False
+
+    def pressionar_tecla(self, tecla="Enter", espera=10):
+        """Pressiona uma tecla de verdade pelo CDP (keyDown + keyUp).
+
+        O Teams ignora KeyboardEvent de JavaScript; a tecla pelo protocolo
+        é o que um teclado físico manda.
+        """
+        if not self._ws or not self._loop:
+            return False
+        codigos = {"Enter": (13, "Enter", "\r"), "Escape": (27, "Escape", ""),
+                   "Tab": (9, "Tab", "")}
+        vk, code, texto = codigos.get(tecla, (13, tecla, ""))
+        base = {"key": tecla, "code": code, "windowsVirtualKeyCode": vk,
+                "nativeVirtualKeyCode": vk}
+
+        async def enviar():
+            await self._enviar("Input.dispatchKeyEvent",
+                               dict(base, type="keyDown", text=texto or None))
+            await self._enviar("Input.dispatchKeyEvent",
+                               dict(base, type="keyUp"))
+            return True
+
+        try:
+            return asyncio.run_coroutine_threadsafe(
+                enviar(), self._loop).result(timeout=espera)
+        except Exception as exc:               # noqa: BLE001
+            log.warning("tecla %s falhou: %s", tecla, exc)
+            return False
+
     # ------------------------------------------------------------ ações
     def clicar(self, acao):
         """Clica o botão da [acao] (microfone, tela, mão...) pelo aria-label."""
