@@ -1011,6 +1011,7 @@ class Janela(wx.Frame):
              "Próxima menção ou res&posta a mim")
         item(m_ir, "ir_citacao_anterior",
              "Menção ou resposta a mim an&terior")
+        item(m_ir, "ir_navegador", "Ir para o &navegador interno")
         item(m_ir, "mostrar_oculta",
              "Mostrar a janela &oculta\tCtrl+Shift+O")
 
@@ -1307,6 +1308,13 @@ class Janela(wx.Frame):
                 chave, (grupo + ": " if grupo else "") + self._base_menu[chave],
                 categorias.get(self._menu_do_item[chave], "Menu"),
                 self._padrao_menu[chave])
+        # atalhos de dentro do navegador interno (a janela dele os le daqui)
+        self.atalhos.registrar(
+            "navegador_copiar_link", "Copiar o link da página atual (dentro "
+            "do navegador interno)", "Navegador interno", "")
+        self.atalhos.registrar(
+            "navegador_endereco", "Ir para um endereço (dentro do navegador "
+            "interno)", "Navegador interno", "")
         self.atalhos.registrar(
             "mostrar_janela", "Chamar o TeleZapp quando ele está em segundo "
             "plano (atalho global)", "Geral", "")
@@ -1416,6 +1424,7 @@ class Janela(wx.Frame):
             "postar_status": lambda e: self._postar_status(),
             "inserir_emoji": lambda e: self._inserir_emoji(),
             "ortografia": lambda e: self._verificar_ortografia(),
+            "ir_navegador": lambda e: self._ir_para_navegador(),
             "ir_respondida": lambda e: self._ir_para_respondida(),
             "ir_citacao_proxima": lambda e: self._ir_para_citacao(True),
             "ir_citacao_anterior": lambda e: self._ir_para_citacao(False),
@@ -2203,6 +2212,11 @@ class Janela(wx.Frame):
         lista e os detalhes: abrir ou reproduzir, baixar ou salvar, copiar e
         a inteligencia artificial (sem o "de novo", que fica no menu)."""
         acoes = self._opcoes_midia(x)
+        if acoes and self.audio is not None and self.audio[0] == x.chave                 and not self.audio[1].terminou:
+            # este audio e o que esta tocando: o botao pausa (ou continua),
+            # como o Enter na mesma mensagem, em vez de recomecar
+            acoes[0] = ("Pausar" if self.audio[1].tocando else "Continuar",
+                        acoes[0][1])
         if acoes:
             acoes.append(("Copiar " + m.NOMES_TIPOS[x.tipo],
                           lambda: self._copiar_conteudo(x, "midia", "")))
@@ -12590,6 +12604,15 @@ class Janela(wx.Frame):
             self, "Depurar conversa", texto, self._area_de_transferencia,
             self._salvar_depuracao)
 
+    def _ir_para_navegador(self):
+        """Abre o navegador interno, ja pedindo o endereco a visitar."""
+        from telezapp.interface import navegador
+        if not navegador.disponivel():
+            self.fala.falar("O navegador interno não está disponível neste "
+                            "computador.", interromper=True)
+            return
+        navegador.JanelaNavegador(None, "about:blank", pedir_endereco=True)
+
     def _ir_para_respondida(self):
         """Leva a selecao para a mensagem a que a selecionada responde."""
         x = self._mensagem_selecionada()
@@ -14354,6 +14377,7 @@ class Janela(wx.Frame):
             motor.alternar()
             self.fala.falar("Tocando" if motor.tocando else "Pausado",
                             interromper=True)
+            self._atualizar_botoes()
             return True
         self._parar_audio(falar=False)
         try:
@@ -14386,6 +14410,7 @@ class Janela(wx.Frame):
         if texto:
             self.fala.falar(texto, interromper=True)
         wx.CallLater(500, self._vigiar_audio, motor)
+        self._atualizar_botoes()
         return True
 
     def _marcar_ouvida(self, x):
@@ -14521,6 +14546,10 @@ class Janela(wx.Frame):
             log.exception("erro ao parar o áudio")
         if falar:
             self.fala.falar("Áudio parado.", interromper=True)
+        try:
+            self._atualizar_botoes()     # o botao volta a "Reproduzir"
+        except Exception:
+            log.exception("erro ao atualizar os botões da mídia")
         return True
 
     def _mostrar_midia(self, x, caminho):

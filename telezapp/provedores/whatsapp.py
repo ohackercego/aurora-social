@@ -589,6 +589,34 @@ def entradas_de_grupo(interna, texto=""):
     return entradas
 
 
+def opcoes_da_meta_ai(interna, texto):
+    """As opcoes numeradas ("1. ...", "2. ...") no fim de uma resposta da
+    Meta AI/Muse viram acoes de tipo "opcao_texto": escolher uma manda o texto
+    da opcao como mensagem. No app oficial sao botoes; aqui chegam so no texto
+    (o log mostra a parte de texto com as chaves __typename e text, nada mais)."""
+    try:
+        if not interna.HasField("richResponseMessage"):
+            return []
+    except (ValueError, AttributeError):
+        return []
+    achadas = []
+    for linha in reversed((texto or "").splitlines()):
+        if not linha.strip():
+            if achadas:
+                break
+            continue
+        c = re.match(r"^\s*(\d{1,2})[.)]\s+(\S.*)$", linha)
+        if not c:
+            break
+        achadas.append((int(c.group(1)), c.group(2).strip()))
+    achadas.reverse()
+    if len(achadas) < 2 or [n for n, _ in achadas] != \
+            list(range(1, len(achadas) + 1)):
+        return []
+    return [{"tipo": "opcao_texto", "rotulo": "%d. %s" % (n, t), "texto": t}
+            for n, t in achadas]
+
+
 def mencoes_do_contexto(ctx):
     """[{'jid': ...}] de quem foi mencionado (@) na mensagem; os nomes sao
     achados depois, pelo provedor, que tem acesso aos contatos."""
@@ -1214,6 +1242,17 @@ def _texto_da_resposta_unificada(dados):
                     log.info("parte da Meta AI %s: %s", p.get("__typename"),
                              json.dumps(forma_sem_textos(p),
                                         ensure_ascii=False)[:2500])
+                else:
+                    # so as chaves da parte de texto: as opcoes de resposta
+                    # (1., 2.) podem vir em campos ao lado do texto
+                    log.info("parte de texto da Meta AI: chaves=%s forma=%s",
+                             sorted(p), json.dumps(
+                                 {k: v for k, v in forma_sem_textos(p).items()
+                                  if k != "text"}, ensure_ascii=False)[:1500])
+        log.info("resposta da Meta AI, passthrough_payload: %s",
+                 json.dumps(forma_sem_textos(
+                     resposta.get("passthrough_payload")),
+                     ensure_ascii=False)[:2500])
     except Exception:
         pass
     for secao in resposta.get("sections") or []:
@@ -1472,7 +1511,15 @@ def conteudo_de(interna):
             x.CallType.Name(x.callType)), 0, "", 0
     if "richResponseMessage" in presentes:
         _forma_da_resposta_rica(interna.richResponseMessage)
-        texto = _texto_da_meta_ai(interna.richResponseMessage)
+        try:
+            from google.protobuf.json_format import MessageToDict
+            log.info("mensagem da Meta AI: campos=%s contexto=%s",
+                     sorted(presentes), json.dumps(forma_sem_textos(
+                         MessageToDict(interna.messageContextInfo)),
+                         ensure_ascii=False)[:1500])
+        except Exception:
+            pass
+        texto =_texto_da_meta_ai(interna.richResponseMessage)
         if texto:
             return m.TEXTO, texto, 0, "", 0
     texto = texto_estruturado(interna, presentes)
@@ -1550,7 +1597,8 @@ def converter(evento, conta_id, conversa_id, autor=""):
     m.guardar_extras(msg, botoes=botoes_do_whatsapp(interna_),
                      mencoes=mencoes_do_contexto(ctx) +
                      contatos_da_mensagem(interna_),
-                     acoes=acoes_ + entradas_de_grupo(interna_, msg.texto),
+                     acoes=acoes_ + entradas_de_grupo(interna_, msg.texto) +
+                     opcoes_da_meta_ai(interna_, msg.texto),
                      original=original_com_acoes(interna_, acoes_),
                      previa=previa_do_whatsapp(interna_))
     enquete_ = enquete_do_whatsapp(interna_)
@@ -1742,7 +1790,8 @@ def converter_historico(wmi, conta_id, conversa_id, autor=""):
     m.guardar_extras(msg, botoes=botoes_do_whatsapp(interna_),
                      mencoes=mencoes_do_contexto(ctx) +
                      contatos_da_mensagem(interna_),
-                     acoes=acoes_ + entradas_de_grupo(interna_, msg.texto),
+                     acoes=acoes_ + entradas_de_grupo(interna_, msg.texto) +
+                     opcoes_da_meta_ai(interna_, msg.texto),
                      original=original_com_acoes(interna_, acoes_),
                      previa=previa_do_whatsapp(interna_))
     enquete_ = enquete_do_whatsapp(interna_)
@@ -6513,9 +6562,16 @@ class ProvedorWhatsApp(Provedor):
                     # elas ficaria o numero no lugar do nome
                     x.texto = novo[1] or ""
                     editada = desembrulhar(p.editedMessage)
+                    # a Meta AI/Muse escreve a resposta aos poucos, por
+                    # edicoes da mesma mensagem: nao e uma edicao de verdade
                     m.atualizar_extras(
-                        x, editada=True,
+                        x, editada=not cid.endswith("@bot"),
                         mencoes=mencoes_do_contexto(_contexto(editada)))
+                    opcoes = opcoes_da_meta_ai(editada, x.texto)
+                    if opcoes:
+                        antigas = [a for a in m.extras_de(x)["acoes"]
+                                   if a.get("tipo") != "opcao_texto"]
+                        m.atualizar_extras(x, acoes=antigas + opcoes)
                     self._enriquecer_mencoes(x)
                 self._alterar(cid, alvo, editar, "editada")
                 return True
@@ -7963,6 +8019,12 @@ class ProvedorWhatsApp(Provedor):
     def responder_acao(self, msg, acao):
         """Toca um botao de resposta (ou escolhe uma opcao de lista) de uma
         mensagem de empresa: manda a resposta citando a mensagem."""
+        if acao.get("tipo") == "opcao_texto":
+            # opcao numerada da Meta AI/Muse: e so uma mensagem de texto
+            log.info("opção da Meta AI escolhida: %s",
+                     acao.get("rotulo", "")[:80])
+            self.enviar_texto(msg.conversa_id, acao.get("texto", ""))
+            return
         descricao = "tipo=%s id=%r indice=%s" % (
             acao.get("tipo"), acao.get("id"), acao.get("indice"))
         log.info("resposta de botão: %s", descricao)
