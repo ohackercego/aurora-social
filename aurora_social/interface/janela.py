@@ -2876,7 +2876,7 @@ class Janela(wx.Frame):
                     self.motor_navegador = MotorNavegador()
                 if p is not None:
                     p.motor = self.motor_navegador
-                    p.entrar_pessoal(visivel=True)
+                    p.entrar_pessoal(visivel=False)
                 self._ajustar_menu_por_contas()
                 self.fala.falar("Abrindo a página do Teams para entrar.",
                                 interromper=True)
@@ -9205,7 +9205,7 @@ class Janela(wx.Frame):
         if r == wx.NO:
             # conta pessoal: a página do Teams no navegador VISÍVEL (o login,
             # o código e o MFA são do usuário, na tela dele)
-            url = p.entrar_pessoal(visivel=True)
+            url = p.entrar_pessoal(visivel=False)
             self.fala.falar("Abrindo a página do Teams para você entrar. "
                             "Depois de entrar, use Mostrar a janela da "
                             "chamada no menu Chamadas.", interromper=True)
