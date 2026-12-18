@@ -2847,18 +2847,14 @@ class Janela(wx.Frame):
     @seguro
     def adicionar_conta(self, servico):
         if servico == "teams":
-            # O login do Teams acontece AQUI, ao adicionar a conta (nada de
-            # submenu em Ferramentas): institucional pela CLI ou pessoal pela
-            # página do Teams no navegador.
-            dlg = wx.MessageDialog(
-                self, "Como entrar no Teams?\n\nSim: conta institucional "
-                "(empresa ou escola).\nNão: conta pessoal (Teams Free).",
-                "Entrar no Teams", wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION)
+            from aurora_social.interface.dialogo_teams import DialogoLoginTeams
+            dlg = DialogoLoginTeams(self)
             try:
-                r = dlg.ShowModal()
+                escolha = dlg.ShowModal()
+                modo = dlg.modo
             finally:
                 dlg.Destroy()
-            if r == wx.ID_CANCEL:
+            if escolha != wx.ID_OK or not modo:
                 return
             antes = set(self.contas.provedores)
             if not self.contas.adicionar("teams"):
@@ -2868,14 +2864,13 @@ class Janela(wx.Frame):
             novas = set(self.contas.provedores) - antes
             p = self.contas.provedor(next(iter(novas))) if novas else None
             self._ajustar_menu_por_contas()
-            if r == wx.NO:
+            if modo == "pessoal":
                 # a página pessoal do Teams: login, código e MFA na tela
                 if self.motor_navegador is None:
                     from aurora_social.nucleo.chamada_navegador import MotorNavegador
                     self.motor_navegador = MotorNavegador()
-                    if p is not None:
-                        p.motor = self.motor_navegador
                 if p is not None:
+                    p.motor = self.motor_navegador
                     p.entrar_pessoal(visivel=True)
                 self.fala.falar("Abrindo a página do Teams para entrar.",
                                 interromper=True)

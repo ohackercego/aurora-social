@@ -45,7 +45,7 @@ def _cli_padrao():
 class ClienteGraph:
     """Chamadas ao Graph com o token da CLI do Teams e cache curto."""
 
-    def __init__(self, cli="", perfil="", timeout=30):
+    def __init__(self, cli="", perfil="", timeout=30, motor=None):
         self.cli = cli or _cli_padrao()
         self.perfil = perfil
         self.timeout = timeout
@@ -53,14 +53,60 @@ class ClienteGraph:
         self._expira = 0.0
         self._cache = {}
         self._cache_s = 30
+        # MotorNavegador (a página do Teams logada): fonte PRIMÁRIA do token.
+        # A CLI fica de reserva (integração complementar).
+        self.motor = motor
 
     # ------------------------------------------------------------- token
     def _token_valido(self):
         if self._token and time.time() < self._expira:
             return self._token
-        token, expira = self._ler_token()
+        token, expira = self._token_da_pagina()
+        if not token:
+            token, expira = self._ler_token()
         self._token, self._expira = token, expira
         return token
+
+    def _token_da_pagina(self):
+        """Token do Graph direto da página do Teams logada (motor CDP).
+
+        A página guarda os tokens MSAL no armazenamento local; leio a entrada
+        cujo escopo é graph.microsoft.com e devolvo só o token (o valor nunca
+        aparece em log). Sem motor ou sem entrada do Graph, devolve ("", 0).
+        """
+        if self.motor is None:
+            return "", 0.0
+        js = """
+        (() => {
+          for (const k of Object.keys(localStorage)) {
+            if (!/graph\\.microsoft\\.com/i.test(k)) continue;
+            try {
+              const v = JSON.parse(localStorage.getItem(k));
+              if (v && v.secret) return JSON.stringify({s: v.secret, e: v.expiresOn || ''});
+            } catch (e) {}
+          }
+          return '';
+        })()
+        """
+        bruto = self.motor.executar_js(js) or ""
+        if not bruto:
+            return "", 0.0
+        try:
+            dado = json.loads(bruto)
+        except ValueError:
+            return "", 0.0
+        token = dado.get("s") or ""
+        if not token:
+            return "", 0.0
+        expira = time.time() + 3000
+        try:                                    # "expiresOn" em epoch, às vezes string
+            valor = dado.get("e")
+            if valor:
+                n = float(valor)
+                expira = n / 1000 if n > 10_000_000_000 else n
+        except (TypeError, ValueError):
+            pass
+        return token, expira
 
     def _comando(self, *args):
         cmd = [self.cli, "--output", "json", "--quiet"]
