@@ -1,0 +1,19 @@
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Fri, 18 Dec 2026 21:52:03 +0000
+Label: Aurora Social
+Origin: ohackercego
+Suite: stable
+MD5Sum:
+ 6b05426db07f3e229e1abc24a99105ee              962 main/binary-amd64/Packages
+ c2bbc2cc71378451fc3e7c3aa9614679              581 main/binary-amd64/Packages.gz
+SHA1:
+ b18ff1fffc0e287460ecf8f6e22342d4375f0818              962 main/binary-amd64/Packages
+ b39594d1f106beda98874ad41d873e00f4804e5d              581 main/binary-amd64/Packages.gz
+SHA256:
+ 0acbb08a1ab35fea404d6065e44034cc63f04329b0e6d2538815da27dcdb50ec              962 main/binary-amd64/Packages
+ bfbf89a5fc79c696c8bbaa5e309b39f2f2df349bba84bf4ef701c736623294b9              581 main/binary-amd64/Packages.gz
+SHA512:
+ 61aef7549b5095f6966994df6e7af3e5d39986d1fd28dc70b338de51553ad1078d86875bbffa812d3c8082d1222b0a700e72a0c5c0136eb3f91c790cd20c20c6              962 main/binary-amd64/Packages
+ b9f6d56a4b7f0011c5a52b239d7d80014eaf3202471165fc090d6f5317ffd23ca21a3506b1f97a732945de5300530284956012944b0dc1adeaaa9a835b85cbc1              581 main/binary-amd64/Packages.gz
