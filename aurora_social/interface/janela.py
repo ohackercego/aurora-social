@@ -9637,6 +9637,10 @@ class Janela(wx.Frame):
                   self.botao_meet_entrar, self.botao_meet_atualizar):
             if c.IsShown() != tem:
                 c.Show(tem)
+        # a árvore de reuniões SUBSTITUI a lista de conversas (como a do
+        # Discord e a do Teams): sem isso as duas aparecem ao mesmo tempo
+        if self.lista_conv.IsShown() != (not tem):
+            self.lista_conv.Show(not tem)
         self.Layout()
         if tem:
             self._popular_arvore_meet()
@@ -9801,9 +9805,15 @@ class Janela(wx.Frame):
                 return
         finally:
             dlg.Destroy()
-        self._teams_rodar("Encerrar a reunião",
-                          lambda: "encerrada" if prov.encerrar(
-                              dados.get("space") or "") is not None else "falhou")
+        def encerrar():
+            # a API só encerra conferências ativas E de spaces criados pelo
+            # app: sem uma, ela responde 400 (NO_ACTIVE_CONFERENCE) ou 403
+            espaco = dados.get("space") or ""
+            if prov.encerrar(espaco) is not None:
+                return "encerrada"
+            return ("não há conferência ativa nessa reunião, ou ela não foi "
+                    "criada por este app (a API só encerra as do app)")
+        self._teams_rodar("Encerrar a reunião", encerrar)
 
     def _meet_criar(self, evento=None):
         cid, prov = self._conta_meet_da_vista()
