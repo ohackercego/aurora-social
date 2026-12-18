@@ -354,7 +354,13 @@ class Contas:
                          config.mascarar_telefone(conta.telefone))
         elif isinstance(e, ev.EstadoConta) and e.estado == ev.PRECISA_LOGIN \
                 and e.conta_id in self._novas:
-            # login de conta nova cancelado: desliga e esquece
+            # Conta nova sem login (o usuário fechou o pareamento) é
+            # descartada. Exceção: o Teams, cujo login é OAuth no navegador
+            # e pode continuar aberto esperando o usuário aprovar.
+            if getattr(self.provedores.get(e.conta_id), "servico", "") == "teams":
+                log.info("conta Teams nova aguardando o login no navegador: %s",
+                         e.conta_id)
+                return
             self._novas.discard(e.conta_id)
             p = self.provedores.pop(e.conta_id, None)
             self.contas.pop(e.conta_id, None)

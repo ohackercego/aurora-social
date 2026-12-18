@@ -128,12 +128,32 @@ class ProvedorTeamsPessoal(Provedor):
         return self.clicar("reunir")
 
     def corpo_dos_chats(self):
-        """Títulos dos chats na lista lateral (para as conversas)."""
-        return self._js("""
-        [...document.querySelectorAll('[role=listitem],[role=treeitem]')]
-          .map(e => (e.getAttribute('aria-label')||e.innerText||'').trim().split('\\n')[0])
-          .filter(Boolean).slice(0, 30)
-        """) or []
+        """Títulos dos chats na lista lateral (para as conversas).
+
+        A lista do Teams Free não usa role=listitem: os chats aparecem como
+        linhas clicáveis ("Favoritos", "Chats", nomes). Lê os títulos pelos
+        seletores que o Teams usa hoje e cai no texto da lista quando faltam.
+        """
+        titulos = self._js("""
+        (() => {
+          const vistos = [];
+          const push = t => { t = (t || '').trim(); if (t && !vistos.includes(t)) vistos.push(t); };
+          // a árvore de conversas do Teams Free é [role=tree][aria-label=Chats]
+          const arv = document.querySelector('[role=tree]');
+          if (!arv) return [];
+          arv.querySelectorAll('[role=treeitem]').forEach(e => {
+            const rot = (e.getAttribute('aria-label') || e.innerText || '').split('\\n')[0];
+            push(rot);
+          });
+          return vistos.slice(0, 30);
+        })()
+        """)
+        if titulos:
+            return titulos
+        # último recurso: a primeira coluna do texto do corpo
+        texto = self._js("document.body && document.body.innerText") or ""
+        return [linha.strip() for linha in texto.split("\n")[1:40]
+                if linha.strip()][:20]
 
     # a árvore da janela chama estes dois: no Teams pessoal são as conversas
     # da página (não há equipes/canais separados como no Teams institucional)
