@@ -19,12 +19,13 @@ import wx
 
 class DialogoLoginTeams(wx.Dialog):
 
-    def __init__(self, pai):
+    def __init__(self, pai, client_id_atual=""):
         super().__init__(pai, title="Entrar no Microsoft Teams")
         self.modo = ""
-        self._montar()
+        self.client_id = ""
+        self._montar(client_id_atual)
 
-    def _montar(self):
+    def _montar(self, client_id_atual):
         painel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
 
