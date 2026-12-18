@@ -9,7 +9,7 @@ dentro do app (o SSO e o MFA acontecem na página da Microsoft): ver
 aurora_social/provedores/graph.py.
 
 Conta pessoal (Teams Free) NÃO usa este provedor: o Graph não aceita token de
-consumidor. Ela vai pelo navegador (aurora_social/provedores/teams_pessoal.py).
+consumidor: só conta institucional entra pelo Graph.
 """
 
 import logging

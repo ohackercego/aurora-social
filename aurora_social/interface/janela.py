@@ -2851,36 +2851,6 @@ class Janela(wx.Frame):
             if escolha is None:
                 return
             modo, client_id = escolha
-            if modo == "pessoal":
-                # uma conta pessoal só: reusa a existente (a fábrica manda
-                # ids com 'pessoal' para o provedor da página).
-                existentes = [c for c in self.cfg.contas()
-                              if c.get("servico") == "teams"
-                              and "pessoal" in str(c.get("id"))]
-                if not existentes:
-                    antes = set(self.contas.provedores)
-                    if not self.contas.adicionar("teams"):
-                        wx.MessageBox("Não foi possível criar a conta do Teams.",
-                                      NOME, wx.OK | wx.ICON_WARNING, self)
-                        return
-                    novas = set(self.contas.provedores) - antes
-                    criada = next(iter(novas)) if novas else ""
-                    if criada:
-                        self.cfg.salvar_conta({"id": "teams-pessoal",
-                                              "servico": "teams",
-                                              "nome": "Teams pessoal"})
-                        self.cfg.remover_conta(criada)
-                p = self.contas.provedor("teams-pessoal") if self.contas else None
-                if self.motor_navegador is None:
-                    from aurora_social.nucleo.chamada_navegador import MotorNavegador
-                    self.motor_navegador = MotorNavegador()
-                if p is not None:
-                    p.motor = self.motor_navegador
-                    p.entrar_pessoal(visivel=False)
-                self._ajustar_menu_por_contas()
-                self.fala.falar("Abrindo a página do Teams para entrar.",
-                                interromper=True)
-                return
             # institucional: o client id (app do Entra) vai para a conta e o
             # OAuth de código de dispositivo abre na janela
             if not client_id:
@@ -9201,14 +9171,6 @@ class Janela(wx.Frame):
         finally:
             dlg.Destroy()
         if r == wx.ID_CANCEL:
-            return
-        if r == wx.NO:
-            # conta pessoal: a página do Teams no navegador VISÍVEL (o login,
-            # o código e o MFA são do usuário, na tela dele)
-            url = p.entrar_pessoal(visivel=False)
-            self.fala.falar("Abrindo a página do Teams para você entrar. "
-                            "Depois de entrar, use Mostrar a janela da "
-                            "chamada no menu Chamadas.", interromper=True)
             return
         # institucional: a CLI abre o navegador sozinha e mostra o código
         self._teams_rodar(

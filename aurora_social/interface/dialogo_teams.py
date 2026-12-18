@@ -8,8 +8,6 @@ Dois botões em vez de Sim/Não, com o texto que explica cada caminho:
   escola). O login, o SSO e o MFA acontecem na página da Microsoft, no
   navegador; o app nunca vê a senha. Alguns tenants pedem aprovação do
   administrador para o aplicativo.
-- Entrar com conta pessoal: a página do Teams Free (teams.live.com), também
-  no navegador, com o login/MFA na tela.
 
 Acessibilidade: rótulos completos, navegação por Tab, foco no primeiro botão
 e o texto descritivo lido pelo leitor de tela.
@@ -38,8 +36,8 @@ class DialogoLoginTeams(wx.Dialog):
                   "Conta institucional: usa a API do Microsoft Graph, que "
                   "não aceita contas pessoais. Se a sua organização exigir, "
                   "um administrador precisa aprovar o aplicativo.\n\n"
-                  "Conta pessoal: abre o Teams Free, onde a conta pessoal "
-                  "entra normalmente.")
+                  "Conta pessoal: não é suportada aqui (o Graph só aceita "
+                  "conta institucional).")
         explicacao.Wrap(520)
         sizer.Add(explicacao, 0, wx.ALL | wx.EXPAND, 12)
 
@@ -52,10 +50,8 @@ class DialogoLoginTeams(wx.Dialog):
 
         self.botao_institucional = wx.Button(
             painel, wx.ID_ANY, "Entrar com conta &institucional (Graph)")
-        self.botao_pessoal = wx.Button(
-            painel, wx.ID_ANY, "Entrar com conta &pessoal (Teams Free)")
         self.botao_cancelar = wx.Button(painel, wx.ID_CANCEL, "Cancelar")
-        for b in (self.botao_institucional, self.botao_pessoal,
+        for b in (self.botao_institucional,
                   self.botao_cancelar):
             sizer.Add(b, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 12)
             b.Bind(wx.EVT_BUTTON, self._ao_clicar)
@@ -72,9 +68,6 @@ class DialogoLoginTeams(wx.Dialog):
         if botao is self.botao_institucional:
             self.modo = "institucional"
             self.client_id = self.campo_client_id.GetValue().strip()
-            self.EndModal(wx.ID_OK)
-        elif botao is self.botao_pessoal:
-            self.modo = "pessoal"
             self.EndModal(wx.ID_OK)
         else:
             self.EndModal(wx.ID_CANCEL)
