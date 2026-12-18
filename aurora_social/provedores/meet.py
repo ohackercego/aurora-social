@@ -340,12 +340,13 @@ class ProvedorMeet(Provedor):
 
     # --------------------------------------------------------- reuniões
     def criar_reuniao(self, titulo=""):
-        """POST /v2/spaces: cria uma reunião e devolve o link."""
-        corpo = {}
-        if titulo:
-            # o título é configurable via spaceConfig só em versões novas;
-            # o essencial (link) vem sempre
-            corpo = {"config": {"accessType": "OPEN"}}
+        """POST /v2/spaces: cria a reunião ABERTA (sem sala de espera).
+
+        accessType OPEN = quem tem o link entra sem pedir para participar,
+        como as salas do Discord/WhatsApp/Telegram. O Meet aplica o padrão
+        da organização quando o campo vai vazio (TRUSTED, com moderação).
+        """
+        corpo = {"config": {"accessType": "OPEN"}}
         return self._requisicao("POST", "/spaces", corpo)
 
     def codigo_do_link(self, link):
