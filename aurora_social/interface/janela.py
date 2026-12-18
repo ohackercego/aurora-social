@@ -9717,8 +9717,7 @@ class Janela(wx.Frame):
                             (e.get("text") or "")[:80]))
             except Exception as e:             # noqa: BLE001
                 linhas.append("Falhou ao ler: %s" % e)
-            wx.CallAfter(self._meet_mostrar_caixa, nome, "
-".join(linhas))
+            wx.CallAfter(self._meet_mostrar_caixa, nome, "\n".join(linhas))
 
         threading.Thread(target=trabalho, daemon=True).start()
 
