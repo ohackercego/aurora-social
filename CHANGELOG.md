@@ -7,6 +7,12 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.18.0
+
+- **Opções do Muse (Meta AI) viram ações**: o Muse não manda botões, só texto com linhas "1. …", "2. …". `opcoes_da_meta_ai` (`whatsapp.py`) lê essas linhas no fim do texto de uma `richResponseMessage` (mínimo 2, numeração 1..N) e as expõe como ações `opcao_texto`; escolher uma envia o texto da opção (`responder_acao`). O Muse escreve a resposta por edições (`protocolMessage` tipo 14), então o tratador de edição recalcula as opções, e conversas `@bot` deixam de ser marcadas como "editada". Confirmado ao vivo.
+- **Navegador interno**: item "Navegador interno" no menu Ir para; no menu Alt do navegador, "Ir para o endereço…" (campo de URL) e "Copiar o link da página atual". Os três têm slot de atalho personalizável, sem atalho padrão (os dois últimos na categoria "Navegador interno"). Confirmado ao vivo.
+- **Botão da mídia Pausar/Continuar**: com o foco no áudio que está tocando, o botão de mídia vira "Pausar" e, pausado, "Continuar" (`janela.py`). Confirmado ao vivo.
+
 ## 2026.12.17.0
 
 - **Contas juntas do mesmo contato**: opção `juntar_contas_do_mesmo_contato` (Mensagens, padrão desligada). `nucleo/contas_juntas.py` junta, na lista, as conversas individuais do WhatsApp cujo telefone é o mesmo em contas diferentes (soma das não lidas, mensagens das duas contas em ordem de hora); responder sai pela conta da mensagem e mensagem nova pergunta a conta. Fora da junção: busca ligada, arquivadas e trancadas. Sem teste ao vivo.
