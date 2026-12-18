@@ -22,13 +22,15 @@ log = logging.getLogger("aurora_social.contas")
 
 class Contas:
     def __init__(self, cfg, banco, barramento, pedir, credenciais_telegram,
-                 fabrica=None):
+                 fabrica=None, motor_navegador=None):
         """pedir(conta, etapa, erro) -> texto ou None (bloqueia a thread do
-        provedor). credenciais_telegram() -> (api_id, api_hash) ou None."""
+        provedor). credenciais_telegram() -> (api_id, api_hash) ou None.
+        motor_navegador: MotorNavegador (Meet/Teams) compartilhado, ou None."""
         self.cfg = cfg
         self.banco = banco
         self.barramento = barramento
         self.pedir = pedir
+        self.motor_navegador = motor_navegador
         self.credenciais_telegram = credenciais_telegram
         self.fabrica = fabrica or self._criar_provedor
         self.provedores = {}
@@ -81,6 +83,23 @@ class Contas:
             return ProvedorDiscord(
                 conta, self.barramento, self.banco, token=token,
                 pasta_sessoes=config.pasta_sessoes(conta.id))
+        if conta.servico == "teams":
+            from aurora_social.provedores.teams import ProvedorTeams
+            perfil = ""
+            for d in self.cfg.contas():
+                if d.get("id") == conta.id:
+                    perfil = d.get("perfil") or ""
+                    break
+            return ProvedorTeams(
+                conta, self.barramento, self.banco, perfil=perfil,
+                pasta_sessoes=config.pasta_sessoes(conta.id),
+                motor=self.motor_navegador)
+        if conta.servico == "meet":
+            from aurora_social.provedores.meet import ProvedorMeet
+            return ProvedorMeet(
+                conta, self.barramento, self.banco,
+                pasta_sessoes=config.pasta_sessoes(conta.id),
+                motor=self.motor_navegador)
         log.warning("serviço ainda sem suporte: %s", conta.servico)
         return None
 

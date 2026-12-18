@@ -35,6 +35,9 @@ EXTRAS = {
     "chamadas_telegram": ("ntgcalls", "pytgcalls", "py_tgcalls"),
     "imagem_video": ("opencv_python", "opencv_python_headless",
                      "opencv_contrib_python", "opencv_python_headless"),
+    # A CLI do Teams é um executável externo instalado pelo usuário/pipx:
+    # o pacote do Aurora não a embute (ela se atualiza sozinha).
+    "teams": (),
 }
 
 

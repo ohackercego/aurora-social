@@ -698,7 +698,9 @@ class FilaDeIA:
 
 # Serviços em que o menu é reduzido (só Discord e Signal escondem o que não
 # sabem fazer; Telegram e WhatsApp mantêm o menu sempre completo).
-SERVICOS_MENU_REDUZIDO = ("discord", "signal")
+# Teams e Meet entregam pela API só uma parte das ações (sem chat ao vivo
+# pela API, sem envio de texto no Meet), então entram na lista reduzida.
+SERVICOS_MENU_REDUZIDO = ("discord", "signal", "teams", "meet")
 
 # Itens do menu que dependem do serviço da conta em foco: chave do item ->
 # regra. O que não está aqui é geral (vale para qualquer conta).
@@ -964,6 +966,9 @@ class Janela(wx.Frame):
         self._proximo_chave = None    # audio que toca em sequencia
         self._seq_tocados = 0         # audios da sequencia atual, apos o 1o
         self.chamada = None           # nucleo.chamadas.Chamada em curso
+        # motor da chamada no navegador (Meet/Teams): Chrome oculto + CDP.
+        # Um só para a sessão; a página da chamada fica nele.
+        self.motor_navegador = None
         self._toque_ultima_interacao = time.monotonic()
         self.dlg_chamada = None       # DialogoChamada aberto
         self.em_andamento = {}        # (conta, grupo) -> id da chamada em
@@ -1214,6 +1219,18 @@ class Janela(wx.Frame):
              "Criar link de c&hamada de voz (experimental)")
         item(m_cham, "chamada_link_criar_video",
              "Criar link de chamada de víd&eo (experimental)")
+        m_cham.AppendSeparator()
+        # Chamada no navegador (Meet/Teams): a página roda oculta e estes
+        # itens clicam os botões dela (websocket do CDP).
+        item(m_cham, "chamada_nav_microfone", "Chamada do navegador: &microfone")
+        item(m_cham, "chamada_nav_camera", "Chamada do navegador: &câmera")
+        item(m_cham, "chamada_nav_tela", "Chamada do navegador: compar&tilhar tela")
+        item(m_cham, "chamada_nav_mao", "Chamada do navegador: &mão levantada")
+        item(m_cham, "chamada_nav_chat", "Chamada do navegador: &chat")
+        item(m_cham, "chamada_nav_legendas", "Chamada do navegador: l&egendas")
+        item(m_cham, "chamada_nav_participantes", "Chamada do navegador: &participantes")
+        item(m_cham, "chamada_nav_mostrar", "Chamada do navegador: &mostrar a janela")
+        item(m_cham, "chamada_nav_encerrar", "Chamada do navegador: encerr&ar")
         item(m_cham, "chamada_sala",
              "&Sala de espera da chamada por link... (experimental)")
         item(m_cham, "chamada_aprovacao",
@@ -1566,6 +1583,15 @@ class Janela(wx.Frame):
             "chamada_adicionar": lambda e: self._adicionar_participantes(),
             "chamada_link_entrar": lambda e: self._entrar_em_chamada_por_link(),
             "chamada_link_criar": lambda e: self._criar_link_de_chamada(),
+            "chamada_nav_microfone": lambda e: self._nav_clicar("microfone"),
+            "chamada_nav_camera": lambda e: self._nav_clicar("camera"),
+            "chamada_nav_tela": lambda e: self._nav_clicar("tela"),
+            "chamada_nav_mao": lambda e: self._nav_clicar("levantar_mao"),
+            "chamada_nav_chat": lambda e: self._nav_clicar("chat"),
+            "chamada_nav_legendas": lambda e: self._nav_clicar("legendas"),
+            "chamada_nav_participantes": lambda e: self._nav_clicar("participantes"),
+            "chamada_nav_mostrar": lambda e: self._nav_mostrar(),
+            "chamada_nav_encerrar": lambda e: self._nav_encerrar(),
             "chamada_sala": lambda e: self._sala_de_espera_da_chamada(),
             "chamada_aprovacao": lambda e: self._alternar_aprovacao(),
             "chamada_reagir": lambda e: self._reagir_na_chamada(),
@@ -8859,15 +8885,28 @@ class Janela(wx.Frame):
         return [c for c in self._contas_do_servico("whatsapp") if getattr(
             self.contas.provedor(c[0]), "suporta_chamada_por_link", False)]
 
+    def _contas_de_chamada_no_navegador(self):
+        """Contas Meet/Teams conectadas que abrem a chamada no navegador."""
+        achadas = []
+        for servico in ("meet", "teams"):
+            for c in self._contas_do_servico(servico):
+                p = self.contas.provedor(c[0]) if self.contas else None
+                if p is not None and getattr(p, "suporta_chamada_por_link", False):
+                    achadas.append(c)
+        return achadas
+
     def _conta_para_chamada_por_link(self):
         """(conta_id, provedor) ou (None, None), falando por que."""
         contas = self._contas_de_chamada_por_link()
         if not contas:
+            # Meet/Teams abrem a chamada no navegador (motor oculto)
+            contas = self._contas_de_chamada_no_navegador()
+        if not contas:
             bipe("erro")
             self.fala.falar(
-                "Chamadas por link não estão disponíveis. Confira se há uma "
-                "conta do WhatsApp conectada e se a caixa está marcada em "
-                "Configurações, Recursos experimentais.", interromper=True)
+                "Nenhuma conta de Meet, Teams ou WhatsApp conectada abre "
+                "chamada. Conecte uma em Configurações, Contas.",
+                interromper=True)
             return None, None
         conta_id = contas[0][0]
         if len(contas) > 1:
@@ -8878,11 +8917,80 @@ class Janela(wx.Frame):
         return conta_id, self.contas.provedor(conta_id)
 
     @seguro
+    def _nav_clicar(self, acao):
+        """Chamada no navegador (Meet/Teams): clica o botão da ação na aba
+        oculta. O clique roda no motor (thread própria), nunca aqui."""
+        motor = self.motor_navegador
+        if motor is None or not getattr(motor, "_ws", None):
+            bipe("erro")
+            self.fala.falar("Não há chamada do navegador aberta.",
+                            interromper=True)
+            return
+        feitos = motor.clicar(acao)
+        if feitos:
+            self.fala.falar("Botão de %s acionado." % acao.replace("_", " "),
+                            interromper=True)
+        else:
+            bipe("erro")
+            self.fala.falar("Não achei o botão de %s na página da chamada. "
+                            "Os nomes dos botões podem ter mudado."
+                            % acao.replace("_", " "), interromper=True)
+
+    @seguro
+    def _nav_mostrar(self):
+        motor = self.motor_navegador
+        if motor is None:
+            self.fala.falar("Não há chamada do navegador aberta.",
+                            interromper=True)
+            return
+        motor.mostrar()
+        self.fala.falar("Mostrando a janela da chamada.", interromper=True)
+
+    @seguro
+    def _nav_encerrar(self):
+        motor = self.motor_navegador
+        if motor is None:
+            self.fala.falar("Não há chamada do navegador aberta.",
+                            interromper=True)
+            return
+        motor.fechar()
+        self.motor_navegador = None
+        self.fala.falar("Chamada encerrada.", interromper=True)
+
+    @seguro
     def _entrar_em_chamada_por_link(self):
         """Menu Chamadas: pergunta o link da chamada e segue o mesmo caminho
-        de abrir o link de uma mensagem."""
+        de abrir o link de uma mensagem.
+
+        No Meet e no Teams a chamada é pelo navegador: o provedor sabe abrir
+        o link (ou o código da reunião) direto.
+        """
         conta_id, prov = self._conta_para_chamada_por_link()
         if prov is None:
+            return
+        if hasattr(prov, "entrar_chamada_por_link") and getattr(
+                prov, "servico", "") in ("meet", "teams"):
+            dlg = wx.TextEntryDialog(
+                self, "Cole o link ou o código da reunião:",
+                "Entrar em chamada por link")
+            try:
+                if dlg.ShowModal() != wx.ID_OK:
+                    return
+                texto = dlg.GetValue()
+            finally:
+                dlg.Destroy()
+            if not texto.strip():
+                return
+            # o motor (Chrome oculto + websocket do CDP) nasce aqui, uma vez
+            if self.motor_navegador is None:
+                from aurora_social.nucleo.chamada_navegador import MotorNavegador
+                self.motor_navegador = MotorNavegador()
+                prov.motor = self.motor_navegador
+            self.fala.falar("Abrindo a chamada no navegador.", interromper=True)
+            prov.entrar_chamada_por_link(texto)
+            self.fala.falar(
+                "Chamada aberta. Os botões de microfone, tela e mão ficam no "
+                "menu Chamadas.", interromper=True)
             return
         dlg = wx.TextEntryDialog(
             self, "Cole o link da chamada (call.whatsapp.com):",

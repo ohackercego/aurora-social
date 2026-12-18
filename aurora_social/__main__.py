@@ -458,7 +458,8 @@ def main():
         janela.vigiar_o_fim = _vigiar_o_fim
         etapa(log, "janela criada")
         janela.contas = Contas(cfg, banco, barramento, janela.pedir,
-                               janela.obter_credenciais_telegram)
+                               janela.obter_credenciais_telegram,
+                               motor_navegador=janela.motor_navegador)
         janela.midias = GerenteMidias(cfg, banco, barramento,
                                       janela.contas.provedor)
     except Exception:

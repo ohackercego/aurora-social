@@ -96,7 +96,8 @@ def test_reinstalar_com_menos_modulos_remove_os_arquivos(prog, tmp_path):
     assert not _existe(d, "_internal/livekit/rtc.pyd")
     assert _existe(d, "_internal/pytgcalls/x.pyc")
     assert pm.removidos(modulos.codigos(), pm.ler_lista(d)) == [
-        "chamadas_whatsapp", "signal", "discord", "imagem_video"]
+        "chamadas_whatsapp", "signal", "discord", "teams", "meet",
+        "imagem_video"]
 
 
 def test_instalar_pedindo_para_apagar_dados_deixa_a_marca(prog, tmp_path):
