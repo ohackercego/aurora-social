@@ -471,9 +471,8 @@ def main():
                 except OSError:
                     porta = 0
             janela.motor_navegador = MotorNavegador(
-                pasta_perfil=str(config.pasta_sessoes("teams-pessoal")
-                                / "chrome") if hasattr(config, "pasta_sessoes")
-                else "",
+                pasta_perfil=os.path.join(
+                    config.pasta_sessoes("teams-pessoal"), "chrome"),
                 porta=porta or None)
             etapa(log, "motor do navegador pronto (porta %s)" % (porta or "livre"))
         except Exception:

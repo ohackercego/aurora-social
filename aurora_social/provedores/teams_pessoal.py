@@ -131,6 +131,14 @@ class ProvedorTeamsPessoal(Provedor):
           .filter(Boolean).slice(0, 30)
         """) or []
 
+    # a árvore da janela chama estes dois: no Teams pessoal são as conversas
+    # da página (não há equipes/canais separados como no Teams institucional)
+    def equipes(self, limite=50):
+        return []
+
+    def chats(self, limite=50):
+        return [{"id": t, "topic": t} for t in self.corpo_dos_chats()[:limite]]
+
     # -------------------------------------------------- interface Provedor
     def iniciar(self):
         if self._rodando:
