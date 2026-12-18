@@ -2850,69 +2850,65 @@ class Janela(wx.Frame):
             escolha = self._teams_login()
             if escolha is None:
                 return
-            modo = escolha
-            # uma conta pessoal só (id fixo): o login é o mesmo navegador e
-            # duplicar criava contas sem sessão
+            modo, client_id = escolha
             if modo == "pessoal":
-                # uma conta pessoal só: reusa a existente (o id não importa,
-                # a fábrica manda ids com 'pessoal' para o provedor da página)
+                # uma conta pessoal só: reusa a existente (a fábrica manda
+                # ids com 'pessoal' para o provedor da página).
                 existentes = [c for c in self.cfg.contas()
                               if c.get("servico") == "teams"
-                              and ("pessoal" in str(c.get("id"))
-                                   or c.get("nome") == "Teams pessoal")]
-                if existentes:
-                    conta_id = existentes[0]["id"]
-                else:
+                              and "pessoal" in str(c.get("id"))]
+                if not existentes:
                     antes = set(self.contas.provedores)
                     if not self.contas.adicionar("teams"):
                         wx.MessageBox("Não foi possível criar a conta do Teams.",
                                       NOME, wx.OK | wx.ICON_WARNING, self)
                         return
                     novas = set(self.contas.provedores) - antes
-                    conta_id = next(iter(novas)) if novas else ""
-                    if conta_id:
+                    criada = next(iter(novas)) if novas else ""
+                    if criada:
                         self.cfg.salvar_conta({"id": "teams-pessoal",
                                               "servico": "teams",
                                               "nome": "Teams pessoal"})
-                        self.cfg.remover_conta(conta_id)
-                        conta_id = "teams-pessoal"
-            else:
-                antes = set(self.contas.provedores)
-                if not self.contas.adicionar("teams"):
-                    wx.MessageBox("Não foi possível criar a conta do Teams.",
-                                  NOME, wx.OK | wx.ICON_WARNING, self)
-                    return
-                novas = set(self.contas.provedores) - antes
-                p = self.contas.provedor(next(iter(novas))) if novas else None
+                        self.cfg.remover_conta(criada)
+                p = self.contas.provedor("teams-pessoal") if self.contas else None
+                if self.motor_navegador is None:
+                    from aurora_social.nucleo.chamada_navegador import MotorNavegador
+                    self.motor_navegador = MotorNavegador()
+                if p is not None:
+                    p.motor = self.motor_navegador
+                    p.entrar_pessoal(visivel=True)
                 self._ajustar_menu_por_contas()
-                self._teams_rodar(
-                    "Entrar no Teams (conta institucional)",
-                    lambda: "siga as instruções no navegador que abriu"
-                    if p is not None and p.iniciar_sessao(device_code=False)
-                    else "não entrou")
+                self.fala.falar("Abrindo a página do Teams para entrar.",
+                                interromper=True)
                 return
-            if not any(c.get("id") == "teams-pessoal" for c in self.cfg.contas()):
-                if not self.contas.adicionar("teams"):
-                    wx.MessageBox("Não foi possível criar a conta do Teams.",
-                                  NOME, wx.OK | wx.ICON_WARNING, self)
-                    return
-                for d in self.cfg.contas():     # id fixo para a pessoal
-                    if d.get("servico") == "teams" and d.get("id") != "teams-pessoal" \
-                            and not any(x.get("id") == "teams-pessoal" for x in self.cfg.contas()):
-                        self.cfg.salvar_conta({"id": "teams-pessoal", "servico": "teams",
-                                              "nome": "Teams pessoal"})
-                        break
-            p = self.contas.provedor("teams-pessoal") if self.contas else None
-            if self.motor_navegador is None:
-                from aurora_social.nucleo.chamada_navegador import MotorNavegador
-                self.motor_navegador = MotorNavegador()
+            # institucional: o client id (app do Entra) vai para a conta e o
+            # OAuth de código de dispositivo abre na janela
+            if not client_id:
+                wx.MessageBox(
+                    "Informe o id do aplicativo (client id) do Entra para "
+                    "entrar com a conta institucional.", NOME,
+                    wx.OK | wx.ICON_WARNING, self)
+                return
+            antes = set(self.contas.provedores)
+            if not self.contas.adicionar("teams"):
+                wx.MessageBox("Não foi possível criar a conta do Teams.",
+                              NOME, wx.OK | wx.ICON_WARNING, self)
+                return
+            novas = set(self.contas.provedores) - antes
+            p = self.contas.provedor(next(iter(novas))) if novas else None
             if p is not None:
-                p.motor = self.motor_navegador
-                p.entrar_pessoal(visivel=True)
+                for d in self.cfg.contas():
+                    if d.get("servico") == "teams" and "pessoal" not in str(d.get("id")):
+                        self.cfg.salvar_conta({**d, "client_id": client_id})
+                        break
+                p.graph.client_id = client_id
             self._ajustar_menu_por_contas()
-            self.fala.falar("Abrindo a página do Teams para entrar.",
-                            interromper=True)
+            self._teams_rodar(
+                "Entrar no Teams (conta institucional)",
+                lambda: "siga as instruções no navegador que abriu"
+                if p is not None and p.iniciar_sessao() else "não entrou")
             return
+
         token = ""
         if servico == "discord":
             from aurora_social.interface.discord_login import                 DialogoLoginDiscord
@@ -9123,16 +9119,22 @@ class Janela(wx.Frame):
 
     # ------------------------------------------------------- Microsoft Teams
     def _teams_login(self):
-        """Diálogo de entrada no Teams. Devolve 'pessoal', 'institucional'
-        ou None (cancelado)."""
+        """Diálogo de entrada no Teams. Devolve ('pessoal'|'institucional',
+        client_id) ou None (cancelado)."""
         from aurora_social.interface.dialogo_teams import DialogoLoginTeams
-        dlg = DialogoLoginTeams(self)
+        # o client id já salvo em alguma conta Teams aparece no campo
+        atual = ""
+        for d in self.cfg.contas():
+            if d.get("servico") == "teams" and d.get("client_id"):
+                atual = d["client_id"]
+                break
+        dlg = DialogoLoginTeams(self, client_id_atual=atual)
         try:
             escolha = dlg.ShowModal()
-            modo = dlg.modo
+            modo, client_id = dlg.modo, dlg.client_id
         finally:
             dlg.Destroy()
-        return modo if escolha == wx.ID_OK and modo else None
+        return (modo, client_id) if escolha == wx.ID_OK and modo else None
 
     def _provedor_teams(self, criar=False):
         """O provedor da conta Teams configurada ou, com [criar], de uma

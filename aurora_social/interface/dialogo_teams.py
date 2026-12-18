@@ -42,6 +42,13 @@ class DialogoLoginTeams(wx.Dialog):
         explicacao.Wrap(520)
         sizer.Add(explicacao, 0, wx.ALL | wx.EXPAND, 12)
 
+        rotulo = wx.StaticText(painel, label="Id do &aplicativo (client id) "
+                                           "do Entra, para a conta institucional:")
+        self.campo_client_id = wx.TextCtrl(painel, value=client_id_atual or "")
+        sizer.Add(rotulo, 0, wx.LEFT | wx.RIGHT, 12)
+        sizer.Add(self.campo_client_id, 0,
+                  wx.LEFT | wx.RIGHT | wx.BOTTOM | wx.EXPAND, 12)
+
         self.botao_institucional = wx.Button(
             painel, wx.ID_ANY, "Entrar com conta &institucional (Graph)")
         self.botao_pessoal = wx.Button(
@@ -57,12 +64,13 @@ class DialogoLoginTeams(wx.Dialog):
         externo.Add(painel, 1, wx.EXPAND)
         self.SetSizerAndFit(externo)
         self.SetEscapeId(wx.ID_CANCEL)
-        self.botao_institucional.SetFocus()
+        self.campo_client_id.SetFocus()
 
     def _ao_clicar(self, evento):
         botao = evento.GetEventObject()
         if botao is self.botao_institucional:
             self.modo = "institucional"
+            self.client_id = self.campo_client_id.GetValue().strip()
             self.EndModal(wx.ID_OK)
         elif botao is self.botao_pessoal:
             self.modo = "pessoal"
