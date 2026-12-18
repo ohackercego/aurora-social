@@ -90,6 +90,7 @@ class ProvedorTeams(Provedor):
         self._lock = threading.Lock()
         self._conversas = {}       # id -> Conversa (chats e canais)
         self._eu = ""
+        self._listener = None      # Popen do `listen` (webhooks), se ativo
 
     # ------------------------------------------------------------ processo
     def _comando(self, *args):
@@ -420,6 +421,110 @@ class ProvedorTeams(Provedor):
 
     def tags(self, equipe_id):
         return _lista(self._rodar("tag", "list", equipe_id), "tags")
+
+    # ------------------------------------- administração de equipe e canal
+    def criar_equipe(self, nome, descricao=""):
+        args = ["team", "create", "--name", nome]
+        if descricao:
+            args += ["--description", descricao]
+        return self._rodar(*args)
+
+    def arquivar_equipe(self, equipe_id, arquivar=True):
+        return self._rodar("team", "archive" if arquivar else "unarchive",
+                           equipe_id)
+
+    def membros_da_equipe_add(self, equipe_id, usuario_id, funcao="member"):
+        return self._rodar("team", "members", "add", equipe_id,
+                           "--user-id", usuario_id, "--role", funcao)
+
+    def membros_da_equipe_remove(self, equipe_id, membro_id):
+        return self._rodar("team", "members", "remove", equipe_id, membro_id)
+
+    def criar_canal(self, equipe_id, nome, descricao="", tipo="standard"):
+        args = ["channel", "create", equipe_id, "--name", nome]
+        if descricao:
+            args += ["--description", descricao]
+        if tipo and tipo != "standard":
+            args += ["--membership-type", tipo]
+        return self._rodar(*args)
+
+    def apagar_canal(self, equipe_id, canal_id):
+        return self._rodar("channel", "delete", equipe_id, canal_id, "--yes")
+
+    def membros_do_canal(self, equipe_id, canal_id):
+        return _lista(self._rodar("channel", "members", "list", equipe_id,
+                                  canal_id), "members")
+
+    # ------------------------------------------------- abas e apps do canal
+    def abas_do_canal(self, equipe_id, canal_id):
+        return _lista(self._rodar("tab", "list", "--team", equipe_id,
+                                  "--channel", canal_id), "tabs")
+
+    def criar_aba(self, equipe_id, canal_id, app_id, nome, content_url):
+        return self._rodar("tab", "create", "--team", equipe_id,
+                           "--channel", canal_id, "--app-id", app_id,
+                           "--name", nome, "--content-url", content_url)
+
+    def apagar_aba(self, equipe_id, canal_id, aba_id):
+        return self._rodar("tab", "delete", "--team", equipe_id,
+                           "--channel", canal_id, "--tab-id", aba_id)
+
+    def apps_da_equipe(self, equipe_id):
+        return _lista(self._rodar("app", "list", equipe_id), "apps")
+
+    def instalar_app(self, equipe_id, app_id):
+        return self._rodar("app", "install", equipe_id, "--app-id", app_id)
+
+    # --------------------------------------------- assinaturas (webhooks)
+    def assinaturas(self):
+        return _lista(self._rodar("subscribe", "list"), "subscriptions")
+
+    def criar_assinatura(self, recurso, webhook, tipos="created",
+                         expiracao="", estado=""):
+        """Assina mudanças de um recurso; o Teams chama [webhook].
+        As assinaturas do Graph expiram (máx. ~1h sem lifecycle URL)."""
+        args = ["subscribe", "create", "--resource", recurso,
+                "--change-type", tipos, "--webhook-url", webhook]
+        if expiracao:
+            args += ["--expiration", expiracao]
+        if estado:
+            args += ["--client-state", estado]
+        return self._rodar(*args)
+
+    def renovar_assinatura(self, assinatura_id, expiracao=""):
+        args = ["subscribe", "renew", assinatura_id]
+        if expiracao:
+            args += ["--expiration", expiracao]
+        return self._rodar(*args)
+
+    def apagar_assinatura(self, assinatura_id):
+        return self._rodar("subscribe", "delete", assinatura_id, "--yes")
+
+    def ouvir_notificacoes(self, porta=8080, estado=""):
+        """Sobe o listener de webhook da CLI em segundo plano.
+
+        Devolve o Popen (o chamador acompanha as linhas JSON do stdout).
+        Use `parar_listener` para encerrar.
+        """
+        args = [self._cli, "--output", "json", "listen", "--port", str(porta)]
+        if estado:
+            args += ["--client-state", estado]
+        proc = subprocess.Popen(
+            args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", errors="replace",
+            creationflags=_SEM_JANELA)
+        self._listener = proc
+        return proc
+
+    def parar_listener(self):
+        proc = getattr(self, "_listener", None)
+        if proc and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=4)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        self._listener = None
 
     # ------------------------------------------------------------- arquivos
     def listar_arquivos(self, equipe_id, canal_id):
