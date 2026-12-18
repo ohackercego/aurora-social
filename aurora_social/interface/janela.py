@@ -1386,41 +1386,6 @@ class Janela(wx.Frame):
         item(m_fer, "discord_sair_servidores",
              "S&air de servidores do Discord...")
         m_fer.AppendSeparator()
-        # --- Microsoft Teams: tudo o que a CLI oficial faz, pela janela ---
-        m_teams = wx.Menu()
-        item(m_teams, "teams_status", "&Status da sessão e do diagnóstico")
-        item(m_teams, "teams_entrar", "&Entrar (código no navegador)...")
-        item(m_teams, "teams_sair", "Sai&r da conta do Teams")
-        item(m_teams, "teams_perfis", "&Perfis (listar, usar, remover)...")
-        item(m_teams, "teams_config", "&Configuração e caminho do arquivo")
-        item(m_teams, "teams_capacidades", "O que a &CLI suporta")
-        m_teams.AppendSeparator()
-        item(m_teams, "teams_equipes", "Listar &equipes e canais...")
-        item(m_teams, "teams_pessoas", "Buscar &pessoas...")
-        item(m_teams, "teams_chat_novo", "Abrir conversa com uma &pessoa...")
-        item(m_teams, "teams_gravacoes", "Ver a minha &presença")
-        item(m_teams, "teams_estado_envio", "Ver as minhas &reuniões e links")
-        item(m_teams, "teams_criar_reuniao", "&Criar reunião...")
-        m_teams.AppendSeparator()
-        item(m_teams, "teams_arquivos_listar", "Listar &arquivos do canal...")
-        item(m_teams, "teams_arquivos_enviar", "Enviar arquivo ao canal...")
-        item(m_teams, "teams_arquivos_baixar", "Baixar arquivo do canal...")
-        m_teams.AppendSeparator()
-        # ações na MENSAGEM selecionada
-        item(m_teams, "teams_msg_responder", "Responder à mensagem selecionada...")
-        item(m_teams, "teams_msg_reagir", "Reagir à mensagem selecionada...")
-        item(m_teams, "teams_msg_editar", "Editar a mensagem selecionada...")
-        item(m_teams, "teams_msg_apagar", "Apagar a mensagem selecionada")
-        item(m_teams, "teams_msg_fixar", "Fixar ou desafixar a mensagem")
-        item(m_teams, "teams_msg_anexos", "Anexos da mensagem selecionada...")
-        m_teams.AppendSeparator()
-        item(m_teams, "teams_buscar_mensagens", "Buscar &mensagens...")
-        item(m_teams, "teams_buscar_equipes", "Buscar e&quipes...")
-        item(m_teams, "teams_tags", "Ver as &tags da equipe em foco...")
-        m_teams.AppendSeparator()
-        item(m_teams, "teams_instalar_cli", "Instalar ou atualizar a CLI do Teams")
-        m_fer.AppendSubMenu(m_teams, "Microsoft &Teams")
-        m_fer.AppendSeparator()
         item(m_fer, "abrir_atalhos", "Personalizar os &atalhos...")
         item(m_fer, "esconder_janela",
              "&Minimizar a janela e continuar em segundo plano")
@@ -1627,31 +1592,6 @@ class Janela(wx.Frame):
             "chamada_nav_participantes": lambda e: self._nav_clicar("participantes"),
             "chamada_nav_mostrar": lambda e: self._nav_mostrar(),
             "chamada_nav_encerrar": lambda e: self._nav_encerrar(),
-            "teams_status": lambda e: self._teams_status(),
-            "teams_entrar": lambda e: self._teams_entrar(),
-            "teams_sair": lambda e: self._teams_sair(),
-            "teams_perfis": lambda e: self._teams_perfis(),
-            "teams_config": lambda e: self._teams_config(),
-            "teams_capacidades": lambda e: self._teams_capacidades(),
-            "teams_equipes": lambda e: self._teams_equipes(),
-            "teams_pessoas": lambda e: self._teams_pessoas(),
-            "teams_chat_novo": lambda e: self._teams_chat_novo(),
-            "teams_gravacoes": lambda e: self._teams_gravacoes(),
-            "teams_estado_envio": lambda e: self._teams_estado_envio(),
-            "teams_criar_reuniao": lambda e: self._teams_criar_reuniao(),
-            "teams_arquivos_listar": lambda e: self._teams_arquivos("listar"),
-            "teams_arquivos_enviar": lambda e: self._teams_arquivos("enviar"),
-            "teams_arquivos_baixar": lambda e: self._teams_arquivos("baixar"),
-            "teams_msg_responder": lambda e: self._teams_msg("responder"),
-            "teams_msg_reagir": lambda e: self._teams_msg("reagir"),
-            "teams_msg_editar": lambda e: self._teams_msg("editar"),
-            "teams_msg_apagar": lambda e: self._teams_msg("apagar"),
-            "teams_msg_fixar": lambda e: self._teams_msg("fixar"),
-            "teams_msg_anexos": lambda e: self._teams_msg("anexos"),
-            "teams_buscar_mensagens": lambda e: self._teams_buscar("mensagens"),
-            "teams_buscar_equipes": lambda e: self._teams_buscar("equipes"),
-            "teams_tags": lambda e: self._teams_tags(),
-            "teams_instalar_cli": lambda e: self._teams_instalar_cli(),
             "chamada_sala": lambda e: self._sala_de_espera_da_chamada(),
             "chamada_aprovacao": lambda e: self._alternar_aprovacao(),
             "chamada_reagir": lambda e: self._reagir_na_chamada(),
@@ -2906,6 +2846,46 @@ class Janela(wx.Frame):
 
     @seguro
     def adicionar_conta(self, servico):
+        if servico == "teams":
+            # O login do Teams acontece AQUI, ao adicionar a conta (nada de
+            # submenu em Ferramentas): institucional pela CLI ou pessoal pela
+            # página do Teams no navegador.
+            dlg = wx.MessageDialog(
+                self, "Como entrar no Teams?\n\nSim: conta institucional "
+                "(empresa ou escola).\nNão: conta pessoal (Teams Free).",
+                "Entrar no Teams", wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION)
+            try:
+                r = dlg.ShowModal()
+            finally:
+                dlg.Destroy()
+            if r == wx.ID_CANCEL:
+                return
+            antes = set(self.contas.provedores)
+            if not self.contas.adicionar("teams"):
+                wx.MessageBox("Não foi possível criar a conta do Teams.",
+                              NOME, wx.OK | wx.ICON_WARNING, self)
+                return
+            novas = set(self.contas.provedores) - antes
+            p = self.contas.provedor(next(iter(novas))) if novas else None
+            self._ajustar_menu_por_contas()
+            if r == wx.NO:
+                # a página pessoal do Teams: login, código e MFA na tela
+                if self.motor_navegador is None:
+                    from aurora_social.nucleo.chamada_navegador import MotorNavegador
+                    self.motor_navegador = MotorNavegador()
+                    if p is not None:
+                        p.motor = self.motor_navegador
+                if p is not None:
+                    p.entrar_pessoal(visivel=True)
+                self.fala.falar("Abrindo a página do Teams para entrar.",
+                                interromper=True)
+            else:
+                self._teams_rodar(
+                    "Entrar no Teams (conta institucional)",
+                    lambda: "siga as instruções no navegador que abriu"
+                    if p is not None and p.iniciar_sessao(device_code=False)
+                    else "não entrou")
+            return
         token = ""
         if servico == "discord":
             from aurora_social.interface.discord_login import                 DialogoLoginDiscord
