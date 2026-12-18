@@ -100,7 +100,11 @@ class MotorNavegador:
         # nela: subir outro Chrome no mesmo perfil duplicaria a janela.
         ja_aberto = self._esperar_cdp(2)
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        if not ja_aberto:
+        if ja_aberto:
+            # A janela existe, mas pode estar sem a aba do Teams (ou em
+            # branco): abre a URL nela pela interface de abas do CDP.
+            self._abrir_aba(url)
+        else:
             args = [
                 binario,
                 "--remote-debugging-port=%d" % self.porta,
@@ -123,6 +127,20 @@ class MotorNavegador:
         if ok:
             self.abaixar(url)
         return ok
+
+    def _abrir_aba(self, url):
+        """Abre [url] numa aba nova pela interface de abas do CDP (PUT)."""
+        import urllib.parse
+        try:
+            req = urllib.request.Request(
+                "http://127.0.0.1:%d/json/new?%s"
+                % (self.porta, urllib.parse.quote(url, safe="")),
+                method="PUT")
+            urllib.request.urlopen(req, timeout=10).read()
+            return True
+        except Exception as exc:               # noqa: BLE001
+            log.warning("CDP não abriu a aba: %s", exc)
+            return False
 
     def _esperar_cdp(self, timeout):
         fim = time.time() + timeout
