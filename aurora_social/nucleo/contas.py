@@ -96,10 +96,15 @@ class Contas:
                 motor=self.motor_navegador)
         if conta.servico == "meet":
             from aurora_social.provedores.meet import ProvedorMeet
+            client_id = ""
+            for d in self.cfg.contas():
+                if d.get("id") == conta.id:
+                    client_id = d.get("client_id") or ""
+                    break
             return ProvedorMeet(
                 conta, self.barramento, self.banco,
                 pasta_sessoes=config.pasta_sessoes(conta.id),
-                motor=self.motor_navegador)
+                client_id=client_id, motor=self.motor_navegador)
         log.warning("serviço ainda sem suporte: %s", conta.servico)
         return None
 

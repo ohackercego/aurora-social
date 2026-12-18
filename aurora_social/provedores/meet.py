@@ -387,12 +387,85 @@ class ProvedorMeet(Provedor):
         """POST /v2/{space}:endActiveConference: encerra a reunião ativa."""
         return self._requisicao("POST", "/%s:endActiveConference" % space_id, {})
 
+    # ------------------------------------- 100% dos recursos da Meet API v2
+    # spaces (consultar/atualizar) e members (convidar/alterar/remover)
+    def obter_space(self, space_id):
+        return self._requisicao("GET", "/spaces/%s" % space_id)
+
+    def atualizar_space(self, space_id, config=None):
+        """PATCH /v2/spaces/{id}: muda accessType, entryPointAccess,
+        moderation etc. (com updateMask nos campos enviados)."""
+        corpo = {"config": config or {}}
+        campos = ",".join("config." + k for k in (config or {}))
+        return self._requisicao(
+            "PATCH", "/spaces/%s?updateMask=%s" % (space_id, campos), corpo)
+
+    def membros(self, space_id):
+        return self._requisicao("GET", "/spaces/%s/members" % space_id)
+
+    def convidar_membro(self, space_id, email, papel="MEMBER"):
+        """Cria o membro do space (convite por e-mail). Papel: MEMBER, HOST,
+        COHOST."""
+        return self._requisicao(
+            "POST", "/spaces/%s/members" % space_id,
+            {"email": email, "role": papel})
+
+    def alterar_membro(self, space_id, membro, papel):
+        nome = membro if "/" in str(membro) else "spaces/%s/members/%s" % (
+            space_id, membro)
+        return self._requisicao(
+            "PATCH", "/%s?updateMask=role" % nome, {"role": papel})
+
+    def remover_membro(self, space_id, membro):
+        nome = membro if "/" in str(membro) else "spaces/%s/members/%s" % (
+            space_id, membro)
+        return self._requisicao("DELETE", "/%s" % nome)
+
+    def convidar_membros_em_lote(self, space_id, membros):
+        """POST spaces/{id}/members:batchUpdate: [{email, role}, ...]."""
+        return self._requisicao(
+            "POST", "/spaces/%s/members:batchUpdate" % space_id,
+            {"requests": [{"member": {"email": m.get("email"),
+                                      "role": m.get("role", "MEMBER")}}
+                          for m in membros]})
+
+    # conferenceRecords: listar/consultar e filtrar por space ou por data
+    def historico(self, filtro="", limite=25):
+        caminho = "/conferenceRecords"
+        params = []
+        if filtro:
+            params.append("filter=" + urllib.parse.quote(filtro))
+        if limite:
+            params.append("pageSize=%d" % limite)
+        if params:
+            caminho += "?" + "&".join(params)
+        return self._requisicao("GET", caminho)
+
+    def registro(self, nome):
+        """Um conferenceRecord (nome completo 'conferenceRecords/...')."""
+        return self._requisicao("GET", "/%s" % nome.lstrip("/"))
+
     def participantes(self, conference_id):
         return self._requisicao(
             "GET", "/conferenceRecords/%s/participants" % conference_id)
 
-    def historico(self):
-        return self._requisicao("GET", "/conferenceRecords")
+    def sessoes_do_participante(self, conference_id, participant_id):
+        return self._requisicao(
+            "GET", "/conferenceRecords/%s/participants/%s/participantSessions"
+            % (conference_id, participant_id))
+
+    def gravacoes(self, conference_id):
+        return self._requisicao(
+            "GET", "/conferenceRecords/%s/recordings" % conference_id)
+
+    def transcricoes(self, conference_id):
+        return self._requisicao(
+            "GET", "/conferenceRecords/%s/transcripts" % conference_id)
+
+    def entradas_da_transcricao(self, conference_id, transcript_id):
+        return self._requisicao(
+            "GET", "/conferenceRecords/%s/transcripts/%s/entries"
+            % (conference_id, transcript_id))
 
     # -------------------------------------------------- interface Provedor
     def atualizar_conversas(self):

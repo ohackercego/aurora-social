@@ -2846,6 +2846,29 @@ class Janela(wx.Frame):
 
     @seguro
     def adicionar_conta(self, servico):
+        if servico == "meet":
+            # O Meet não usa telefone: pede o client id OAuth (do Google
+            # Cloud) e já abre o login do Google no navegador.
+            dlg = wx.TextEntryDialog(
+                self, "Id do cliente OAuth (Desktop) do Google Cloud:",
+                "Adicionar o Google Meet")
+            try:
+                if dlg.ShowModal() != wx.ID_OK:
+                    return
+                client_id = dlg.GetValue().strip()
+            finally:
+                dlg.Destroy()
+            dados = {"id": "meet-%s" % __import__("uuid").uuid4().hex[:8],
+                     "servico": "meet"}
+            if client_id:
+                dados["client_id"] = client_id
+            self.cfg.salvar_conta(dados)
+            self.contas.ativar(dados["id"]) if hasattr(self.contas, "ativar") else None
+            self._ajustar_menu_por_contas()
+            self.fala.falar(
+                "Conta do Meet criada. O login do Google abre no navegador "
+                "quando a conta conectar.", interromper=True)
+            return
         if servico == "teams":
             escolha = self._teams_login()
             if escolha is None:
