@@ -8,53 +8,47 @@ externo (a CLI oficial) e o Meet fala a API REST do Google.
 
 ## Microsoft Teams
 
-**Backend:** [teams-cli](https://github.com/rvben/teams-cli), a CLI Rust oficial
-da Microsoft Teams via Graph. O Aurora **não** copia, modifica nem reaproveita
-o código dela: executa o executável original com `--output json --quiet` e lê a
-saída padrão.
+**Backend:** [osodevops/ms-teams-cli](https://github.com/osodevops/ms-teams-cli)
+v0.14.0 (MIT, Rust), executada como processo externo com `--output json` e o
+envelope `{"success", "data", "error"}`. O Aurora **não** copia, modifica nem
+reaproveita o código dela. O binário fica em `ferramentas/bin/teams-osodev.exe`.
 
 ### Instalação
 
-A CLI vem do PyPI (empacotada com `maturin`):
-
 ```
-uv tool install teams-cli        # ou: pipx install teams-cli
-teams --version
+scoop bucket add osodevops https://github.com/osodevops/scoop-bucket
+scoop install teams
 ```
 
 O Aurora também tenta instalar sozinho (`ProvedorTeams.instalar_cli`) quando
 não a encontra no PATH.
 
-### Configuração
+### Contas
 
-```
-teams init                 # escolhe conta pessoal ou institucional
-teams auth login           # login delegado (navegador ou código de dispositivo)
-teams whoami               # confere a identidade
-teams auth login --channel-history   # histórico de canais (exige admin consent)
-```
-
-As credenciais ficam no cofre do sistema operacional, guardadas pela própria
-CLI. O Aurora reusa a sessão salva; para várias contas, um perfil por conta
-(`teams --profile <nome> ...`), configurado em Configurações > Contas.
+- **Institucional (work/school):** `teams auth login --device-code`. É a conta
+  que o Graph aceita.
+- **Pessoal (Teams Free):** o Graph/IC3 recusa token de consumidor
+  (`AADSTS9002332`). A página real do Teams aceita: Ferramentas > Microsoft
+  Teams > Entrar > Não (conta pessoal) abre `teams.live.com` no motor oculto.
 
 ### Funcionalidades integradas
 
-- Identidade e estado da sessão (`auth status`, `whoami`)
-- Conversas privadas, em grupo e chats de reunião (`chats list`)
-- Equipes e canais (`list`, `channels list`)
-- Leitura e envio de mensagens (`messages list`, `messages send`)
-- Busca de pessoas (`people search`)
+- [x] Sessão e identidade (`auth status`, `user me`, `auth doctor`)
+- [x] Perfis (`auth list/switch/logout`)
+- [x] Equipes e canais (`team list`, `channel list`, `team members list`)
+- [x] Conversas (`chat list/create`) e mensagens (`message list/send`)
+- [x] Responder (`message reply`/`--quote`), reagir (`message react/unreact`),
+      apagar (`message delete`), editar (`update`)
+- [x] Reuniões (`meeting list/create/join-url/attendance`) e presença
+- [x] Árvore própria na janela com rádio de filtro (Equipes/Canais ou Conversas)
+- [x] Menu do módulo em Ferramentas > Microsoft Teams
+- [~] Entrar na conta (precisa do teu login no navegador)
+- [ ] Chamada de áudio/vídeo pela CLI (o Teams exige APIs de bot). A chamada
+      abre no navegador oculto, controlado por CDP (ver abaixo).
 
-### Limitações (declaradas pelo próprio `teams capabilities`)
-
-- **Chamadas de áudio/vídeo, entrada em reunião, microfone e compartilhamento
-  de tela:** não suportadas para cliente de usuário. A nota oficial é
-  "Calls require bot/application APIs and are outside this user client". O
-  Aurora abre a chamada no navegador (página real do Teams), onde mic, câmera,
-  tela, chat, legendas, reações, participantes e mão levantada existem.
-- Contas pessoais só pelo backend desktop, não pelo Graph.
-- Administração de tenant fora do escopo.
+Legenda do acompanhamento: `[x]` feito e validado · `[~]` feito, falta prova ao
+vivo (depende de login do usuário) · `[ ]` não suportado pela API/CLI (limitação
+documentada).
 
 ## Google Meet
 
@@ -105,6 +99,21 @@ As leituras têm cache curto. Nenhuma operação gera cobrança.
 - Sem mídia pela API (chamada no navegador)
 - Criar/agendar exige o projeto Google Cloud acima
 - O chat/reações/legendas/mão levantada existem só na página da chamada
+
+## Motor de chamada no navegador (Meet e Teams)
+
+`aurora_social/nucleo/chamada_navegador.py` (`MotorNavegador`): sobe o Chrome
+real com a janela fora da tela e fala com ele pelo websocket do CDP (o
+`aiohttp` que o projeto já tem). O Aurora clica os botões da chamada
+(microfone, câmera, tela, mão, chat, legendas, participantes) pelo `aria-label`.
+
+- [x] Chrome oculto + conexão CDP (websocket) provada: abriu em 4,6 s, JS
+      executado, botão clicado
+- [x] Itens de menu: microfone, câmera, tela, mão, chat, legendas,
+      participantes, mostrar a janela, encerrar
+- [~] Chamada real no Meet/Teams (depende do login)
+- [ ] Captura de mídia pelo Aurora: o áudio/vídeo é do Chrome, não passa
+      pelo app (o Teams/Meet não expõem mídia fora deles)
 
 ## Testes
 

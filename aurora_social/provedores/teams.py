@@ -1,24 +1,26 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Juan Mathews Rebello Santos
-"""Provedor Microsoft Teams usando a CLI Rust oficial (rvben/teams-cli).
+"""Provedor Microsoft Teams usando a CLI Rust oficial osodevops/ms-teams-cli.
 
 A CLI é um processo externo independente: este provedor NUNCA reescreve,
 copia ou reaproveita o código dela. Toda a comunicação é por subprocesso
-com ``--output json`` (o contrato do ``teams schema``, CLI Spec v0.3).
+com ``--output json`` (o envelope {"success", "data", "error"} documentado).
 
-O que a CLI (2026) efetivamente suporta, segundo o ``teams capabilities``:
-  contas pessoais e institucionais, identidade, equipes, canais, conversas
-  privadas e em grupo, mensagens (chat e canal), busca de pessoas, envio e TUI.
-  NÃO suporta: chamadas de áudio/vídeo e compartilhamento de tela (exigem
-  APIs de bot/aplicação), contas pessoais via Graph, nem administração de
-  tenant. As chamadas ficam de fora e a interface avisa.
+Por que esta CLI: ela cobre responder, reagir, apagar, reuniões (criar,
+listar, link de entrada, presença), administração de equipes/canais/membros,
+anexos, presença, notificações e webhooks.
 
-Configuração (uma vez, fora do app ou pela janela do Teams):
-    teams init                  # escolhe conta pessoal ou institucional
-    teams auth login            # login delegado (navegador ou device-code)
-    teams auth login --channel-history   # histórico de canais (admin consent)
-Depois disso o Aurora Social reusa a sessão salva pela própria CLI (ela
-guarda as credenciais no cofre do sistema operacional).
+O que NENHUMA CLI de usuário faz: chamada de áudio/vídeo (o Teams exige APIs
+de bot/aplicação). A chamada é aberta no navegador (motor oculto do Aurora,
+controlado por CDP); aqui ficam a criação da reunião e o link de entrada.
+
+Conta pessoal: o Graph/IC3 (base da CLI) só aceita conta institucional
+(work/school). Conta pessoal (Teams Free) entra pela página real do Teams
+no navegador: Ferramentas > Microsoft Teams > Entrar com conta pessoal.
+
+Configuração (uma vez):
+    auth login --device-code     # conta institucional (work/school)
+Depois o Aurora reusa a sessão que a CLI guarda no cofre do sistema.
 """
 
 import json
@@ -40,18 +42,20 @@ log = logging.getLogger("aurora_social.provedores.teams")
 _SEM_JANELA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
+EXECUTAVEIS = ("teams-osodev.exe", "teams.exe", "teams")
+
+
 def _encontrar_cli():
-    """Localiza o executável da CLI (PATH, pipx/uvx ou pasta do app)."""
-    for nome in ("teams.exe", "teams-cli.exe", "teams", "teams-cli"):
+    """Localiza o executável da CLI (pasta do projeto, depois o PATH)."""
+    base = Path(__file__).resolve().parents[2]          # raiz do projeto
+    for candidato in [base / "ferramentas" / "bin" / n for n in EXECUTAVEIS] + \
+            [Path.home() / ".local" / "bin" / n for n in EXECUTAVEIS]:
+        if candidato.is_file():
+            return str(candidato)
+    for nome in EXECUTAVEIS:
         achado = shutil.which(nome)
         if achado:
             return achado
-    base = Path(__file__).resolve().parent
-    for candidato in (base / "bin" / "teams.exe", base / "bin" / "teams",
-                      Path.home() / ".local" / "bin" / "teams.exe",
-                      Path.home() / ".local" / "bin" / "teams"):
-        if candidato.is_file():
-            return str(candidato)
     return ""
 
 
@@ -93,28 +97,65 @@ class ProvedorTeams(Provedor):
         if self._perfil:
             cmd += ["--profile", self._perfil]
         return cmd + [str(a) for a in args]
-    def _rodar(self, *args, timeout=120):
-        """Executa a CLI e devolve o JSON da saída (None em erro)."""
+    def _desembrulhar(self, dados):
+        """A CLI às vezes aninha o envelope duas vezes ({data:{data:{...}}})
+        (visto no `auth status`): tira a camada repetida."""
+        while isinstance(dados, dict) and set(dados) >= {"success", "data"} \
+                and isinstance(dados.get("data"), dict) \
+                and "success" in dados["data"]:
+            dados = dados["data"]
+        return dados
+
+    def _rodar(self, *args, timeout=120, entrada=None):
+        """Executa a CLI e devolve o `data` do envelope (None em erro)."""
         if not self._cli or not os.path.isfile(self._cli):
             log.error("CLI do Teams não encontrada: %r", self._cli)
             return None
         try:
             r = subprocess.run(
-                self._comando(*args),
+                self._comando(*args), input=entrada,
                 capture_output=True, text=True, encoding="utf-8",
                 errors="replace", timeout=timeout, creationflags=_SEM_JANELA,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             log.warning("teams %s falhou: %s", " ".join(str(a) for a in args), exc)
             return None
-        dados = _json_de_saida(r.stdout)
+        envelope = _json_de_saida(r.stdout)
         if r.returncode != 0:
-            # erro estruturado da CLI: kind + mensagem estáveis
-            erro = dados or {}
-            log.warning("teams %s saiu %s: %s", " ".join(str(a) for a in args), r.returncode,
+            # `auth status` devolve o diagnostico com exit 1 quando nao ha
+            # login: para comandos de LEITURA o corpo ainda e a resposta.
+            if isinstance(envelope, dict) and envelope.get("success") is True \
+                    and args[:1] in (("auth",), ("config",), ("user",),
+                                     ("presence",)):
+                return self._desembrulhar(envelope.get("data"))
+            erro = ((envelope or {}).get("error") or {})
+            log.warning("teams %s saiu %s: %s", " ".join(str(a) for a in args),
+                        r.returncode,
                         (erro.get("message") or r.stderr or "")[:300])
             return None
-        return dados
+        if isinstance(envelope, dict) and "data" in envelope:
+            return self._desembrulhar(envelope["data"])
+        return envelope
+
+    def _rodar_erro(self, *args, timeout=120, entrada=None):
+        """Como _rodar, mas devolve (dados, mensagem_de_erro)."""
+        if not self._cli or not os.path.isfile(self._cli):
+            return None, "A CLI do Teams não está instalada"
+        try:
+            r = subprocess.run(
+                self._comando(*args), input=entrada,
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=timeout, creationflags=_SEM_JANELA,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return None, str(exc)
+        envelope = _json_de_saida(r.stdout)
+        if r.returncode == 0:
+            if isinstance(envelope, dict) and "data" in envelope:
+                return envelope["data"], ""
+            return envelope, ""
+        erro = ((envelope or {}).get("error") or {})
+        return None, (erro.get("message") or (r.stderr or "").strip()[:300])
 
     # ------------------------------------------------------ ciclo de vida
     def iniciar(self):
@@ -128,41 +169,35 @@ class ProvedorTeams(Provedor):
 
     # ------------------------------------------------- sessao e perfis
     def status_da_sessao(self):
-        """Mapa da sessão (backend, configurado, perfil…), como a CLI informa."""
+        """Mapa da sessão (autenticado, perfil), como a CLI informa."""
         return self._rodar("auth", "status") or {}
 
+    def diagnosticar_auth(self):
+        return self._rodar("auth", "doctor") or {}
+
     def perfis(self):
-        return _lista(self._rodar("profile", "list"), "profiles")
+        return _lista(self._rodar("auth", "list"), "profiles")
 
-    def usar_perfil(self, nome):
-        return self._rodar("profile", "use", nome) is not None
+    def trocar_perfil(self, nome):
+        return self._rodar("auth", "switch", nome) is not None
 
-    def remover_perfil(self, nome):
-        return self._rodar("profile", "remove", nome) is not None
-
-    def configuracao(self):
-        return self._rodar("config", "show") or {}
-
-    def caminho_da_configuracao(self):
-        dados = self._rodar("config", "path")
-        if isinstance(dados, dict):
-            return dados.get("path") or ""
-        return str(dados or "")
-
-    def capacidades(self):
-        return self._rodar("capabilities") or {}
-
-    def diagnostico(self):
-        return self._rodar("doctor") or {}
-
-    def iniciar_sessao(self, device_code=False, channel_history=False):
-        """Login delegado. device_code mostra o código/URL em vez do navegador."""
+    def iniciar_sessao(self, device_code=False):
+        """Login institucional (work/school). device_code mostra o código."""
         args = ["auth", "login"]
         if device_code:
             args.append("--device-code")
-        if channel_history:
-            args.append("--channel-history")
-        return self._rodar(*args) is not None
+        return self._rodar(*args, timeout=600) is not None
+
+    def entrar_pessoal(self):
+        """Conta pessoal (Teams Free): o Graph/IC3 da CLI só aceita conta
+        institucional, mas a página real do Teams aceita conta pessoal.
+        Abre ela no motor oculto (navegador) para o login e as conversas."""
+        url = "https://teams.live.com/v2/"
+        if self.motor is not None:
+            self.motor.abrir(url)
+        else:
+            webbrowser.open(url)
+        return url
 
     def sair(self):
         return self._rodar("auth", "logout") is not None
@@ -182,17 +217,14 @@ class ProvedorTeams(Provedor):
                 "Entre pelo Teams: teams init / teams auth login"))
 
     def _sessao_ok(self):
-        """A CLI tem sessão válida? (auth status / whoami)"""
+        """A CLI tem sessão válida? (auth status / user me)"""
         dados = self._rodar("auth", "status")
         if isinstance(dados, dict):
-            estado = str(dados.get("status") or dados.get("state") or "").lower()
-            if estado in ("signed_out", "logged_out", "expired", "unauthenticated"):
+            if dados.get("authenticated") is False or dados.get("signed_in") is False:
                 return False
-            if dados.get("signed_in") is False:
-                return False
-        quem = self._rodar("whoami")
+        quem = self._rodar("user", "me")
         if isinstance(quem, dict):
-            self._eu = (quem.get("displayName") or quem.get("display_name")
+            self._eu = (quem.get("displayName") or quem.get("mail")
                         or quem.get("userPrincipalName") or "")
             if self._eu:
                 self.barramento.publicar(ev.ContaPronta(self.conta.id, self._eu, ""))
@@ -205,48 +237,36 @@ class ProvedorTeams(Provedor):
 
     # ----------------------------------------------------------- conversas
     def equipes(self, limite=50):
-        return _lista(self._rodar("list", "--limit", limite), "teams")
+        return _lista(self._rodar("team", "list", "--page-size", limite), "teams")
 
     def canais(self, equipe_id, limite=50):
-        return _lista(self._rodar("channels", "list", "--team", equipe_id,
-                                  "--limit", limite), "channels")
+        return _lista(self._rodar("channel", "list", equipe_id,
+                                  "--page-size", limite), "channels")
+
+    def membros_da_equipe(self, equipe_id):
+        return _lista(self._rodar("team", "members", "list", equipe_id), "members")
 
     def buscar_pessoas(self, texto, limite=20):
-        return _lista(self._rodar("people", "search", texto, "--limit", limite),
-                      "people")
+        return _lista(self._rodar("search", "users", texto,
+                                  "--page-size", limite), "users")
 
     def chats(self, limite=50):
-        return _lista(self._rodar("chats", "list", "--limit", limite), "chats")
+        return _lista(self._rodar("chat", "list", "--page-size", limite), "chats")
 
     def criar_chat(self, destinatario):
-        """Abre (ou reusa) uma conversa 1:1 com a pessoa."""
-        return self._rodar("chats", "create", "--recipient", destinatario)
+        """Cria (ou reusa) uma conversa 1:1 com a pessoa."""
+        return self._rodar("chat", "create", "--chat-type", "oneOnOne",
+                           "--members", destinatario)
 
     def mensagens(self, conversa_id, limite=50, cursor=""):
         if conversa_id.startswith("chat:"):
-            args = ["messages", "list", "--chat", conversa_id[5:],
-                    "--limit", limite]
+            args = ["message", "list", "--chat", conversa_id[5:],
+                    "--page-size", limite]
         else:
             _, tid, cid = (conversa_id.split(":", 2) + ["", ""])[:3]
-            args = ["messages", "list", "--team", tid, "--channel", cid,
-                    "--limit", limite]
-        if cursor:
-            args += ["--cursor", cursor]
+            args = ["message", "list", "--team", tid, "--channel", cid,
+                    "--page-size", limite]
         return self._rodar(*args) or {}
-
-    def gravacoes(self, conversa_id, paginas=1):
-        """Gravações de uma conversa (chat)."""
-        dados = self._rodar("messages", "recordings", "--chat",
-                            conversa_id[5:] if conversa_id.startswith("chat:")
-                            else conversa_id, "--pages", paginas)
-        return dados or {}
-
-    def estado_do_envio(self, conversa_id, client_message_id):
-        """Confere se uma mensagem enviada chegou (evita reenvio cego)."""
-        return self._rodar("messages", "status", "--chat",
-                           conversa_id[5:] if conversa_id.startswith("chat:")
-                           else conversa_id,
-                           "--client-message-id", client_message_id) or {}
 
     def atualizar_conversas(self):
         conversas = []
@@ -294,20 +314,15 @@ class ProvedorTeams(Provedor):
     # ------------------------------------------------------------- envio
     def enviar_texto(self, conversa_id, texto, resposta_a="", mencoes=None,
                      encaminhada=False):
-        """Envia pelo `messages send`.
-
-        O corpo vai pelo STDIN (`--body -`): mensagens longas não estouram
-        o limite de argumento do Windows. Em `unconfirmed` a mensagem PODE
-        ter chegado: devolve o erro (o chamador decide pelo `estado_do_envio`),
-        nunca reenvia sozinho.
-        """
+        """Envia pelo `message send`; o corpo vai por `--stdin` (sem limite
+        de argumento) e o erro estruturado vira EnvioFalhou."""
         if conversa_id.startswith("chat:"):
-            args = ["messages", "send", "--chat", conversa_id[5:]]
+            args = ["message", "send", "--chat", conversa_id[5:]]
         else:
             _, tid, cid = (conversa_id.split(":", 2) + ["", ""])[:3]
-            args = ["messages", "send", "--team", tid, "--channel", cid]
-        args += ["--body", "-", "--yes"]
-        dados, erro = self._rodar_com_stdin(texto, *args)
+            args = ["message", "send", "--team", tid, "--channel", cid]
+        args += ["--stdin"]
+        dados, erro = self._rodar_erro(*args, entrada=texto)
         if dados is None:
             self.barramento.publicar(ev.EnvioFalhou(
                 self.conta.id, conversa_id, texto,
@@ -318,41 +333,79 @@ class ProvedorTeams(Provedor):
                        autor=self._eu, texto=texto)
         self.barramento.publicar(ev.MensagemNova(msg, enviada_daqui=True))
 
-    def _rodar_com_stdin(self, entrada, *args, timeout=120):
-        """Como _rodar, mas manda [entrada] pelo stdin. (dados, erro)."""
-        if not self._cli or not os.path.isfile(self._cli):
-            return None, "A CLI do Teams não está instalada"
-        try:
-            r = subprocess.run(
-                self._comando(*args), input=entrada,
-                capture_output=True, text=True, encoding="utf-8",
-                errors="replace", timeout=timeout, creationflags=_SEM_JANELA,
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            log.warning("teams %s falhou: %s", " ".join(str(a) for a in args), exc)
-            return None, str(exc)
-        dados = _json_de_saida(r.stdout)
-        if r.returncode == 0:
-            return dados, ""
-        erro = ((dados or {}).get("error") or {}).get("message") \
-            if isinstance(dados, dict) else ""
-        erro = erro or (r.stderr or "").strip()[:300]
-        log.warning("teams %s saiu %s: %s", " ".join(str(a) for a in args), r.returncode, erro)
-        return None, erro
+    def responder(self, conversa_id, mensagem_id, texto):
+        """Responde: thread de canal (`message reply`) ou citação no chat."""
+        if conversa_id.startswith("chat:"):
+            return self._rodar("message", "send", "--chat", conversa_id[5:],
+                               "--quote", mensagem_id, "--body", texto)
+        _, tid, cid = (conversa_id.split(":", 2) + ["", ""])[:3]
+        return self._rodar("message", "reply", "--team", tid, "--channel", cid,
+                           "--message-id", mensagem_id, "--body", texto)
+
+    def reagir(self, conversa_id, mensagem_id, reacao="like", remover=False):
+        verbo = "unreact" if remover else "react"
+        if conversa_id.startswith("chat:"):
+            return self._rodar("message", verbo, "--chat", conversa_id[5:],
+                               "--message-id", mensagem_id, "--reaction", reacao)
+        _, tid, cid = (conversa_id.split(":", 2) + ["", ""])[:3]
+        return self._rodar("message", verbo, "--team", tid, "--channel", cid,
+                           "--message-id", mensagem_id, "--reaction", reacao)
+
+    def apagar_mensagem(self, mensagem, para_todos=False):
+        if not mensagem:
+            return False
+        conv = getattr(mensagem, "conversa_id", "")
+        msg_id = getattr(mensagem, "id", "")
+        if conv.startswith("chat:"):
+            args = ["message", "delete", "--chat", conv[5:], "--message", msg_id]
+        else:
+            _, tid, cid = (conv.split(":", 2) + ["", ""])[:3]
+            args = ["message", "delete", "--team", tid, "--channel", cid,
+                    "--message", msg_id]
+        return self._rodar(*args, "--yes") is not None
+
+    # ----------------------------------------------------------- reuniões
+    def criar_reuniao(self, assunto="", inicio="", fim=""):
+        args = ["meeting", "create", "--subject", assunto or "Reunião"]
+        if inicio:
+            args += ["--start", inicio]
+        if fim:
+            args += ["--end", fim]
+        return self._rodar(*args)
+
+    def reunioes(self):
+        return _lista(self._rodar("meeting", "list"), "meetings")
+
+    def link_da_reuniao(self, meeting_id):
+        return (self._rodar("meeting", "join-url", meeting_id) or {}).get("joinUrl", "")
+
+    def presenca_da_reuniao(self, meeting_id):
+        return self._rodar("meeting", "attendance", meeting_id) or {}
+
+    def presenca(self):
+        return self._rodar("presence", "get") or {}
+
+    def definir_presenca(self, estado):
+        return self._rodar("presence", "set", estado)
 
     def marcar_como_lida(self, conversa_id):
-        # a CLI não expõe marcação de leitura em 2026: nada a fazer
         return
 
-    # a chamada do Teams não tem mídia pela CLI (ver capabilities): o link
-    # abre no navegador, onde a chamada funciona de verdade
+    # a chamada do Teams não tem mídia pela CLI: o link abre no navegador
     @property
     def suporta_chamada_por_link(self):
         return True
 
     def criar_link_de_chamada(self, video=False):
-        """A CLI não cria reunião; o link é o da página do Teams."""
-        return "https://teams.microsoft.com/", ""
+        """Cria a reunião pela CLI e devolve o link de entrada."""
+        reuniao = self.criar_reuniao()
+        if not isinstance(reuniao, dict):
+            return "", "Não consegui criar a reunião (confira o login do Teams)."
+        mid = reuniao.get("id") or ""
+        link = reuniao.get("joinUrl") or (self.link_da_reuniao(mid) if mid else "")
+        if not link:
+            return "", "A reunião foi criada, mas a CLI não devolveu o link."
+        return link, ""
 
     def entrar_chamada_por_link(self, codigo, video=False, microfone="",
                                 saida=""):
@@ -369,17 +422,18 @@ class ProvedorTeams(Provedor):
     # ------------------------------------------------ instalação da CLI
     @staticmethod
     def instalar_cli():
-        """Instala a CLI pelo PyPI (pipx/uvx) se ela não estiver presente.
+        """Instala a CLI (Scoop/cargo) se ela não estiver presente.
         Devolve o caminho encontrado ou \"\"."""
         achado = _encontrar_cli()
         if achado:
             return achado
-        for cmd in (["pipx", "install", "teams-cli"],
-                    ["uvx", "teams-cli", "--help"]):
+        for cmd in (["scoop", "install", "teams"],
+                    ["cargo", "install", "--git",
+                     "https://github.com/osodevops/ms-teams-cli"]):
             if shutil.which(cmd[0]):
                 try:
                     subprocess.run(cmd, capture_output=True, text=True,
-                                   timeout=600, creationflags=_SEM_JANELA)
+                                   timeout=1800, creationflags=_SEM_JANELA)
                 except (OSError, subprocess.TimeoutExpired):
                     continue
                 achado = _encontrar_cli()

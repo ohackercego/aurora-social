@@ -1398,8 +1398,9 @@ class Janela(wx.Frame):
         item(m_teams, "teams_equipes", "Listar &equipes e canais...")
         item(m_teams, "teams_pessoas", "Buscar &pessoas...")
         item(m_teams, "teams_chat_novo", "Abrir conversa com uma &pessoa...")
-        item(m_teams, "teams_gravacoes", "Gravações da conversa em foco...")
-        item(m_teams, "teams_estado_envio", "Estado de uma mensagem enviada...")
+        item(m_teams, "teams_gravacoes", "Ver a minha &presença")
+        item(m_teams, "teams_estado_envio", "Ver as minhas &reuniões e links")
+        item(m_teams, "teams_criar_reuniao", "&Criar reunião...")
         m_teams.AppendSeparator()
         item(m_teams, "teams_instalar_cli", "Instalar ou atualizar a CLI do Teams")
         m_fer.AppendSubMenu(m_teams, "Microsoft &Teams")
@@ -1621,6 +1622,7 @@ class Janela(wx.Frame):
             "teams_chat_novo": lambda e: self._teams_chat_novo(),
             "teams_gravacoes": lambda e: self._teams_gravacoes(),
             "teams_estado_envio": lambda e: self._teams_estado_envio(),
+            "teams_criar_reuniao": lambda e: self._teams_criar_reuniao(),
             "teams_instalar_cli": lambda e: self._teams_instalar_cli(),
             "chamada_sala": lambda e: self._sala_de_espera_da_chamada(),
             "chamada_aprovacao": lambda e: self._alternar_aprovacao(),
@@ -9114,11 +9116,12 @@ class Janela(wx.Frame):
             return
         def ler():
             s = p.status_da_sessao()
-            d = p.diagnostico()
-            partes = ["backend %s" % s.get("backend", "?")]
-            partes.append("conta %s" % ("entrada" if s.get("signed_in") else "fora"))
+            d = p.diagnosticar_auth()
+            partes = ["conta %s" % ("entrada" if s.get("authenticated") else "fora")]
             if s.get("profile"):
                 partes.append("perfil %s" % s["profile"])
+            if s.get("reason"):
+                partes.append(s["reason"][:80])
             if d:
                 partes.append("diagnóstico %s" % (d.get("status") or "lido"))
             return ", ".join(partes)
@@ -9128,9 +9131,12 @@ class Janela(wx.Frame):
         p = self._provedor_teams()
         if p is None:
             return
+        # Duas entradas, porque são dois mundos: conta institucional pelo
+        # Graph da CLI (work/school) e conta pessoal pela página do Teams.
         dlg = wx.MessageDialog(
-            self, "Entrar com código no navegador (mostra um código e uma "
-            "página da Microsoft)? Escolha Não para abrir o navegador direto.",
+            self, "Como entrar?\n\nSim: conta institucional (empresa ou "
+            "escola), com código no navegador.\nNão: conta pessoal "
+            "(Teams Free), pela página do Teams no navegador.",
             "Entrar no Teams", wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION)
         try:
             r = dlg.ShowModal()
@@ -9138,9 +9144,12 @@ class Janela(wx.Frame):
             dlg.Destroy()
         if r == wx.ID_CANCEL:
             return
-        self._teams_rodar("Entrar no Teams",
-                          lambda: "ok" if p.iniciar_sessao(
-                              device_code=(r == wx.YES)) else "não entrou")
+        if r == wx.NO:
+            self._teams_rodar("Entrar com conta pessoal", p.entrar_pessoal)
+            return
+        self._teams_rodar("Entrar no Teams (conta institucional)",
+                          lambda: "ok" if p.iniciar_sessao(device_code=True)
+                          else "não entrou")
 
     def _teams_sair(self):
         p = self._provedor_teams()
@@ -9164,27 +9173,29 @@ class Janela(wx.Frame):
         if escolha is None:
             return
         self._teams_rodar("Usar o perfil %s" % escolha,
-                          lambda: "ok" if p.usar_perfil(escolha) else "falhou")
+                          lambda: "ok" if p.trocar_perfil(escolha) else "falhou")
 
     def _teams_config(self):
         p = self._provedor_teams()
         if p is None:
             return
-        caminho = p.caminho_da_configuracao()
-        cfg = p.configuracao()
-        self.fala.falar("Arquivo: %s. %d opções definidas."
-                        % (caminho, len(cfg)), interromper=True)
+        s = p.status_da_sessao()
+        self.fala.falar("Perfil %s, %s."
+                        % (s.get("profile", "default"),
+                           "autenticado" if s.get("authenticated") else "sem login"),
+                        interromper=True)
 
     def _teams_capacidades(self):
         p = self._provedor_teams()
         if p is None:
             return
         def ler():
-            caps = p.capacidades()
-            sim = ", ".join(caps.get("supported") or [])[:400]
-            nao = ", ".join(caps.get("unsupported") or [])[:300]
-            return "suporta: %s. não suporta: %s" % (sim, nao)
-        self._teams_rodar("Capacidades do Teams", ler)
+            d = p.diagnosticar_auth()
+            if not d:
+                return "sem diagnóstico (a CLI não respondeu)"
+            return ", ".join("%s: %s" % (k, v) for k, v in list(d.items())[:6]
+                             if not isinstance(v, (dict, list)))
+        self._teams_rodar("Diagnóstico do Teams", ler)
 
     def _teams_equipes(self):
         p = self._provedor_teams()
@@ -9244,43 +9255,35 @@ class Janela(wx.Frame):
             lambda: "aberta" if p.criar_chat(texto) is not None else "falhou")
 
     def _teams_gravacoes(self):
+        """Presença: a CLI nova expõe presence get/set (a antiga não tinha)."""
         p = self._provedor_teams()
         if p is None:
             return
-        conversa = self._conversa_em_foco()
-        if conversa is None:
-            self.fala.falar("Abra uma conversa do Teams primeiro.",
-                            interromper=True)
-            return
         def ler():
-            dados = p.gravacoes(conversa.id)
-            itens = dados.get("recordings") or dados.get("items") or []
-            return "%d gravação(ões)" % len(itens)
-        self._teams_rodar("Gravações", ler)
+            d = p.presenca()
+            if not d:
+                return "sem resposta (entre na conta do Teams)"
+            return "%s (%s)" % (d.get("availability") or d.get("status") or "?",
+                                d.get("activity") or "")
+        self._teams_rodar("Sua presença", ler)
 
     def _teams_estado_envio(self):
+        """Reuniões: lista as do usuário e o link de entrada de cada uma."""
         p = self._provedor_teams()
         if p is None:
             return
-        dlg = wx.TextEntryDialog(self, "Id da mensagem (clientMessageId):",
-                                "Estado do envio")
-        try:
-            if dlg.ShowModal() != wx.ID_OK:
-                return
-            texto = dlg.GetValue()
-        finally:
-            dlg.Destroy()
-        if not texto.strip():
-            return
-        conversa = self._conversa_em_foco()
-        if conversa is None:
-            self.fala.falar("Abra a conversa onde a mensagem foi enviada.",
-                            interromper=True)
-            return
         def ler():
-            dados = p.estado_do_envio(conversa.id, texto)
-            return dados.get("delivery_state") or dados.get("status") or "sem resposta"
-        self._teams_rodar("Estado do envio", ler)
+            reunioes = p.reunioes()
+            if not reunioes:
+                return "nenhuma reunião (entre na conta do Teams)"
+            linhas = []
+            for r in reunioes[:5]:
+                mid = r.get("id") or ""
+                link = p.link_da_reuniao(mid) if mid else ""
+                linhas.append("%s%s" % (r.get("subject") or mid,
+                                        (" (%s)" % link[:40]) if link else ""))
+            return "; ".join(linhas)
+        self._teams_rodar("Reuniões", ler)
 
     def _teams_instalar_cli(self):
         def instalar():
@@ -9288,6 +9291,41 @@ class Janela(wx.Frame):
             achado = ProvedorTeams.instalar_cli()
             return ("instalada em %s" % achado) if achado else "não consegui instalar"
         self._teams_rodar("CLI do Teams", instalar)
+
+    def _teams_criar_reuniao(self):
+        """Cria reunião pela CLI e já abre o link na chamada do navegador."""
+        p = self._provedor_teams()
+        if p is None:
+            return
+        dlg = wx.TextEntryDialog(self, "Assunto da reunião:", "Criar reunião")
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            assunto = dlg.GetValue()
+        finally:
+            dlg.Destroy()
+        def trabalho():
+            dados = p.criar_reuniao(assunto=assunto)
+            if not isinstance(dados, dict):
+                wx.CallAfter(self.fala.falar,
+                             "Não consegui criar a reunião (confira o login).",
+                             True)
+                return
+            link = dados.get("joinUrl") or ""
+            wx.CallAfter(self._teams_reuniao_criada, link)
+        threading.Thread(target=trabalho, daemon=True).start()
+
+    def _teams_reuniao_criada(self, link):
+        if not link:
+            self.fala.falar("A reunião foi criada, mas sem link de entrada.",
+                            interromper=True)
+            return
+        self.fala.falar("Reunião criada: %s" % link, interromper=True)
+        # deixa o link pronto no "entrar por link" e abre na chamada oculta
+        if self.motor_navegador is None:
+            from aurora_social.nucleo.chamada_navegador import MotorNavegador
+            self.motor_navegador = MotorNavegador()
+        self.motor_navegador.abrir(link)
 
     @seguro
     def _nav_clicar(self, acao):
