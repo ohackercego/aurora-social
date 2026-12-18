@@ -2882,7 +2882,8 @@ class Janela(wx.Frame):
 
     def _escolher_servico_e_adicionar(self, texto):
         """Janela para escolher o servico; depois, a tela de dados dele."""
-        servicos = [s for s in ("telegram", "whatsapp", "signal", "discord")
+        servicos = [s for s in ("telegram", "whatsapp", "signal", "discord",
+                                "teams", "meet")
                     if modulos.instalado(s)]
         if not servicos:
             wx.MessageBox("Nenhum serviço está instalado. Para adicionar "
