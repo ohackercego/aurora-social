@@ -1386,6 +1386,24 @@ class Janela(wx.Frame):
         item(m_fer, "discord_sair_servidores",
              "S&air de servidores do Discord...")
         m_fer.AppendSeparator()
+        # --- Microsoft Teams: tudo o que a CLI oficial faz, pela janela ---
+        m_teams = wx.Menu()
+        item(m_teams, "teams_status", "&Status da sessão e do diagnóstico")
+        item(m_teams, "teams_entrar", "&Entrar (código no navegador)...")
+        item(m_teams, "teams_sair", "Sai&r da conta do Teams")
+        item(m_teams, "teams_perfis", "&Perfis (listar, usar, remover)...")
+        item(m_teams, "teams_config", "&Configuração e caminho do arquivo")
+        item(m_teams, "teams_capacidades", "O que a &CLI suporta")
+        m_teams.AppendSeparator()
+        item(m_teams, "teams_equipes", "Listar &equipes e canais...")
+        item(m_teams, "teams_pessoas", "Buscar &pessoas...")
+        item(m_teams, "teams_chat_novo", "Abrir conversa com uma &pessoa...")
+        item(m_teams, "teams_gravacoes", "Gravações da conversa em foco...")
+        item(m_teams, "teams_estado_envio", "Estado de uma mensagem enviada...")
+        m_teams.AppendSeparator()
+        item(m_teams, "teams_instalar_cli", "Instalar ou atualizar a CLI do Teams")
+        m_fer.AppendSubMenu(m_teams, "Microsoft &Teams")
+        m_fer.AppendSeparator()
         item(m_fer, "abrir_atalhos", "Personalizar os &atalhos...")
         item(m_fer, "esconder_janela",
              "&Minimizar a janela e continuar em segundo plano")
@@ -1592,6 +1610,18 @@ class Janela(wx.Frame):
             "chamada_nav_participantes": lambda e: self._nav_clicar("participantes"),
             "chamada_nav_mostrar": lambda e: self._nav_mostrar(),
             "chamada_nav_encerrar": lambda e: self._nav_encerrar(),
+            "teams_status": lambda e: self._teams_status(),
+            "teams_entrar": lambda e: self._teams_entrar(),
+            "teams_sair": lambda e: self._teams_sair(),
+            "teams_perfis": lambda e: self._teams_perfis(),
+            "teams_config": lambda e: self._teams_config(),
+            "teams_capacidades": lambda e: self._teams_capacidades(),
+            "teams_equipes": lambda e: self._teams_equipes(),
+            "teams_pessoas": lambda e: self._teams_pessoas(),
+            "teams_chat_novo": lambda e: self._teams_chat_novo(),
+            "teams_gravacoes": lambda e: self._teams_gravacoes(),
+            "teams_estado_envio": lambda e: self._teams_estado_envio(),
+            "teams_instalar_cli": lambda e: self._teams_instalar_cli(),
             "chamada_sala": lambda e: self._sala_de_espera_da_chamada(),
             "chamada_aprovacao": lambda e: self._alternar_aprovacao(),
             "chamada_reagir": lambda e: self._reagir_na_chamada(),
@@ -2067,6 +2097,24 @@ class Janela(wx.Frame):
                                  seguro(self._selecionado_do_arvore_discord))
         self.arvore_discord.Bind(wx.EVT_TREE_ITEM_MENU,
                                  seguro(self._menu_do_arvore_discord))
+        # --- Teams: radio alterna o filtro e a árvore mostra só aquele;
+        #     a lista de mensagens fica ao lado ---
+        self.radio_teams_equipes = wx.RadioButton(
+            painel, label="&Equipes e canais", style=wx.RB_GROUP,
+            name="Filtro do Teams")
+        self.radio_teams_conversas = wx.RadioButton(
+            painel, label="Con&versas", name="Filtro do Teams")
+        self.arvore_teams = wx.TreeCtrl(painel, size=(280, 0),
+                                       style=wx.TR_HAS_BUTTONS | wx.TR_HIDE_ROOT,
+                                       name="Teams")
+        self.arvore_teams.Bind(wx.EVT_TREE_ITEM_ACTIVATED,
+                              seguro(self._abrir_do_arvore_teams))
+        self.arvore_teams.Bind(wx.EVT_TREE_ITEM_MENU,
+                              seguro(self._menu_do_arvore_teams))
+        self.radio_teams_equipes.Bind(wx.EVT_RADIOBUTTON,
+                                     seguro(self._popular_arvore_teams))
+        self.radio_teams_conversas.Bind(wx.EVT_RADIOBUTTON,
+                                       seguro(self._popular_arvore_teams))
         self.rot_msgs = wx.StaticText(painel, label="Mensagens")
         if self.modo_exibicao == aparencia.VISUAL:
             from aurora_social.interface.lista_visual import ListaVisual
@@ -2164,6 +2212,12 @@ class Janela(wx.Frame):
         esq.Add(self.arvore_discord, 1, wx.EXPAND)
         self.arvore_discord.Hide()
         self.botao_perfil_discord.Hide()
+        esq.Add(self.radio_teams_equipes, 0, wx.BOTTOM, 2)
+        esq.Add(self.radio_teams_conversas, 0, wx.BOTTOM, 4)
+        esq.Add(self.arvore_teams, 1, wx.EXPAND)
+        self.radio_teams_equipes.Hide()
+        self.radio_teams_conversas.Hide()
+        self.arvore_teams.Hide()
         dir_ = wx.BoxSizer(wx.VERTICAL)
         dir_.Add(self.rot_msgs, 0, wx.BOTTOM, 4)
         dir_.Add(self.lista_msgs, 3, wx.EXPAND)
@@ -3414,6 +3468,7 @@ class Janela(wx.Frame):
         self._juntar_conversas(e.conta_id, e.conversas, manter)
         self._preencher_conversas()
         self._ajustar_vista_discord()
+        self._ajustar_vista_teams()
         self._conferir_previas_velhas(e)
         conv = self.indice.get(self.atual) if self.atual else None
         if conv is not None and e.conta_id == conv.conta_id and \
@@ -7621,6 +7676,7 @@ class Janela(wx.Frame):
         self._ordenar()
         self._preencher_conversas()
         self._ajustar_vista_discord()
+        self._ajustar_vista_teams()
         if self._online_atual():
             # pergunta ao WhatsApp quem esta online: fala o andamento e, no
             # fim, "Lista atualizada: N contatos online"
@@ -8915,6 +8971,323 @@ class Janela(wx.Frame):
             if conta_id is None:
                 return None, None
         return conta_id, self.contas.provedor(conta_id)
+
+    # ------------------------------------------------- árvore do Teams
+    def _conta_teams_da_vista(self):
+        """(id, provedor) quando o filtro aponta para uma conta só do Teams."""
+        if self.contas is None:
+            return None, None
+        contas = [(d["id"], d["servico"]) for d in self.cfg.contas()]
+        cid = pastas_nucleo.conta_unica(self.filtro_conta, contas)
+        if not cid or dict(contas).get(cid) != "teams":
+            return None, None
+        try:
+            prov = self.contas.provedor(cid)
+        except Exception:                      # noqa: BLE001
+            prov = None
+        return cid, prov
+
+    def _ajustar_vista_teams(self):
+        """Com a conta do Teams em foco: rádio + árvore substituem a lista."""
+        if not hasattr(self, "arvore_teams"):
+            return
+        cid, prov = self._conta_teams_da_vista()
+        tem = cid is not None and prov is not None
+        for c in (self.radio_teams_equipes, self.radio_teams_conversas):
+            if c.IsShown() != tem:
+                c.Show(tem)
+        if self.arvore_teams.IsShown() != tem:
+            self.arvore_teams.Show(tem)
+            self.lista_conv.Show(not tem)
+        self.Layout()
+        if tem:
+            self._popular_arvore_teams()
+
+    def _popular_arvore_teams(self, evento=None):
+        """A árvore mostra SÓ o filtro do rádio: equipes→canais, ou conversas."""
+        arv = getattr(self, "arvore_teams", None)
+        if arv is None or not arv.IsShown():
+            return
+        cid, prov = self._conta_teams_da_vista()
+        if prov is None:
+            return
+        so_equipes = self.radio_teams_equipes.GetValue()
+        arv.DeleteAllItems()
+        raiz = arv.AddRoot("Teams")
+        try:
+            if so_equipes:
+                for t in prov.equipes():
+                    tid = t.get("id") or ""
+                    ramo = arv.AppendItem(raiz,
+                                          t.get("displayName") or tid or "Equipe")
+                    arv.SetItemData(ramo, {"tipo": "equipe", "id": tid,
+                                           "nome": t.get("displayName") or tid})
+                    for ch in (prov.canais(tid) if tid else []):
+                        canal = arv.AppendItem(
+                            ramo, ch.get("displayName") or ch.get("id") or "Canal")
+                        arv.SetItemData(canal, {
+                            "tipo": "canal", "equipe": tid,
+                            "id": ch.get("id") or "",
+                            "nome": ch.get("displayName") or ""})
+                    arv.Expand(ramo)
+            else:
+                for c in prov.chats():
+                    cid_chat = str(c.get("id") or "")
+                    nome = (c.get("topic") or c.get("title")
+                            or c.get("displayName") or cid_chat)
+                    item = arv.AppendItem(raiz, nome)
+                    arv.SetItemData(item, {"tipo": "chat", "id": cid_chat,
+                                           "nome": nome})
+        except Exception as e:                 # noqa: BLE001
+            log.warning("árvore do Teams: %s", e)
+
+    def _abrir_do_arvore_teams(self, evento):
+        arv = self.arvore_teams
+        dados = arv.GetItemData(evento.GetItem())
+        if not dados:
+            return
+        if dados.get("tipo") == "equipe":
+            arv.Toggle(evento.GetItem())
+            return
+        conta_id = self._conta_teams_da_vista()[0]
+        if dados.get("tipo") == "canal":
+            conversa_id = "canal:%s:%s" % (dados["equipe"], dados["id"])
+            nome = dados.get("nome") or conversa_id
+        else:
+            conversa_id = "chat:" + dados["id"]
+            nome = dados.get("nome") or conversa_id
+        conv = self.indice.get((conta_id, conversa_id)) or \
+            self._garantir_conversa(conta_id, conversa_id, nome)
+        self._abrir_conversa(conv)
+
+    def _menu_do_arvore_teams(self, evento):
+        """Botão direito: ações do item (abrir, abrir no navegador)."""
+        item = evento.GetItem()
+        dados = self.arvore_teams.GetItemData(item) or {}
+        menu = wx.Menu()
+        if dados.get("tipo") in ("canal", "chat"):
+            it = menu.Append(wx.ID_ANY, "Abrir a conversa")
+            self.Bind(wx.EVT_MENU, seguro(lambda e: self._abrir_do_arvore_teams(
+                type("E", (), {"GetItem": lambda s, i=item: i})())), it)
+            it = menu.Append(wx.ID_ANY, "Abrir no navegador")
+            self.Bind(wx.EVT_MENU, seguro(lambda e: webbrowser.open(
+                "https://teams.microsoft.com/")), it)
+        elif dados.get("tipo") == "equipe":
+            it = menu.Append(wx.ID_ANY, "Expandir ou recolher")
+            self.Bind(wx.EVT_MENU,
+                      seguro(lambda e: self.arvore_teams.Toggle(item)), it)
+        else:
+            menu.Destroy()
+            return
+        self.PopupMenu(menu)
+        menu.Destroy()
+
+    # ------------------------------------------------------- Microsoft Teams
+    def _provedor_teams(self):
+        """O provedor da conta Teams em foco (ou o primeiro conectado)."""
+        for dados in self.cfg.contas():
+            if dados.get("servico") != "teams":
+                continue
+            p = self.contas.provedor(dados["id"]) if self.contas else None
+            if p is not None:
+                return p
+        self.fala.falar("Não há conta do Teams configurada.",
+                        interromper=True)
+        return None
+
+    def _teams_rodar(self, rotulo, fn):
+        """Roda [fn] fora da janela e fala o resultado (a CLI demora)."""
+        self.fala.falar("%s..." % rotulo, interromper=True)
+
+        def trabalho():
+            try:
+                resultado = fn()
+            except Exception as e:             # noqa: BLE001
+                resultado = "falhou: %s" % e
+            wx.CallAfter(self.fala.falar, "%s: %s" % (rotulo, resultado),
+                         True)
+        threading.Thread(target=trabalho, daemon=True).start()
+
+    def _teams_status(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        def ler():
+            s = p.status_da_sessao()
+            d = p.diagnostico()
+            partes = ["backend %s" % s.get("backend", "?")]
+            partes.append("conta %s" % ("entrada" if s.get("signed_in") else "fora"))
+            if s.get("profile"):
+                partes.append("perfil %s" % s["profile"])
+            if d:
+                partes.append("diagnóstico %s" % (d.get("status") or "lido"))
+            return ", ".join(partes)
+        self._teams_rodar("Status do Teams", ler)
+
+    def _teams_entrar(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        dlg = wx.MessageDialog(
+            self, "Entrar com código no navegador (mostra um código e uma "
+            "página da Microsoft)? Escolha Não para abrir o navegador direto.",
+            "Entrar no Teams", wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION)
+        try:
+            r = dlg.ShowModal()
+        finally:
+            dlg.Destroy()
+        if r == wx.ID_CANCEL:
+            return
+        self._teams_rodar("Entrar no Teams",
+                          lambda: "ok" if p.iniciar_sessao(
+                              device_code=(r == wx.YES)) else "não entrou")
+
+    def _teams_sair(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        self._teams_rodar("Sair do Teams",
+                          lambda: "ok" if p.sair() else "não saiu")
+
+    def _teams_perfis(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        perfis = p.perfis()
+        if not perfis:
+            self.fala.falar("Nenhum perfil do Teams salvo.", interromper=True)
+            return
+        nomes = [str(x.get("name") or x) if isinstance(x, dict) else str(x)
+                 for x in perfis]
+        escolha = self._escolher_da_lista(
+            "Perfis do Teams", "Qual perfil?", [n for n in nomes], nomes[0])
+        if escolha is None:
+            return
+        self._teams_rodar("Usar o perfil %s" % escolha,
+                          lambda: "ok" if p.usar_perfil(escolha) else "falhou")
+
+    def _teams_config(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        caminho = p.caminho_da_configuracao()
+        cfg = p.configuracao()
+        self.fala.falar("Arquivo: %s. %d opções definidas."
+                        % (caminho, len(cfg)), interromper=True)
+
+    def _teams_capacidades(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        def ler():
+            caps = p.capacidades()
+            sim = ", ".join(caps.get("supported") or [])[:400]
+            nao = ", ".join(caps.get("unsupported") or [])[:300]
+            return "suporta: %s. não suporta: %s" % (sim, nao)
+        self._teams_rodar("Capacidades do Teams", ler)
+
+    def _teams_equipes(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        def ler():
+            equipes = p.equipes()
+            if not equipes:
+                return "nenhuma equipe (entre na conta do Teams)"
+            linhas = []
+            for t in equipes[:8]:
+                tid = t.get("id") or ""
+                canais = p.canais(tid)[:4] if tid else []
+                linhas.append("%s (%d canais: %s)" % (
+                    t.get("displayName") or tid, len(canais),
+                    ", ".join(c.get("displayName") or c.get("id") or ""
+                              for c in canais)))
+            return "; ".join(linhas)
+        self._teams_rodar("Equipes", ler)
+
+    def _teams_pessoas(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        dlg = wx.TextEntryDialog(self, "Nome ou e-mail da pessoa:",
+                                "Buscar pessoas")
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            texto = dlg.GetValue()
+        finally:
+            dlg.Destroy()
+        if not texto.strip():
+            return
+        def ler():
+            achados = p.buscar_pessoas(texto)
+            return "; ".join(a.get("displayName") or a.get("email") or ""
+                             for a in achados[:8]) or "ninguém encontrado"
+        self._teams_rodar("Buscar pessoas", ler)
+
+    def _teams_chat_novo(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        dlg = wx.TextEntryDialog(self, "E-mail ou nome exato da pessoa:",
+                                "Abrir conversa no Teams")
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            texto = dlg.GetValue()
+        finally:
+            dlg.Destroy()
+        if not texto.strip():
+            return
+        self._teams_rodar(
+            "Abrir conversa",
+            lambda: "aberta" if p.criar_chat(texto) is not None else "falhou")
+
+    def _teams_gravacoes(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        conversa = self._conversa_em_foco()
+        if conversa is None:
+            self.fala.falar("Abra uma conversa do Teams primeiro.",
+                            interromper=True)
+            return
+        def ler():
+            dados = p.gravacoes(conversa.id)
+            itens = dados.get("recordings") or dados.get("items") or []
+            return "%d gravação(ões)" % len(itens)
+        self._teams_rodar("Gravações", ler)
+
+    def _teams_estado_envio(self):
+        p = self._provedor_teams()
+        if p is None:
+            return
+        dlg = wx.TextEntryDialog(self, "Id da mensagem (clientMessageId):",
+                                "Estado do envio")
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            texto = dlg.GetValue()
+        finally:
+            dlg.Destroy()
+        if not texto.strip():
+            return
+        conversa = self._conversa_em_foco()
+        if conversa is None:
+            self.fala.falar("Abra a conversa onde a mensagem foi enviada.",
+                            interromper=True)
+            return
+        def ler():
+            dados = p.estado_do_envio(conversa.id, texto)
+            return dados.get("delivery_state") or dados.get("status") or "sem resposta"
+        self._teams_rodar("Estado do envio", ler)
+
+    def _teams_instalar_cli(self):
+        def instalar():
+            from aurora_social.provedores.teams import ProvedorTeams
+            achado = ProvedorTeams.instalar_cli()
+            return ("instalada em %s" % achado) if achado else "não consegui instalar"
+        self._teams_rodar("CLI do Teams", instalar)
 
     @seguro
     def _nav_clicar(self, acao):
