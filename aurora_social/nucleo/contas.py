@@ -200,6 +200,12 @@ class Contas:
             self.cfg.salvar_conta({"id": conta.id, "servico": servico,
                                    "telefone": telefone_sugerido,
                                    "token": token})
+        elif servico in ("teams", "meet"):
+            # sem token (o login e depois, pela interface): a conta tambem
+            # precisa estar na configuracao ANTES de ligar, senao o provedor
+            # sobe mas some ao reabrir e o "Entrar" nunca a encontra.
+            self.cfg.salvar_conta({"id": conta.id, "servico": servico,
+                                   "telefone": telefone_sugerido})
         self._novas.add(conta.id)
         self._historico[conta.id] = historico
         if not self._ligar(conta):
