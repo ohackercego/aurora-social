@@ -68,4 +68,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSAO=$(python -c "from aurora_social import VERSAO; print(VERSAO)")
+          if ! gh release view "$VERSAO" >/dev/null 2>&1; then
+            gh release create "$VERSAO" --title "Aurora Social $VERSAO" \
+              --notes "Pacote Linux gerado pelo workflow build-release-linux"
+          fi
           gh release upload "$VERSAO" dist-linux/*.deb --clobber
