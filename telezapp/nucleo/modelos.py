@@ -284,6 +284,103 @@ def guardar_extras(msg, links=(), botoes=(), mencoes=(), acoes=(),
     return msg
 
 
+_AVISO_DE_MIDIA_DO_BOT = re.compile(
+    r"^\s*(A m[ií]dia nessa mensagem|Media in this message)\b")
+
+
+def opcoes_numeradas(texto):
+    """As linhas "1. ...", "2. ..." no fim de um texto (numeracao 1..N, um ou
+    mais itens) como acoes "opcao_texto"; [] se nao ha. Ignora o aviso de
+    midia que o servidor poe depois."""
+    achadas = []
+    for linha in reversed((texto or "").splitlines()):
+        if not linha.strip():
+            if achadas:
+                break
+            continue
+        if not achadas and _AVISO_DE_MIDIA_DO_BOT.match(
+                linha.replace("⁨", "").replace("⁩", "")):
+            continue
+        c = re.match(r"^\s*(\d{1,2})[.)]\s+(\S.*)$", linha)
+        if not c:
+            break
+        achadas.append((int(c.group(1)), c.group(2).strip()))
+    achadas.reverse()
+    if not achadas or [n for n, _ in achadas] != \
+            list(range(1, len(achadas) + 1)):
+        return []
+    return [{"tipo": "opcao_texto", "rotulo": "%d. %s" % (n, t), "texto": t}
+            for n, t in achadas]
+
+
+def garantir_opcoes_do_bot(msg):
+    """Resposta da Meta AI/Muse (conversa @bot) cujo texto termina em opcoes
+    numeradas: as acoes "opcao_texto" tem de estar nos extras, qualquer que
+    tenha sido o caminho da mensagem (inteira, edicao, sincronizacao). Troca
+    as que ja estavam pelas do texto de agora. True se mudou algo."""
+    if msg.minha or not msg.conversa_id.endswith("@bot") or not msg.texto:
+        return False
+    novas = opcoes_numeradas(msg.texto)
+    atuais = extras_de(msg)["acoes"]
+    antigas = [a for a in atuais if a.get("tipo") == "opcao_texto"]
+    if antigas == novas:
+        return False
+    outras = [a for a in atuais if a.get("tipo") != "opcao_texto"]
+    atualizar_extras(msg, acoes=outras + novas)
+    return True
+
+
+def id_da_permissao(approval_id):
+    """Id da mensagem local que mostra um pedido de permissao do Muse."""
+    import hashlib
+    return "permissao-" + hashlib.sha1(
+        str(approval_id).encode("utf-8")).hexdigest()[:24]
+
+
+def pedido_de_permissao(dados):
+    """De um evento hatchMetadataSync do Muse (JSON ja lido): None se nao e
+    um pedido de permissao (hitl.approval_record); senao {"mensagem_id",
+    "approval_id", "estado" ("pending"/"resolved"), "texto", "acoes"}."""
+    if not isinstance(dados, dict) or dados.get("type") != "event":
+        return None
+    carga = dados.get("payload") or {}
+    if carga.get("event") != "hitl.approval_record":
+        return None
+    corpo = carga.get("payload") or {}
+    registro = corpo.get("record") or {}
+    aid = registro.get("approval_id")
+    if not aid:
+        return None
+    mostra = registro.get("display") or {}
+    resumo = (mostra.get("purpose_summary") or mostra.get("action_description")
+              or mostra.get("action_label") or "uma ação")
+    linhas = ["O Muse pede permissão: %s" % resumo]
+    acao = " em ".join(x for x in (mostra.get("action_label"),
+                                   mostra.get("display_name")) if x)
+    if acao:
+        linhas.append("Ação: %s." % acao)
+    estado = corpo.get("lifecycle") or "pending"
+    acoes = []
+    if estado == "pending":
+        for opcao in registro.get("decision_options") or []:
+            tipo = str(opcao.get("kind") or "")
+            if not tipo:
+                continue
+            rotulo = ("Permitir" if tipo == "allow_once" else
+                      "Negar" if tipo == "deny" else
+                      str(opcao.get("label_text") or tipo))
+            acoes.append({"tipo": "aprovar_muse", "rotulo": rotulo,
+                          "approval_id": aid, "decisao": tipo})
+    else:
+        decisao = str(registro.get("decision") or "")
+        linhas.append("Resposta: %s." % (
+            "permitido" if decisao.startswith("allow") else
+            "negado" if decisao.startswith("deny") else
+            str(mostra.get("outcome_label") or decisao or "decidido")))
+    return {"mensagem_id": id_da_permissao(aid), "approval_id": aid,
+            "estado": estado, "texto": "\n".join(linhas), "acoes": acoes}
+
+
 def atualizar_extras(msg, **campos):
     """Muda so as chaves dadas dos extras (editada, apagada, reacoes...),
     mantendo links, botoes e o resto. Valor vazio ou falso remove a chave."""

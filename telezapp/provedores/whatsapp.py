@@ -175,6 +175,10 @@ HIST_ENTREGUE, HIST_LIDA, HIST_OUVIDA = 3, 4, 5
 # A Meta AI: o endereco conhecido (o numero muda a cada conversa)
 META_AI = "867051314767696@bot"
 CONVERSAS_META_AI = (META_AI, "13135550002@s.whatsapp.net")
+# O Muse (agente da Meta): o WhatsApp o chama de "Meta AI", igual a Meta AI
+# comum; aqui ele tem o nome proprio para nao confundir as duas conversas
+MUSE = "1807055946647697@bot"
+NOME_DO_MUSE = "Muse"
 
 
 def e_aviso_de_termos(texto):
@@ -599,27 +603,7 @@ def opcoes_da_meta_ai(interna, texto):
             return []
     except (ValueError, AttributeError):
         return []
-    achadas = []
-    for linha in reversed((texto or "").splitlines()):
-        if not linha.strip():
-            if achadas:
-                break
-            continue
-        if not achadas and _AVISO_DE_MIDIA.match(
-                linha.replace("⁨", "").replace("⁩", "")):
-            continue    # aviso que o servidor poe depois das opcoes
-        c = re.match(r"^\s*(\d{1,2})[.)]\s+(\S.*)$", linha)
-        if not c:
-            break
-        achadas.append((int(c.group(1)), c.group(2).strip()))
-    achadas.reverse()
-    # uma opcao so ("1. ...") tambem vale: o Muse manda assim quando sugere
-    # uma unica acao
-    if not achadas or [n for n, _ in achadas] != \
-            list(range(1, len(achadas) + 1)):
-        return []
-    return [{"tipo": "opcao_texto", "rotulo": "%d. %s" % (n, t), "texto": t}
-            for n, t in achadas]
+    return m.opcoes_numeradas(texto)
 
 
 def mencoes_do_contexto(ctx):
@@ -986,6 +970,38 @@ def estrutura_bruta(mensagem, info=None):
     except Exception as e:
         saida["erro"] = "não consegui ler a estrutura: %s" % type(e).__name__
     return json.dumps(saida, ensure_ascii=False, indent=2, default=str)
+
+
+def evento_do_hatch(interna):
+    """O JSON de um hatchMetadataSync (o estado interno do Muse: pedidos de
+    permissao, andamento...), ou {} se a mensagem nao e um."""
+    try:
+        if not interna.HasField("protocolMessage"):
+            return {}
+        op = interna.protocolMessage.aiMetadataOperation
+        if not op.HasField("hatchMetadataSync"):
+            return {}
+        dados = json.loads(bytes(op.hatchMetadataSync.data).decode("utf-8"))
+    except Exception:
+        return {}
+    return dados if isinstance(dados, dict) else {}
+
+
+def decisao_de_permissao(approval_id, decisao):
+    """Mensagem que o celular manda ao Muse para permitir ou negar um
+    pedido (hitl.approval.decide), no mesmo formato visto ao vivo."""
+    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import (Message,
+                                                          ProtocolMessage)
+    pm = ProtocolMessage(type=ProtocolMessage.AI_METADATA_OPERATION)
+    h = pm.aiMetadataOperation.hatchMetadataSync
+    h.data = json.dumps(
+        {"version": 1, "payload": {"params": {
+            "decision": decisao, "approval_id": approval_id},
+            "method": "hitl.approval.decide"}, "type": "req"},
+        ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    h.timestampMS = int(time.time() * 1000)
+    h.requestID = str(uuid.uuid4()).upper()
+    return Message(protocolMessage=pm)
 
 
 _NOME_DE_ENUM = re.compile(r"^[A-Z][A-Z0-9_]{2,40}$")
@@ -2059,6 +2075,11 @@ class ProvedorWhatsApp(Provedor):
         self._parar = threading.Event()
         self._threads = []
         self._conversas = {c.id: c for c in banco.conversas(conta.id)}
+        muse = self._conversas.get(MUSE)
+        if muse is not None and muse.nome != NOME_DO_MUSE and \
+                not banco.nome_de_contato(conta.id, MUSE, MUSE):
+            muse.nome = NOME_DO_MUSE        # antes aparecia como "Meta AI"
+            banco.salvar_conversas([muse])
         self._remetentes = {}      # id da msg -> (jid de quem enviou, texto)
         self._nao_lidas = {}       # conversa -> [(id, jid do remetente)]
         self._vistas = set()
@@ -4602,6 +4623,8 @@ class ProvedorWhatsApp(Provedor):
             self.conta.id, jid_texto(alvo), jid_texto(jid))
         if da_agenda:
             return da_agenda        # o nome dado no TeleZapp vale mais
+        if jid_texto(jid) == MUSE:
+            return NOME_DO_MUSE
         pushname = pushname or self._apelidos.get(jid_texto(jid), "")
         empresa = ""
         for tentativa in (alvo, jid) if alvo is not jid else (jid,):
@@ -5560,6 +5583,12 @@ class ProvedorWhatsApp(Provedor):
                     (self.conta.nome and conv.nome == self.conta.nome)):
                 # so com codigo, sem nome ou so com o telefone: tenta de novo
                 conv.nome = self._nome_contato(chat, pushname)
+            elif conversa_id == MUSE and conv.nome != NOME_DO_MUSE and \
+                    not self.banco.nome_de_contato(self.conta.id, MUSE,
+                                                   MUSE):
+                # conversa que ja existia com o nome "Meta AI"
+                conv.nome = NOME_DO_MUSE
+                self.banco.salvar_conversas([conv])
             if grupo and conv.nome == "Grupo" and \
                     conversa_id not in self._nomes_grupo_pedidos:
                 self._nomes_grupo_pedidos.add(conversa_id)
@@ -6441,6 +6470,9 @@ class ProvedorWhatsApp(Provedor):
                 # _vistas: num grupo, quem troca a chave de envio manda a
                 # chave e o texto no mesmo pacote, e o whatsmeow entrega dois
                 # eventos com o mesmo ID; o do texto vem depois.
+                if e_conversa_de_robo_meta(cid) and \
+                        self._permissao_do_muse(evento, info, cid, origem):
+                    return
                 ignorados = sorted(set(campos(desembrulhar(evento.Message)))
                                    - {"senderKeyDistributionMessage",
                                       "messageContextInfo"})
@@ -6458,6 +6490,16 @@ class ProvedorWhatsApp(Provedor):
                                      ensure_ascii=False)[:1500])
                     except Exception:
                         log.exception("forma do evento da Meta AI")
+                    if self.banco.depuracao:
+                        # conteudo bruto (hatchMetadataSync etc.), so no
+                        # modo de depuracao, para estudar os pedidos de
+                        # permissao do Muse
+                        try:
+                            self.banco.guardar_depuracao(
+                                self.conta.id, cid, info.ID,
+                                estrutura_bruta(evento.Message, info))
+                        except Exception:
+                            log.exception("depuração do evento da Meta AI")
                 return
             with self._trava:
                 if info.ID in self._vistas:      # outro evento ja tratou
@@ -6540,6 +6582,75 @@ class ProvedorWhatsApp(Provedor):
             # "repetida" mesmo sem ela ter sido guardada
             with self._trava:
                 self._vistas.discard(getattr(evento.Info, "ID", None))
+
+    def _permissao_do_muse(self, evento, info, cid, origem):
+        """Pedido de permissao do Muse (hitl.approval_record dentro de um
+        hatchMetadataSync): vira uma mensagem com os botoes Permitir/Negar;
+        quando e resolvido (aqui ou no celular) a mensagem perde os botoes e
+        mostra a resposta. True se o evento era desse tipo."""
+        pedido = m.pedido_de_permissao(
+            evento_do_hatch(desembrulhar(evento.Message)))
+        if pedido is None:
+            return False
+        mid = pedido["mensagem_id"]
+        atual = self.banco.mensagem(self.conta.id, cid, mid)
+        if atual is not None:
+            if pedido["estado"] != "pending":
+                def aplicar(x):
+                    x.texto = pedido["texto"]
+                    m.atualizar_extras(x, acoes=[])
+                self._alterar(cid, mid, aplicar, "editada")
+                log.info("permissão do Muse resolvida: %s", pedido["texto"]
+                         .splitlines()[-1])
+            return True
+        if pedido["estado"] != "pending":
+            return True
+        msg = m.Mensagem(
+            conta_id=self.conta.id, conversa_id=cid, id=mid,
+            minha=False, data=segundos(info.Timestamp) or time.time(),
+            tipo=m.TEXTO, texto=pedido["texto"],
+            remetente=jid_texto(origem.Sender))
+        m.guardar_extras(msg, acoes=pedido["acoes"])
+        conv = self._conversa(cid, origem.Chat,
+                              info.Pushname or nome_verificado(info), False,
+                              msg.data)
+        msg.autor = m.nome_para_autor(conv) or conv.nome
+        with self._trava:
+            conv.data = max(conv.data, msg.data)
+            silenciosa = self._sincronizando
+        self.banco.salvar_conversas([conv])
+        self.banco.salvar_mensagens([msg])
+        log.info("pedido de permissão do Muse guardado: id=%s", mid)
+        self.barramento.publicar(ev.MensagemNova(msg, conv,
+                                                 silenciosa=silenciosa))
+        return True
+
+    def _decidir_permissao(self, msg, acao):
+        """Manda ao Muse a resposta ao pedido de permissao (Permitir/Negar)."""
+        cid = msg.conversa_id
+        try:
+            if not self._conectada:
+                raise ConnectionError("sem conexão")
+            mensagem = self._marcar_para_robo(decisao_de_permissao(
+                acao.get("approval_id", ""), acao.get("decisao", "")))
+            self.cliente.send_message(self._jid(cid), mensagem)
+        except Exception as e:
+            log.warning("resposta à permissão do Muse falhou: %s: %s",
+                        type(e).__name__, str(e)[:300], exc_info=True)
+            motivo = "sem conexão" if isinstance(e, ConnectionError) else \
+                "erro do WhatsApp (%s)" % type(e).__name__
+            self.barramento.publicar(ev.EnvioFalhou(
+                self.conta.id, cid, acao.get("rotulo", ""), motivo,
+                devolver_texto=False))
+            return
+        log.info("resposta à permissão do Muse enviada: %s",
+                 acao.get("decisao"))
+
+        def aplicar(x):
+            x.texto = x.texto.split("\nResposta:")[0] + \
+                "\nVocê escolheu: %s." % acao.get("rotulo", "")
+            m.atualizar_extras(x, acoes=[])
+        self._alterar(cid, msg.id, aplicar, "editada")
 
     def _ao_indecifravel(self, cliente, evento):
         """O WhatsApp entregou uma mensagem que nao deu para decifrar (chave
@@ -8164,6 +8275,10 @@ class ProvedorWhatsApp(Provedor):
                      acao.get("rotulo", "")[:80])
             self.enviar_texto(msg.conversa_id, acao.get("texto", ""))
             return
+        if acao.get("tipo") == "aprovar_muse":
+            log.info("permissão do Muse: %s", acao.get("rotulo", ""))
+            self._fila.put(lambda: self._decidir_permissao(msg, acao))
+            return
         descricao = "tipo=%s id=%r indice=%s" % (
             acao.get("tipo"), acao.get("id"), acao.get("indice"))
         log.info("resposta de botão: %s", descricao)
@@ -8447,13 +8562,14 @@ class ProvedorWhatsApp(Provedor):
     def endereco_meta_ai(self):
         """Endereco da conversa com a Meta AI: a ultima de que veio
         resposta, senao uma conversa @bot ja existente (a mais recente),
-        senao o endereco conhecido. O numero muda a cada conversa."""
+        senao o endereco conhecido. O numero muda a cada conversa. O Muse
+        e outra conversa e nunca entra aqui."""
         achado = getattr(self, "_meta_ai_jid", None)
-        if achado:
+        if achado and achado != MUSE:
             return achado
         with self._trava:
             robos = [c for c in self._conversas.values()
-                     if (c.id or "").endswith("@bot")]
+                     if (c.id or "").endswith("@bot") and c.id != MUSE]
         if robos:
             return max(robos, key=lambda c: c.data).id
         return META_AI
@@ -8461,7 +8577,7 @@ class ProvedorWhatsApp(Provedor):
     def _resposta_da_meta_ai(self, msg, cid=None):
         """Uma resposta da Meta AI chegou: guarda o endereco desta vez e
         entrega a quem esta esperando (perguntar_meta_ai)."""
-        if cid and cid.endswith("@bot"):
+        if cid and cid.endswith("@bot") and cid != MUSE:
             self._meta_ai_jid = cid
         espera = getattr(self, "_espera_meta_ai", None)
         if espera is None:

@@ -10,6 +10,7 @@ import logging
 import os
 import shutil
 import subprocess
+import time
 
 import wx
 
@@ -66,6 +67,17 @@ def descricao(msg, nome_conversa=""):
 def nome_para_salvar(msg, caminho):
     if msg.nome_arquivo:
         return msg.nome_arquivo
+    prefixo = {m.FOTO: "image", m.VIDEO: "video", m.AUDIO: "audio",
+               m.VOZ: "audio"}.get(msg.tipo)
+    if prefixo and msg.data:
+        try:
+            quando = time.strftime("%Y-%m-%d_%H-%M-%S",
+                                   time.localtime(msg.data))
+        except (OverflowError, OSError, ValueError):
+            quando = ""
+        if quando:
+            return "%s_%s%s" % (prefixo, quando,
+                                os.path.splitext(caminho)[1])
     nome = os.path.basename(caminho)
     return nome.split("_", 1)[1] if "_" in nome else nome
 
