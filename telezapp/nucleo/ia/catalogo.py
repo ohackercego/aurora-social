@@ -43,7 +43,7 @@ PROVEDORES = {
         "https://ai.google.dev/gemini-api/terms",
         alternativos=("gemini-3.6-flash", "gemini-3.5-flash-lite")),
     "openai": Provedor(
-        "openai", "OpenAI", "gpt-4.1-mini",
+        "openai", "OpenAI", "gpt-6-luna",
         frozenset({"texto", "audio", "imagem", "pdf"}),
         "https://platform.openai.com/api-keys",
         "https://developers.openai.com/api/docs/guides/your-data",
