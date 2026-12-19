@@ -559,7 +559,17 @@ def sincronizar(com_release=True):
     rebrand_e_conferir()
     empurrar(push_remote)
     if com_release:
-        publicar_release(push_remote)
+        if publicar_release(push_remote):
+            # push de tag feito com GITHUB_TOKEN NAO dispara workflows no GitHub
+            # (protecao anti-loop). Disparar explicitamente os dois builds na
+            # tag recem-criada: Windows (exe/zip) e Linux (.deb).
+            versao = sh(["git", "describe", "--tags", "--exact-match", "HEAD"]).stdout.strip()
+            for fluxo in ("build-release.yml", "build-release-linux.yml"):
+                r = sh(["gh", "workflow", "run", fluxo, "--ref", versao])
+                if r.returncode == 0:
+                    print("build disparado:", fluxo, "ref", versao)
+                else:
+                    print("AVISO: nao consegui disparar", fluxo, "-", r.stderr[-200:])
 
 
 def modo_dry_run():

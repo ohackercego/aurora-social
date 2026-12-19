@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   sync:
@@ -32,6 +33,7 @@ jobs:
           git fetch upstream "+refs/tags/20*:refs/tags/telezapp/20*"
       - name: Sync + rebrand
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # o runner não tem o ambiente gráfico do app (wx e as bibliotecas
           # nativas dos provedores): o portão do CI é identidade + --help.
           # A suíte completa roda no portão local antes do push.
