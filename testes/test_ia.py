@@ -56,6 +56,12 @@ def test_pedido_openai_imagem_pdf_e_transcricao_de_audio():
     t = pedido("openai", AUDIO)
     assert t.url.endswith("/audio/transcriptions") and t.json is None
     assert b'name="model"' in t.corpo and b"OggSxxxx" in t.corpo
+    # a transcricao usa o gpt-transcribe (o gpt-4o-mini-transcribe
+    # aposenta em 26/02/2027), no mesmo endpoint e formato json
+    assert cat.PROVEDORES["openai"].modelo_transcricao == "gpt-transcribe"
+    assert b"gpt-transcribe" in t.corpo
+    assert b'gpt-4o-mini-transcribe' not in t.corpo
+    assert b'name="response_format"' in t.corpo and b"json" in t.corpo
     assert "boundary=" in t.cabecalhos["Content-Type"]
 
 

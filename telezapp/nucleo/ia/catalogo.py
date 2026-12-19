@@ -47,7 +47,7 @@ PROVEDORES = {
         frozenset({"texto", "audio", "imagem", "pdf"}),
         "https://platform.openai.com/api-keys",
         "https://developers.openai.com/api/docs/guides/your-data",
-        modelo_transcricao="gpt-4o-mini-transcribe"),
+        modelo_transcricao="gpt-transcribe"),
     "claude": Provedor(
         "claude", "Claude (Anthropic)", "claude-haiku-5-5",
         frozenset({"texto", "imagem", "pdf"}),
