@@ -55,6 +55,8 @@ jobs:
           VERSAO=$(python -c "from aurora_social import VERSAO; print(VERSAO)")
           bash ferramentas/empacotar/empacotar-linux.sh \
             dist-linux-build/aurora-social dist-linux
+          # o hash acompanha o .deb para a atualização conferir o download
+          (cd dist-linux && sha256sum *.deb > *.deb.sha256)
           ls -la dist-linux/
       - name: Verificar executável
         run: |
