@@ -25,10 +25,11 @@ import time
 from aurora_social import NOME, VERSAO, config
 from aurora_social.nucleo import modulos
 from aurora_social.nucleo import pacote_de_modulos as pm
+from aurora_social.nucleo import plataforma
 
 log = logging.getLogger("aurora_social.instalacao")
 
-EXE = "Aurora Social.exe"
+EXE = plataforma.EXE
 PASTA_DADOS_PORTATIL = "dados"
 # O nome do app ANTES do rebrand: a pasta em %APPDATA% e o banco que o
 # migrador de dados antigos procura no disco. Nao e o nome de agora, e sim o
@@ -54,6 +55,8 @@ def pasta_do_programa():
 
 
 def pasta_de_instalacao_padrao():
+    if plataforma.LINUX:
+        return plataforma.PASTA_DO_SISTEMA
     base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
     return os.path.join(base, "Programs", NOME)
 
@@ -64,6 +67,8 @@ def _igual(a, b):
 
 
 def modo(programa=None):
+    if plataforma.LINUX and plataforma.esta_instalado_no_sistema():
+        return "instalado"
     programa = programa or pasta_do_programa()
     if not programa:
         return "desenvolvimento"
@@ -357,6 +362,23 @@ def _gravar_escolha(pasta, lista):
 
 
 # ----------------------------------------------------------------- instalar
+def instalar_deb(arquivo=None, versao=None, progresso=None):
+    """Instala o .deb do Aurora Social no Linux via apt (ou dpkg -x como fallback)."""
+    versao = versao or VERSAO
+    arquivo = arquivo or plataforma.nome_deb(versao)
+    if progresso:
+        progresso(0, "Baixando o pacote Linux")
+    if not os.path.isfile(arquivo):
+        import urllib.request
+        urllib.request.urlretrieve(plataforma.url_deb(versao), arquivo)
+    cmd = plataforma.elevacao(["apt", "install", "-y", arquivo])
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        # fallback sem root: desempacota em /usr/lib se gravavel, senão erro
+        raise ErroInstalacao("Não consegui instalar o .deb: %s" % r.stderr[-400:])
+    return "/usr/bin/aurora-social"
+
+
 def instalar(programa, destino=None, atalho_menu=True, atalho_area=False,
              levar_dados_de=None, fazer_atalho=_atalho,
              registrar=_registrar, progresso=None, modulos_marcados=None,

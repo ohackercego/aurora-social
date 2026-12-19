@@ -69,6 +69,8 @@ class Lancamento:
     # arquivos.json da Release (o que cada arquivo do programa tem e onde esta
     # a copia); vazio nas Releases sem a atualizacao so do que mudou
     url_arquivos: str = ""
+    # .deb da Release para Linux (no fim para nao mudar a ordem posicional)
+    url_deb: str = ""
 
 
 def como_tupla(versao):
@@ -123,9 +125,15 @@ def mais_nova(dados, atual=VERSAO):
                 versao, str(r.get("body") or "").strip(),
                 str(r.get("html_url") or URL_PAGINA),
                 bool(r.get("prerelease")), *_arquivos(r, versao)))
+            for a in r.get("assets") or []:
+                if isinstance(a, dict) and str(a.get("name") or "").endswith("_amd64.deb"):
+                    melhor[1].url_deb = str(a.get("browser_download_url") or "")
+                    break
     if not melhor:
         return None
     lanc = melhor[1]
+    if lanc.url_deb:
+        return lanc
     for r in dados:
         if isinstance(r, dict) and str(r.get("tag_name") or "").lstrip(
                 "vV") == lanc.versao:
@@ -256,7 +264,8 @@ def _pelo_site(tempo=10):
         versao, "", final, False, "Aurora Social.zip", base + "Aurora Social.zip",
         base + "Aurora Social.zip.sha256", 0,
         [(versao, novidades or
-          "As novidades estão na página da versão: " + final)])
+          "As novidades estão na página da versão: " + final)],
+        base + "aurora-social_%s_amd64.deb" % versao)
 
 
 def consultar(buscar=_buscar_json, pelo_site=None):

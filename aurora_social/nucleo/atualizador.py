@@ -19,12 +19,13 @@ import zipfile
 import zlib
 
 from aurora_social import NOME, VERSAO
+from aurora_social.nucleo import plataforma
 from aurora_social.nucleo.atualizacao import (abrir_url, falha_de_certificado,
                                          motivo_da_falha)
 
 log = logging.getLogger("aurora_social.atualizador")
 
-EXE = "Aurora Social.exe"
+EXE = plataforma.EXE
 MANTER = ("dados", "instalado.txt", "sem-boas-vindas.txt",
           "modulos-instalados.txt", "modulos-apagar-dados.txt")
 HOSTS = ("github.com", "api.github.com")
