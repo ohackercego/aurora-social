@@ -1247,14 +1247,16 @@ def test_linhas_e_falas_da_lista_de_participantes():
     assert ch.fala_dos_convites([]) == "Não consegui convidar ninguém."
 
 
-def test_opcoes_das_chamadas_em_grupo_ficam_em_recursos_experimentais():
+def test_opcoes_das_chamadas_em_grupo_e_as_que_saíram_do_experimental():
     from telezapp import config
-    for chave in ("chamada_grupo_whatsapp", "chamada_em_andamento_whatsapp",
-                  "chamada_adicionar_whatsapp"):
+    for chave in ("chamada_grupo_whatsapp", "chamada_em_andamento_whatsapp"):
         o = next(x for x in config.OPCOES if x.chave == chave)
         assert o.categoria == config.CATEGORIA_EXPERIMENTAL
         assert o.padrao is False and o.servico == "whatsapp"
-        assert "experimental" in o.descricao.lower()
+    for chave in ("chamada_adicionar_whatsapp", "chamada_em_espera"):
+        o = next(x for x in config.OPCOES if x.chave == chave)
+        assert o.categoria != config.CATEGORIA_EXPERIMENTAL
+        assert o.padrao is True
 
 
 # ------------------------------------- video nas chamadas em grupo (experimental)
@@ -1310,8 +1312,8 @@ def test_a_caixa_do_video_em_grupo_e_experimental_e_desligada():
     o = next(x for x in config.OPCOES
              if x.chave == "chamada_grupo_video_whatsapp")
     assert o.categoria == config.CATEGORIA_EXPERIMENTAL
-    assert o.padrao is False and o.servico == "whatsapp"
     assert "experimental" in o.descricao.lower()
+    assert o.padrao is False and o.servico == "whatsapp"
 
 
 def test_sem_a_caixa_o_grupo_continua_so_com_voz(mundo_grupo_video):

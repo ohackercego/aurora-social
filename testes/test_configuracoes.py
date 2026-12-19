@@ -464,7 +464,7 @@ def test_configuracoes_de_chamadas_somem_sem_o_modulo(tmp_path, monkeypatch):
                        for g in mod.grupos(c))
         # sem o modulo do servico, a opcao dele some mesmo com a conta salva
         modulos.definir_instalados(["telegram"])
-        assert "listas_do_whatsapp" not in _todas(mod)
+        assert "chamada_adicionar_whatsapp" not in _todas(mod)
     finally:
         modulos.definir_instalados(None)
 

@@ -11556,7 +11556,7 @@ def test_segunda_chamada_que_vira_comum_fecha_o_aviso(j, monkeypatch):
     assert j.espera_de_chamada is None
 
 
-def test_nova_enquete_avancada_so_com_a_caixa_experimental(j, monkeypatch):
+def test_nova_enquete_avancada_no_whatsapp_sem_caixa(j, monkeypatch):
     _abrir_com_caixa(j)
     pedidos, vistos = [], []
     j.contas.p.PODE_CRIAR_ENQUETE = True
@@ -11570,12 +11570,8 @@ def test_nova_enquete_avancada_so_com_a_caixa_experimental(j, monkeypatch):
         base = ("Q?", ["A", "B"], False, False)
         return base + ({"quiz": 0},) if avancada else base
     monkeypatch.setattr(jm.ui_nova_enquete, "pedir_enquete", pedir)
-    j.cfg.set("enquetes_avancadas_whatsapp", False)
     j._nova_enquete()
-    assert vistos == [False] and pedidos[-1][1] == {}
-    j.cfg.set("enquetes_avancadas_whatsapp", True)
-    j._nova_enquete()
-    assert vistos == [False, True]
+    assert vistos == [True]
     assert pedidos[-1][1] == {"avancada": {"quiz": 0}}
 
 

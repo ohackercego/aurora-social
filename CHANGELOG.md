@@ -7,6 +7,13 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.19.1
+
+- **Saem do experimental** (`config.OPCOES`, agora ligadas de fábrica; quem já tinha mexido na caixa mantém a escolha): chamada em espera, adicionar participantes à chamada e chamada por link (categoria Mídias), enquetes avançadas do WhatsApp (Mensagens). Sem relato nenhum em semanas e uso real (18% a 23% dos resumos de uso as tinham ligadas). Mensagens de erro e o guia apontam para Configurações, Mídias. As chamadas em grupo e o chat de voz do Telegram seguem experimentais. Também **perderam a caixa e ficaram sempre ligadas**: enquetes avançadas do WhatsApp (`enquetes_avancadas_whatsapp`), pedir ao celular as conversas que o pareamento deixou de fora (`pedir_conversas_ao_celular`), buscar sozinho as mensagens que faltam ao reconectar (`varrer_ao_reconectar`) e listas do WhatsApp como filtro (`listas_do_whatsapp`); a chave que sobrar no config.json é ignorada.
+- **Meta AI comum**: só o Muse recebe o texto embrulhado (`wrapBotPlaintext`, DLL); a Meta AI (`867051314767696@bot`) volta a responder a todas as mensagens, não só à primeira. A DLL do release precisa ser a nova.
+- **Anexos do Muse**: o arquivo anunciado como documento pode vir cifrado com a chave de outro tipo de mídia (`invalid media hmac`, ex.: miniatura de cartão de link); `variantes_de_documento` e `_baixar_como_outro_tipo` tentam vídeo, áudio e imagem. Sem nome nem tipo, `armazem.extensao_pelo_conteudo` dá a extensão pelos primeiros bytes (png, jpg, gif, webp, pdf, mp4, ogg, mp3...).
+- **Navegador interno: modo de leitura** (`interface/modo_leitura.py`, item "Modo de leitura (só o artigo)" no menu do Alt, atalho personalizável `navegador_leitura`): esconde a página e mostra título e texto do artigo; rodar de novo volta a página inteira, sem recarregar. Teste com WebView2 real: `testes/oculto_navegador_leitura.py`.
+
 ## 2026.12.19.0
 
 - **Pedido de permissão do Muse**: o `hatchMetadataSync` (`protocolMessage` `AI_METADATA_OPERATION`) traz o evento `hitl.approval_record` (pending/resolved). `modelos.pedido_de_permissao` vira a mensagem com as ações `aprovar_muse` "Permitir"/"Negar"; `_decidir_permissao` envia `hitl.approval.decide` (`allow_once`/`deny`, `approval_id`). Testes em `test_permissao_muse.py`. Sem teste ao vivo (se o Muse aceita a decisão enviada pelo TeleZapp).

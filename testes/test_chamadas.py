@@ -316,7 +316,11 @@ def test_outro_lado_desliga_durante_a_chamada():
     assert s.estados()[-1] == (ch.ENCERRADA, ch.DESLIGADA)
 
 
-def test_segunda_chamada_e_recusada_sem_avisar():
+def test_segunda_chamada_e_recusada_sem_avisar(monkeypatch):
+    class CfgFalsa:
+        def get(self, chave, padrao=None):
+            return False if chave == "chamada_em_espera" else True
+    monkeypatch.setattr(ct.config, "Config", CfgFalsa)
     s = Sala()
 
     async def cena():

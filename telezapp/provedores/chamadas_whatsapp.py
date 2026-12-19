@@ -1387,7 +1387,7 @@ class ChamadasWhatsApp:
         codigo no log: quem o tem entra na chamada."""
         if not self.suporta_link():
             self._avisar("As chamadas por link não estão disponíveis. Marque "
-                         "a caixa em Configurações, Recursos experimentais.")
+                         "a caixa em Configurações, Mídias.")
             return
         with self._trava:
             ocupado = bool(self.ligacoes)

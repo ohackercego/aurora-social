@@ -91,8 +91,6 @@ Ao reconectar, o WhatsApp entrega só a parte final delas, cerca das últimas ho
 
 Por isso, ao terminar a sincronia, o TeleZapp pede sozinho ao celular, uma conversa de cada vez, as mensagens que ficaram faltando logo antes das entregues. Quando acha alguma, avisa "Busca automática: encontrei N mensagens que faltavam em ...". O celular precisa estar ligado e com internet.
 
-A caixa "Buscar sozinho as mensagens que faltam ao reconectar" está em Configurações, Mensagens.
-
 Uma conversa que não recebeu nenhuma mensagem atrasada não dispara a busca. Para ela, use "Buscar mensagens que faltam no celular".
 
 # Gerenciar contas
@@ -164,7 +162,7 @@ A caixa só aparece quando a caixa de serviço ou conta (Alt+4) aponta para uma 
 
 Alt+6 leva o foco à caixa. Se ela não estiver na tela, o TeleZapp toca o som de erro e diz por quê. A pasta ou lista escolhida fica guardada para cada conta.
 
-No WhatsApp, a opção "Listas do WhatsApp como filtro", em Configurações, Interface, liga o recurso (vem ligada). Na primeira vez, o TeleZapp baixa as suas listas do celular. Desmarcada, a caixa e o botão somem e nada é baixado. Só entram as listas que você criou.
+No WhatsApp, na primeira vez o TeleZapp baixa as suas listas do celular. Só entram as listas que você criou.
 
 Para colocar ou tirar uma conversa de uma pasta ou lista, abra os Detalhes da conversa e use o botão Pastas (Telegram) ou Listas (WhatsApp). Abre uma lista de caixas de marcar: marcada quer dizer que a conversa está naquela pasta. Marque ou desmarque com a barra de espaço e aperte Aplicar. A mudança vale também no celular e nos outros aplicativos da conta. No Telegram, as pastas compartilhadas não podem ser mudadas por aqui.
 
@@ -605,10 +603,10 @@ Entrar em chamadas em grupo que já começaram: quando chega o convite de uma ch
 
 Adicionar participantes: com uma chamada em andamento, o botão Adicionar participantes (ou o item do menu Chamadas) abre uma lista para marcar quem convidar. Numa chamada em grupo, aparecem os membros do grupo que ainda não entraram; quem já foi chamado e não entrou é chamado de novo. Numa chamada individual, aparecem os seus contatos salvos, e a chamada passa a ter várias pessoas, como no WhatsApp. Depois, o TeleZapp diz quem foi convidado e quem não deu.
 
-# Segunda chamada com outra em andamento (experimental)
-É um recurso experimental: ainda não sabemos se funciona bem em todos os computadores e contas, e ele pode mudar ou sair do TeleZapp nas próximas versões se o desempenho não for satisfatório. Fica desligado até você marcar a caixa "Aviso de segunda chamada (chamada em espera)", em Configurações, Recursos experimentais. Vale para o WhatsApp e para o Telegram.
+# Segunda chamada com outra em andamento
+Vem ligado. Para desligar, desmarque a caixa "Aviso de segunda chamada (chamada em espera)", em Configurações, Mídias. Vale para o WhatsApp e para o Telegram.
 
-Sem a caixa, uma chamada que chega com outra em andamento é recusada em silêncio, como antes. Com a caixa marcada, o TeleZapp toca o aviso, fala quem está ligando e abre a janela Segunda chamada, com os botões Encerrar e aceitar, Recusar e Fechar. O foco começa em Recusar.
+Com a caixa desmarcada, uma chamada que chega com outra em andamento é recusada em silêncio, como antes. Com a caixa marcada (o padrão), o TeleZapp toca o aviso, fala quem está ligando e abre a janela Segunda chamada, com os botões Encerrar e aceitar, Recusar e Fechar. O foco começa em Recusar.
 
 Recusar mantém a chamada atual e recusa a nova. Encerrar e aceitar desliga a chamada atual e atende a nova, no mesmo tipo (voz ou vídeo). Não há colocar a primeira em espera: ao trocar, ela termina.
 
