@@ -71,4 +71,10 @@ jobs:
         shell: pwsh
         run: |
           $ver = (python -c "from aurora_social import VERSAO; print(VERSAO)").Trim()
-          gh release create $ver "lancamento/Aurora Social.exe" "lancamento/Aurora Social.zip" "lancamento/Aurora Social.zip.sha256" "lancamento/consulta.txt" "lancamento/arquivos.json" "lancamento/Aurora.Social.conferencia.txt" --title "Aurora Social $ver" --notes-file "lancamento/notas.md"
+          $assets = @("lancamento/Aurora Social.exe", "lancamento/Aurora Social.zip", "lancamento/Aurora Social.zip.sha256", "lancamento/consulta.txt", "lancamento/arquivos.json", "lancamento/Aurora.Social.conferencia.txt")
+          if (gh release view $ver 2>$null) {
+            # O job Linux pode ter criado a release primeiro (ele publica o .deb).
+            gh release upload $ver $assets --clobber
+          } else {
+            gh release create $ver $assets --title "Aurora Social $ver" --notes-file "lancamento/notas.md"
+          }
