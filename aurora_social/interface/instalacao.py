@@ -13,6 +13,7 @@ from aurora_social import NOME, VERSAO, config
 from aurora_social.interface.progresso import JanelaDeProgresso
 from aurora_social.nucleo import copia_oficial
 from aurora_social.nucleo import instalacao as ins
+from aurora_social.nucleo import plataforma
 from aurora_social.nucleo import modulos
 from aurora_social.nucleo import pacote_de_modulos as pm
 
@@ -301,6 +302,10 @@ def fluxo_instalar(pai, fonte=None):
     finally:
         dlg.Destroy()
     def trabalho(progresso):
+        if plataforma.LINUX:
+            # No Linux o instalador é o .deb da Release — não copiar o COLLECT
+            # do Windows nem procurar "Aurora Social.exe".
+            return ins.instalar_deb(progresso=progresso)
         # o instalador de um arquivo so primeiro extrai o zip embutido (40%)
         extrai = fonte is not _fonte_padrao
         with fonte(ins.faixa(progresso, 0, 40) if extrai else None) \

@@ -83,9 +83,23 @@ def _hash_esperado(lanc, abrir):
 
 
 def baixar(lanc, pasta, progresso=None, abrir=_abrir, cancelado=None):
-    """Baixa o zip da Release para `pasta` e confere o SHA-256. Devolve o
-    caminho do zip. `progresso(feito, total)`; `cancelado()` devolve True
-    quando a pessoa desistiu (o arquivo parcial e apagado)."""
+    """Baixa o artefato da Release para `pasta`: .deb no Linux, zip no Windows."""
+    if plataforma.LINUX:
+        if not lanc.url_deb or not _url_ok(lanc.url_deb):
+            raise ErroAtualizacao("Esta versão não tem o .deb para Linux.")
+        os.makedirs(pasta, exist_ok=True)
+        destino = os.path.join(pasta, plataforma.nome_deb(lanc.versao))
+        with abrir(lanc.url_deb) as r, open(destino, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0)
+            feito = 0
+            for bloco in iter(lambda: r.read(1 << 20), b""):
+                if cancelado is not None and cancelado():
+                    raise ErroAtualizacao("Atualização cancelada.")
+                f.write(bloco)
+                feito += len(bloco)
+                if progresso:
+                    progresso(feito, total)
+        return destino
     if not (lanc.url_zip and lanc.url_hash and lanc.nome_zip):
         raise ErroAtualizacao("Esta versão não tem o arquivo para "
                               "atualização automática.")
@@ -360,8 +374,19 @@ def montar_script(programa, nova, executavel=EXE):
 
 
 def aplicar(programa, nova, executavel=EXE):
-    """Escreve o script ao lado da pasta nova e o inicia separado. O chamador
-    fecha o programa em seguida."""
+    """Escreve o script ao lado da pasta nova e o inicia separado. No Linux
+    instala o .deb via apt (o chamador fecha o programa em seguida)."""
+    if plataforma.LINUX:
+        deb = nova if str(nova).endswith(".deb") else programa
+        script = os.path.join(os.path.dirname(str(deb)) or "/tmp", "atualizar-aurora.sh")
+        with open(script, "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\nwhile pgrep -f aurora-social >/dev/null; do sleep 1; done\n"
+                    "exec %s apt install -y '%s'\n" % (
+                        "pkexec" if __import__("shutil").which("pkexec") else "sudo", deb))
+        os.chmod(script, 0o755)
+        subprocess.Popen(["sh", script], start_new_session=True)
+        log.info("atualização Linux preparada: %s", deb)
+        return script
     script = os.path.join(os.path.dirname(nova), "atualizar.bat")
     with open(script, "w", encoding="utf-8", newline="") as f:
         f.write(montar_script(programa, nova, executavel))
