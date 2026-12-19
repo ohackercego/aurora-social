@@ -1,0 +1,65 @@
+name: build-release-linux
+
+# Compila o Aurora Social para Linux com o spec que já existe no repo
+# (ferramentas/empacotar/Aurora Social Linux.spec) e gera o .deb com
+# ferramentas/empacotar/empacotar-linux.sh. O job Windows continua em
+# build-release.yml — este publica o .deb na mesma Release da versão.
+
+on:
+  workflow_dispatch: {}
+  push:
+    tags:
+      - "20*"
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependências de sistema
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            python3-dev libgtk-3-dev libglib2.0-dev libgirepository1.0-dev \
+            libcairo2-dev pkg-config libnotify-dev libsdl2-dev wget
+      - name: Dependências Python
+        env:
+          AURORA_SOCIAL_API_ID: ${{ secrets.AURORA_SOCIAL_API_ID }}
+          AURORA_SOCIAL_API_HASH: ${{ secrets.AURORA_SOCIAL_API_HASH }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller==6.22.3 -r requirements.txt
+      - name: PyInstaller (Linux)
+        env:
+          AURORA_SOCIAL_API_ID: ${{ secrets.AURORA_SOCIAL_API_ID }}
+          AURORA_SOCIAL_API_HASH: ${{ secrets.AURORA_SOCIAL_API_HASH }}
+        run: |
+          python -m PyInstaller --noconfirm \
+            --distpath dist-linux-build \
+            --workpath build-linux-build \
+            "ferramentas/empacotar/Aurora Social Linux.spec"
+      - name: Gerar .deb
+        run: |
+          VERSAO=$(python -c "from aurora_social import VERSAO; print(VERSAO)")
+          bash ferramentas/empacotar/empacotar-linux.sh \
+            dist-linux-build/aurora-social dist-linux
+          ls -la dist-linux/
+      - name: Verificar executável
+        run: |
+          ./dist-linux-build/aurora-social/aurora-social --help | head -5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aurora-social-deb
+          path: dist-linux/*.deb
+      - name: Publicar .deb na Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSAO=$(python -c "from aurora_social import VERSAO; print(VERSAO)")
+          gh release upload "$VERSAO" dist-linux/*.deb --clobber
