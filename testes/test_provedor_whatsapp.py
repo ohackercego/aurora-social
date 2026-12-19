@@ -6821,3 +6821,213 @@ def test_conversa_pelo_lid_passa_para_o_telefone_e_ganha_o_nome(amb):
     amb.p._lid_para_numero.clear()
     assert amb.p._normalizar_id("lid1@lid") == pn
     assert amb.p._normalizar_id("outro@lid") == "outro@lid"
+
+
+def test_opcoes_da_meta_ai_ignoram_o_aviso_de_midia_no_fim():
+    rica = E.Message(richResponseMessage=E.Message().richResponseMessage
+                     .__class__())
+    texto = ("Preparo o XLSX?\n\n1. Prepara o XLSX\n2. Por enquanto não\n"
+             "A mídia nessa mensagem pode ser visualizada no WhatsApp em um "
+             "dispositivo compatível.")
+    acoes = wa.opcoes_da_meta_ai(rica, texto)
+    assert [a["texto"] for a in acoes] == ["Prepara o XLSX",
+                                           "Por enquanto não"]
+    assert wa.opcoes_da_meta_ai(rica, "Oi\nA mídia nessa mensagem") == []
+
+
+def _resposta_do_muse_com_arquivo():
+    import base64
+    import json as _j
+    envelope = {"file_metadata": {
+        "sandbox://workspace/auditoria.md": {
+            "encrypted_media": {
+                "direct_path": "/v/t62.7119-24/abc_n.enc?ccb=11-4",
+                "file_enc_sha256_b64": base64.b64encode(b"e" * 32).decode(),
+                "file_length": 15686,
+                "file_sha256_b64": base64.b64encode(b"s" * 32).decode(),
+                "media_key_b64": base64.b64encode(b"k" * 32).decode(),
+                "media_key_timestamp_ms": 1797621710000,
+                "media_type": "document", "mime_type": "text/markdown"},
+            "filename": "auditoria-2026-12-18.md",
+            "mime_type": "text/markdown", "size_bytes": 15686}},
+        "inline_widgets": []}
+    dados = {"sections": [
+        {"view_model": {"primitive": {
+            "__typename": "GenAIMarkdownTextUXPrimitive",
+            "text": "Veja o arquivo."}}},
+        {"view_model": {"primitive": {
+            "__typename": "GenAIMarkdownTextUXPrimitive",
+            "text": "Documento: ⁨Auditoria⁩"}}},
+        {"view_model": {"primitive": {
+            "__typename": "GenAIMarkdownTextUXPrimitive",
+            "text": "Preparo?\n\n1. Sim\n2. Não"}}},
+        {"view_model": {"primitive": {
+            "__typename": "GenAIMarkdownTextUXPrimitive",
+            "text": "A mídia nessa mensagem pode ser visualizada no WhatsApp "
+                    "em um dispositivo compatível."}}}],
+        "passthrough_payload": {"jarvis_envelope": _j.dumps(envelope)}}
+    campos = {"messageType": 1}
+    x = E.Message().richResponseMessage.__class__(**campos)
+    x.unifiedResponse.data = _j.dumps(dados).encode()
+    return E.Message(richResponseMessage=x)
+
+
+def test_resposta_do_muse_com_arquivo_vira_documento_baixavel():
+    interna = _resposta_do_muse_com_arquivo()
+    tipo, texto, _s, nome, tamanho = wa.conteudo_de(interna)
+    assert tipo == m.DOCUMENTO and nome == "auditoria-2026-12-18.md"
+    assert tamanho == 15686
+    assert "Documento:" not in texto and "A mídia nessa" not in texto
+    assert "Veja o arquivo." in texto
+    ficha = E.Message.FromString(wa.ficha_de(interna))
+    d = ficha.documentMessage
+    assert d.directPath.startswith("/v/t62.7119-24/") and d.mediaKey == b"k" * 32
+    assert d.mimetype == "text/markdown"
+    assert [a["texto"] for a in wa.opcoes_da_meta_ai(interna, texto)] \
+        == ["Sim", "Não"]
+
+
+def _muse_com_dois_arquivos():
+    import base64
+    import json as _j
+
+    def arq(nome, k):
+        return {"encrypted_media": {
+            "direct_path": "/v/t62.7119-24/%s_n.enc" % nome,
+            "file_enc_sha256_b64": base64.b64encode(b"e" * 32).decode(),
+            "file_length": 1000 + k,
+            "file_sha256_b64": base64.b64encode(b"s" * 32).decode(),
+            "media_key_b64": base64.b64encode(bytes([k]) * 32).decode(),
+            "media_key_timestamp_ms": 1797621710000},
+            "filename": nome + ".md", "mime_type": "text/markdown",
+            "size_bytes": 1000 + k}
+    envelope = {"file_metadata": {"a/Mapeamento": arq("Mapeamento", 1),
+                                  "a/Plano": arq("Plano", 2)}}
+    texto = ("Mandei dois.\nDocument: ⁨Mapeamento inicial⁩\n"
+             "Document: ⁨Plano inicial⁩\nMedia in this message can be "
+             "viewed in ⁨WhatsApp⁩ on a device that supports it.")
+    dados = {"sections": [{"view_model": {"primitive": {
+        "__typename": "GenAIMarkdownTextUXPrimitive", "text": texto}}}],
+        "passthrough_payload": {"jarvis_envelope": _j.dumps(envelope)}}
+    x = E.Message().richResponseMessage.__class__(messageType=1)
+    x.unifiedResponse.data = _j.dumps(dados).encode()
+    return E.Message(richResponseMessage=x)
+
+
+def test_muse_com_dois_arquivos_tem_botao_e_uma_ficha_por_arquivo():
+    interna = _muse_com_dois_arquivos()
+    tipo, texto, _s, nome, _t = wa.conteudo_de(interna)
+    assert tipo == m.TEXTO and nome == ""
+    assert texto == "Mandei dois."
+    acoes = wa.anexos_da_meta_ai(interna, "ABC")
+    assert len(acoes) == 1 and acoes[0]["tipo"] == "anexos"
+    assert acoes[0]["rotulo"] == "Ver arquivos anexados (2)"
+    assert [(a["id"], a["nome"], a["tamanho"])
+            for a in acoes[0]["arquivos"]] == [
+        ("ABC#1", "Mapeamento.md", 1001), ("ABC#2", "Plano.md", 1002)]
+    fichas = dict(wa.fichas_dos_anexos(interna, "ABC"))
+    assert set(fichas) == {"ABC#1", "ABC#2"}
+    d = E.Message.FromString(fichas["ABC#2"]).documentMessage
+    assert d.fileName == "Plano.md" and d.mediaKey == bytes([2]) * 32
+
+
+def test_muse_com_um_arquivo_nao_tem_botao_de_anexos():
+    interna = _resposta_do_muse_com_arquivo()
+    assert wa.anexos_da_meta_ai(interna, "X") == []
+    assert wa.fichas_dos_anexos(interna, "X") == []
+
+
+def test_opcoes_ignoram_o_aviso_de_midia_em_ingles():
+    texto = ("Quer?\n\n1. Sim\n2. Não\nMedia in this message can be viewed "
+             "in ⁨WhatsApp⁩ on a device that supports it.")
+    rica = E.Message(richResponseMessage=E.Message().richResponseMessage
+                     .__class__())
+    assert [a["texto"] for a in wa.opcoes_da_meta_ai(rica, texto)]         == ["Sim", "Não"]
+
+
+def test_opcao_numerada_unica_do_muse_vira_botao():
+    rica = E.Message(richResponseMessage=E.Message().richResponseMessage.__class__())
+    texto = ("Queres que eu crie essas conversas?\n\n"
+             "1. Cria as conversas por assunto no app do Muse pra mim")
+    acoes = wa.opcoes_da_meta_ai(rica, texto)
+    assert [a["texto"] for a in acoes] == [
+        "Cria as conversas por assunto no app do Muse pra mim"]
+    assert wa.opcoes_da_meta_ai(E.Message(), texto) == []
+
+
+def _muse_com_n_arquivos(n):
+    import base64
+    import json as _j
+    meta = {}
+    for k in range(1, n + 1):
+        meta["a/f%d" % k] = {"encrypted_media": {
+            "direct_path": "/v/t62.7119-24/f%d_n.enc" % k,
+            "file_enc_sha256_b64": base64.b64encode(b"e" * 32).decode(),
+            "file_length": 1000 + k,
+            "file_sha256_b64": base64.b64encode(b"s" * 32).decode(),
+            "media_key_b64": base64.b64encode(bytes([k]) * 32).decode(),
+            "media_key_timestamp_ms": 1797621710000},
+            "filename": "f%d.md" % k, "mime_type": "text/markdown",
+            "size_bytes": 1000 + k}
+    texto = "Segue.\n" + "".join("Documento: ⁨f%d⁩\n" % k
+                                 for k in range(1, n + 1))
+    texto += "A mídia nessa mensagem pode ser visualizada no WhatsApp."
+    dados = {"sections": [{"view_model": {"primitive": {
+        "__typename": "GenAIMarkdownTextUXPrimitive", "text": texto}}}],
+        "passthrough_payload": {"jarvis_envelope": _j.dumps(
+            {"file_metadata": meta})}}
+    x = E.Message().richResponseMessage.__class__(messageType=1)
+    x.unifiedResponse.data = _j.dumps(dados).encode()
+    return E.Message(richResponseMessage=x)
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 7, 10, 50])
+def test_muse_com_qualquer_numero_de_arquivos(n):
+    interna = _muse_com_n_arquivos(n)
+    tipo, texto, _s, nome, _t = wa.conteudo_de(interna)
+    acoes = wa.anexos_da_meta_ai(interna, "ID")
+    fichas = wa.fichas_dos_anexos(interna, "ID")
+    if n == 1:
+        assert tipo == m.DOCUMENTO and nome == "f1.md"
+        assert acoes == [] and fichas == []
+        assert wa.ficha_de(interna)
+    else:
+        assert tipo == m.TEXTO and texto == "Segue."
+        assert acoes[0]["rotulo"] == "Ver arquivos anexados (%d)" % n
+        assert [a["id"] for a in acoes[0]["arquivos"]] == [
+            "ID#%d" % k for k in range(1, n + 1)]
+        assert [i for i, _ in fichas] == [a["id"] for a in acoes[0]["arquivos"]]
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 7, 10, 12, 50])
+def test_muse_com_qualquer_numero_de_opcoes(n):
+    rica = E.Message(richResponseMessage=E.Message().richResponseMessage.__class__())
+    texto = "Escolhe:\n\n" + "\n".join("%d. Opção %d" % (k, k)
+                                       for k in range(1, n + 1))
+    acoes = wa.opcoes_da_meta_ai(rica, texto)
+    assert [a["texto"] for a in acoes] == ["Opção %d" % k
+                                           for k in range(1, n + 1)]
+
+
+@pytest.mark.parametrize("n", [1, 3])
+def test_edicao_do_muse_traz_os_arquivos(amb, n):
+    amb.f["Connected"](amb.c, N.Connected())
+    esperar(amb.fila, ev.ContaPronta)
+    kw = dict(chat="1807055946647697", servidor="bot", pushname="Meta AI")
+    amb.f["Message"](amb.c, evento("B1", E.Message(conversation="Claro —"),
+                                   **kw))
+    esperar(amb.fila, ev.MensagemNova)
+    edicao = E.Message(protocolMessage=E.ProtocolMessage(
+        key=_chave("B1"), type=E.ProtocolMessage.MESSAGE_EDIT,
+        editedMessage=_muse_com_n_arquivos(n)))
+    amb.f["Message"](amb.c, evento("B2", edicao, **kw))
+    a = esperar(amb.fila, ev.MensagemAtualizada)
+    cid = a.conversa_id
+    if n == 1:
+        assert a.mensagem.tipo == m.DOCUMENTO
+        assert a.mensagem.nome_arquivo == "f1.md"
+        assert amb.banco.ficha("w1", cid, "B1")
+    else:
+        acoes = m.extras_de(a.mensagem)["acoes"]
+        assert acoes[0]["rotulo"] == "Ver arquivos anexados (3)"
+        assert amb.banco.ficha("w1", cid, "B1#3")

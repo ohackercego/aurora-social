@@ -895,6 +895,7 @@ class Janela(wx.Frame):
         self._ia_pendentes = {}   # chave da mensagem -> esperando o download
         self._bme_pendentes = {}  # idem, para o Be My Eyes
         self._copia_pendente = {}  # chave -> mensagem a copiar ao baixar
+        self._anexos_abertos = {}  # chave -> arquivo anexado (so em memoria)
         self._ia_ocupadas = set()  # mensagens que a IA esta processando
         self._lote_resumo = None   # midias sendo processadas para um resumo
         self._fila_ia = None      # fila manual de transcricao/descricao
@@ -5318,17 +5319,26 @@ class Janela(wx.Frame):
                 escolhidos = [d for d in escolhidos if not enc.eh_status(d)]
                 if not escolhidos:
                     return
-        tarefas = []        # (servico, funcao que envia) na ordem de envio
+        tarefas = []        # (servico, rapida, funcao) na ordem de envio
+        n_wa = 0            # conversas do WhatsApp ja vistas
         for conta_id, conversa_id, nome, tipo in escolhidos:
             prov = self.contas.provedor(conta_id)
             servico = self.contas.servico(conta_id)
+            c_wa = n_wa
+            if servico == ritmo.WHATSAPP:
+                n_wa += 1
+
+            def ritmo_do(i, servico=servico, c_wa=c_wa):
+                return servico != ritmo.WHATSAPP or ritmo.rapida(c_wa, i)
             if prov is None:
-                tarefas.append((servico, lambda n=len(itens): ("falha", n)))
+                tarefas.append((servico, True,
+                                lambda n=len(itens): ("falha", n)))
                 continue
             if enc.eh_status((conta_id, conversa_id)):
-                for item in itens:
-                    tarefas.append((servico, lambda prov=prov, servico=servico,
-                                    item=item: self._status_de_um_item(
+                for i, item in enumerate(itens):
+                    tarefas.append((servico, ritmo_do(i), lambda prov=prov,
+                                    servico=servico, item=item:
+                                    self._status_de_um_item(
                                         prov, servico, item)))
                 continue
             if (conta_id, conversa_id) not in self.indice:
@@ -5339,10 +5349,13 @@ class Janela(wx.Frame):
                 self.indice[(conta_id, conversa_id)] = conv
                 self._ordenar()
                 self._preencher_conversas()
-            for item in itens:
-                tarefas.append((servico, lambda prov=prov, cid=conversa_id,
-                                item=item: self._enviar_um_item(
-                                    prov, cid, item)))
+            for i, item in enumerate(itens):
+                tarefas.append((servico, ritmo_do(i), lambda prov=prov,
+                                cid=conversa_id, item=item:
+                                self._enviar_um_item(prov, cid, item)))
+        # os que saem logo vem antes dos que esperam (a ordem dentro de cada
+        # grupo se mantem)
+        tarefas.sort(key=lambda t: not t[1])
         self._executar_encaminhamento(tarefas, len(escolhidos), pulados)
 
     def _enviar_um_item(self, prov, conversa_id, item):
@@ -5406,14 +5419,18 @@ class Janela(wx.Frame):
             return
         self._encaminhando = True
         self._enc = {"ok": 0, "falha": 0, "wa": 0, "conversas": n_conversas,
-                     "pulados": list(pulados), "devagar": False}
-        wa = sum(1 for s, _ in tarefas if s == ritmo.WHATSAPP)
-        if wa > ritmo.WA_RAPIDOS:
+                     "pulados": list(pulados), "devagar": False,
+                     "devagar_avisado": False}
+        lentos = sum(1 for s, r, _ in tarefas
+                     if s == ritmo.WHATSAPP and not r)
+        if lentos:
+            rapidos = sum(1 for s, r, _ in tarefas
+                          if s == ritmo.WHATSAPP and r)
             self.fala.falar(
                 "Encaminhando %d envios: %d saem logo e os outros ficam numa "
                 "fila, saindo devagar, em cerca de %s. Pode continuar usando "
-                "o Aurora Social." % (len(tarefas), ritmo.WA_RAPIDOS,
-                                 ritmo.duracao_estimada(wa)),
+                "o Aurora Social." % (len(tarefas), len(tarefas) - lentos,
+                                 ritmo.duracao_estimada(rapidos, lentos)),
                 interromper=True)
         self._passo_do_encaminhamento()
 
@@ -5441,7 +5458,7 @@ class Janela(wx.Frame):
             if not self._fila_enc:
                 self._terminar_encaminhamento()
                 return
-            servico, tarefa = self._fila_enc.pop(0)
+            servico, _rapida, tarefa = self._fila_enc.pop(0)
             resultado, extra = tarefa()
             if resultado == "pulado":
                 e["pulados"].append(extra)
@@ -5451,18 +5468,20 @@ class Janela(wx.Frame):
                 e[resultado] += 1
             if servico == ritmo.WHATSAPP and resultado == "ok":
                 e["wa"] += 1
-                if e["wa"] == ritmo.WA_RAPIDOS and self._fila_enc:
+                if self._fila_enc and not self._fila_enc[0][1] and \
+                        not e["devagar_avisado"]:
+                    e["devagar_avisado"] = True
                     self.fala.falar(
                         "Os primeiros %d saíram. Faltam %d, que saem "
-                        "devagar." % (ritmo.WA_RAPIDOS, len(self._fila_enc)),
+                        "devagar." % (e["wa"], len(self._fila_enc)),
                         interromper=True)
-                elif e["wa"] > ritmo.WA_RAPIDOS and e["wa"] % 50 == 0 \
+                elif e["devagar_avisado"] and e["wa"] % 50 == 0 \
                         and self._fila_enc:
                     self.fala.falar("Faltam %d envios." % len(self._fila_enc))
             if not self._fila_enc:
                 self._terminar_encaminhamento()
                 return
-            espera = ritmo.pausa(servico, e["wa"])
+            espera = ritmo.pausa(servico, self._fila_enc[0][1])
             if espera < 0.05:
                 continue
             e["devagar"] = True
@@ -11940,6 +11959,9 @@ class Janela(wx.Frame):
             self._entrar_no_grupo(x, acao, prov)
             return
         tipo = acao.get("tipo")
+        if tipo == "anexos":
+            self._ver_anexos(x, acao)
+            return
         if tipo == "robo_copiar":
             self._copiar_texto(acao.get("texto", ""))
             return
@@ -11967,6 +11989,30 @@ class Janela(wx.Frame):
             self._acoes_enviadas.pop()
             bipe("erro")
             self.fala.falar("Este serviço ainda não responde a botões.")
+
+    def _ver_anexos(self, x, acao):
+        """Lista os arquivos anexados a uma mensagem (resposta do Muse com
+        mais de um) e baixa o escolhido, como um documento comum. Cada
+        arquivo tem o seu próprio id e a sua ficha de download."""
+        arquivos = acao.get("arquivos") or []
+        if not arquivos:
+            return
+        escolhas = [(n, "%s%s" % (a.get("nome") or "arquivo", (
+            ", " + m.tamanho_legivel(a["tamanho"])) if a.get("tamanho")
+            else "")) for n, a in enumerate(arquivos)]
+        n = self._escolher_da_lista(
+            "Arquivos anexados", "Qual arquivo baixar:", escolhas, None)
+        if n is None:
+            return
+        a = arquivos[n]
+        anexo = m.Mensagem(
+            conta_id=x.conta_id, conversa_id=x.conversa_id, id=a["id"],
+            autor=x.autor, minha=x.minha, data=x.data, tipo=m.DOCUMENTO,
+            nome_arquivo=a.get("nome") or "", tamanho=int(a.get("tamanho")
+                                                          or 0),
+            remetente=x.remetente)
+        self._anexos_abertos[anexo.chave] = anexo
+        self._abrir_midia(x=anexo)
 
     @seguro
     def _abrir_formulario(self, x, acao, prov):
@@ -17029,7 +17075,8 @@ class Janela(wx.Frame):
             self.banco.mensagens(e.conta_id, e.conversa_id,
                                  self._limite_memoria(
                                      (e.conta_id, e.conversa_id)))
-        x = next((y for y in lista if y.id == e.mensagem_id), None)
+        x = next((y for y in lista if y.id == e.mensagem_id), None) or \
+            self._anexos_abertos.get(chave)
         if x is not None and x.tipo == m.DOCUMENTO:
             wx.CallAfter(self._documento_baixado, x, e.caminho)
             return

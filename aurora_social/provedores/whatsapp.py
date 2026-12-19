@@ -605,12 +605,17 @@ def opcoes_da_meta_ai(interna, texto):
             if achadas:
                 break
             continue
+        if not achadas and _AVISO_DE_MIDIA.match(
+                linha.replace("⁨", "").replace("⁩", "")):
+            continue    # aviso que o servidor poe depois das opcoes
         c = re.match(r"^\s*(\d{1,2})[.)]\s+(\S.*)$", linha)
         if not c:
             break
         achadas.append((int(c.group(1)), c.group(2).strip()))
     achadas.reverse()
-    if len(achadas) < 2 or [n for n, _ in achadas] != \
+    # uma opcao so ("1. ...") tambem vale: o Muse manda assim quando sugere
+    # uma unica acao
+    if not achadas or [n for n, _ in achadas] != \
             list(range(1, len(achadas) + 1)):
         return []
     return [{"tipo": "opcao_texto", "rotulo": "%d. %s" % (n, t), "texto": t}
@@ -1302,6 +1307,105 @@ def _texto_da_meta_ai(x):
         *[_texto_de_submensagem(s) for s in x.submessages])
 
 
+_AVISO_DE_MIDIA = re.compile(
+    r"^\s*(A m[ií]dia nessa mensagem|Media in this message)\b")
+
+
+def arquivos_da_meta_ai(interna):
+    """Os arquivos que o Muse anexou a uma resposta, como DocumentMessage que
+    o download comum entende (lista, talvez vazia). Eles vêm no
+    passthrough_payload da resposta unificada: jarvis_envelope (JSON) ->
+    file_metadata -> o encrypted_media com caminho, chaves e hashes."""
+    achados = []
+    try:
+        if not interna.HasField("richResponseMessage"):
+            return achados
+        dados = interna.richResponseMessage.unifiedResponse.data
+        if not dados:
+            return achados
+        resposta = json.loads(bytes(dados).decode("utf-8"))
+        envelope = (resposta.get("passthrough_payload") or {}) \
+            .get("jarvis_envelope")
+        if isinstance(envelope, str):
+            envelope = json.loads(envelope)
+        from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import \
+            DocumentMessage
+        for caminho, f in ((envelope or {}).get("file_metadata")
+                           or {}).items():
+            try:
+                e = f.get("encrypted_media") or {}
+                if not (e.get("direct_path") and e.get("media_key_b64")):
+                    continue
+                nome = f.get("filename") or str(caminho).rsplit("/", 1)[-1]
+                achados.append(DocumentMessage(
+                    mimetype=f.get("mime_type") or e.get("mime_type") or "",
+                    fileName=nome, directPath=e["direct_path"],
+                    mediaKey=base64.b64decode(e["media_key_b64"]),
+                    fileEncSHA256=base64.b64decode(
+                        e.get("file_enc_sha256_b64") or ""),
+                    fileSHA256=base64.b64decode(
+                        e.get("file_sha256_b64") or ""),
+                    fileLength=int(e.get("file_length")
+                                   or f.get("size_bytes") or 0),
+                    mediaKeyTimestamp=int(
+                        (e.get("media_key_timestamp_ms") or 0) // 1000)))
+            except (ValueError, AttributeError, TypeError, KeyError):
+                log.info("não consegui ler um arquivo da resposta da "
+                         "Meta AI")
+    except (ValueError, AttributeError, TypeError, KeyError):
+        log.info("não consegui ler os arquivos da resposta da Meta AI")
+    return achados
+
+
+def arquivo_da_meta_ai(interna):
+    """O único arquivo da resposta do Muse, ou None se não há arquivo ou há
+    mais de um (aí a mensagem ganha o botão de arquivos anexados)."""
+    arquivos = arquivos_da_meta_ai(interna)
+    return arquivos[0] if len(arquivos) == 1 else None
+
+
+ACAO_ANEXOS = "anexos"
+
+
+def anexos_da_meta_ai(interna, id_da_mensagem):
+    """Botão 'Ver arquivos anexados' quando a resposta traz mais de um
+    arquivo: [] ou uma ação com a lista (id próprio de cada um, nome,
+    tamanho)."""
+    arquivos = arquivos_da_meta_ai(interna)
+    if len(arquivos) < 2:
+        return []
+    return [{"tipo": ACAO_ANEXOS,
+             "rotulo": "Ver arquivos anexados (%d)" % len(arquivos),
+             "arquivos": [{"id": "%s#%d" % (id_da_mensagem, n),
+                           "nome": a.fileName, "tamanho": int(a.fileLength)}
+                          for n, a in enumerate(arquivos, 1)]}]
+
+
+def fichas_dos_anexos(interna, id_da_mensagem):
+    """(id do anexo, ficha) de cada arquivo, para baixá-los depois; só quando
+    a resposta tem mais de um (com um só, a ficha é da própria mensagem)."""
+    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import Message
+    arquivos = arquivos_da_meta_ai(interna)
+    if len(arquivos) < 2:
+        return []
+    return [("%s#%d" % (id_da_mensagem, n),
+             Message(documentMessage=a).SerializeToString())
+            for n, a in enumerate(arquivos, 1)]
+
+
+def _sem_aviso_do_arquivo(texto, nome):
+    """Tira do texto a linha 'Documento: <nome>' e o aviso 'A mídia nessa
+    mensagem...' que o servidor escreve para quem não abre o arquivo."""
+    linhas = []
+    for linha in (texto or "").splitlines():
+        s = linha.strip().replace("⁨", "").replace("⁩", "")
+        if re.match(r"^(Documento|Document):\s", s) or \
+                _AVISO_DE_MIDIA.match(s):
+            continue
+        linhas.append(linha)
+    return "\n".join(linhas).strip()
+
+
 def previa_do_whatsapp(interna):
     """A previa de link que quem enviou mandou junto do texto (titulo e
     descricao); o Aurora Social nao abre o link para gerar uma."""
@@ -1519,7 +1623,17 @@ def conteudo_de(interna):
                          ensure_ascii=False)[:1500])
         except Exception:
             pass
-        texto =_texto_da_meta_ai(interna.richResponseMessage)
+        texto = _texto_da_meta_ai(interna.richResponseMessage)
+        arq = arquivo_da_meta_ai(interna)
+        if arq is not None:
+            log.info("arquivo da Meta AI: %s (%s, %d bytes)", arq.fileName,
+                     arq.mimetype, arq.fileLength)
+            return (m.DOCUMENTO, _sem_aviso_do_arquivo(texto, arq.fileName),
+                    0, arq.fileName, arq.fileLength)
+        varios = arquivos_da_meta_ai(interna)
+        if len(varios) > 1:
+            log.info("arquivos da Meta AI: %d", len(varios))
+            return m.TEXTO, _sem_aviso_do_arquivo(texto, ""), 0, "", 0
         if texto:
             return m.TEXTO, texto, 0, "", 0
     texto = texto_estruturado(interna, presentes)
@@ -1598,7 +1712,8 @@ def converter(evento, conta_id, conversa_id, autor=""):
                      mencoes=mencoes_do_contexto(ctx) +
                      contatos_da_mensagem(interna_),
                      acoes=acoes_ + entradas_de_grupo(interna_, msg.texto) +
-                     opcoes_da_meta_ai(interna_, msg.texto),
+                     opcoes_da_meta_ai(interna_, msg.texto) +
+                     anexos_da_meta_ai(interna_, msg.id),
                      original=original_com_acoes(interna_, acoes_),
                      previa=previa_do_whatsapp(interna_))
     enquete_ = enquete_do_whatsapp(interna_)
@@ -1647,6 +1762,9 @@ def ficha_de(interna):
                 return aninhada
     except (ValueError, AttributeError):
         pass
+    arq = arquivo_da_meta_ai(interna)
+    if arq is not None:
+        return Message(documentMessage=arq).SerializeToString()
     cab = cabecalho_de_modelo(interna)
     for nome in CAMPOS_MIDIA:
         try:
@@ -1791,7 +1909,8 @@ def converter_historico(wmi, conta_id, conversa_id, autor=""):
                      mencoes=mencoes_do_contexto(ctx) +
                      contatos_da_mensagem(interna_),
                      acoes=acoes_ + entradas_de_grupo(interna_, msg.texto) +
-                     opcoes_da_meta_ai(interna_, msg.texto),
+                     opcoes_da_meta_ai(interna_, msg.texto) +
+                     anexos_da_meta_ai(interna_, msg.id),
                      original=original_com_acoes(interna_, acoes_),
                      previa=previa_do_whatsapp(interna_))
     enquete_ = enquete_do_whatsapp(interna_)
@@ -6366,6 +6485,10 @@ class ProvedorWhatsApp(Provedor):
                 if ficha:
                     self.banco.salvar_fichas(
                         [(self.conta.id, cid, msg.id, ficha)])
+            anexos = fichas_dos_anexos(desembrulhar(evento.Message), msg.id)
+            if anexos:
+                self.banco.salvar_fichas(
+                    [(self.conta.id, cid, i, f) for i, f in anexos])
             # numa mensagem minha o nome de perfil e o meu, nao o da conversa
             conv = self._conversa(
                 cid, chat_da_msg,
@@ -6568,10 +6691,26 @@ class ProvedorWhatsApp(Provedor):
                         x, editada=not cid.endswith("@bot"),
                         mencoes=mencoes_do_contexto(_contexto(editada)))
                     opcoes = opcoes_da_meta_ai(editada, x.texto)
-                    if opcoes:
+                    anexos = anexos_da_meta_ai(editada, x.id)
+                    if opcoes or anexos:
                         antigas = [a for a in m.extras_de(x)["acoes"]
-                                   if a.get("tipo") != "opcao_texto"]
-                        m.atualizar_extras(x, acoes=antigas + opcoes)
+                                   if a.get("tipo") not in
+                                   ("opcao_texto", ACAO_ANEXOS)]
+                        m.atualizar_extras(x, acoes=antigas + opcoes + anexos)
+                    # os arquivos tambem chegam na edicao final do Muse
+                    if cid.endswith("@bot"):
+                        if novo[0] == m.DOCUMENTO and x.tipo == m.TEXTO:
+                            x.tipo, x.nome_arquivo, x.tamanho = \
+                                m.DOCUMENTO, novo[3], novo[4]
+                            ficha = ficha_de(editada)
+                            if ficha:
+                                self.banco.salvar_fichas(
+                                    [(self.conta.id, cid, x.id, ficha)])
+                        fichas = fichas_dos_anexos(editada, x.id)
+                        if fichas:
+                            self.banco.salvar_fichas(
+                                [(self.conta.id, cid, i, f)
+                                 for i, f in fichas])
                     self._enriquecer_mencoes(x)
                 self._alterar(cid, alvo, editar, "editada")
                 return True
