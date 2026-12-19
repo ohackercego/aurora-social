@@ -35,6 +35,29 @@ def test_cada_tarefa_tem_provedores_e_so_o_gemini_recebe_o_video_inteiro():
     assert cat.modelo_de("openai", {}) == cat.PROVEDORES["openai"].modelo
 
 
+def test_modelo_aposentado_guardado_vira_o_substituto():
+    # quem escolheu a mao um modelo da serie GPT-4 (fora da API em
+    # 14/01/2027) passa a usar o gpt-6-luna sem a configuracao mudar
+    for aposentado in ("gpt-4o", "gpt-4o-2024-08-06", "gpt-4o-2024-11-20",
+                       "gpt-4o-mini", "gpt-4o-mini-2024-07-18", "gpt-4.1",
+                       "gpt-4.1-2025-04-14", "gpt-4.1-mini",
+                       "gpt-4.1-mini-2025-04-14", " GPT-4.1-Mini "):
+        guardado = {"openai": aposentado}
+        assert cat.modelo_de("openai", guardado) == "gpt-6-luna"
+        assert cat.cadeia_de_modelos("openai", guardado) == ["gpt-6-luna"]
+    # modelo valido fica intacto, inclusive parecido com aposentado
+    for valido in ("gpt-6-luna", "gpt-4o-mini-transcribe", "meu-modelo"):
+        assert cat.modelo_de("openai", {"openai": valido}) == valido
+        assert cat.cadeia_de_modelos("openai", {"openai": valido}) == [valido]
+    # outro provedor com o mesmo nome nao e traduzido
+    assert cat.modelo_de("openrouter",
+                         {"openrouter": "gpt-4.1-mini"}) == "gpt-4.1-mini"
+    assert cat.cadeia_de_modelos(
+        "personalizado", {"personalizado": "gpt-4o"}) == ["gpt-4o"]
+    # modo automatico segue igual
+    assert cat.cadeia_de_modelos("openai", {}) == ["gpt-6-luna"]
+
+
 def test_pedido_openai_imagem_pdf_e_transcricao_de_audio():
     p = pedido("openai", IMG, perfil="curto")
     assert p.url.endswith("/responses")
