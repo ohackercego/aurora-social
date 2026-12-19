@@ -983,6 +983,7 @@ class Janela(wx.Frame):
         item(m_novo, "nova_chamada", "Nova &chamada...")
         item(m_novo, "nova_chamada_video", "Nova chamada de &vídeo...")
         item(m_novo, "meta_ai", "Conversa com a Meta &AI")
+        item(m_novo, "muse", "Conversa com o M&use")
         item(m_novo, "nova_enquete", "Nova &enquete...")
         item(m_novo, "novo_contato", "Novo c&ontato...")
         item(m_novo, "postar_status", "Novo &status ou história...\t"
@@ -1390,6 +1391,7 @@ class Janela(wx.Frame):
             "nova_chamada": lambda e: self._nova_chamada(),
             "nova_chamada_video": lambda e: self._nova_chamada(video=True),
             "meta_ai": lambda e: self._conversa_com_meta_ai(),
+            "muse": lambda e: self._conversa_com_meta_ai(muse=True),
             "novo_contato": lambda e: self._novo_contato(),
             "novo_grupo": lambda e: self._nova_conversa("grupo"),
             "novo_topico": lambda e: self._novo_topico(),
@@ -2607,6 +2609,7 @@ class Janela(wx.Frame):
     # itens do menu que so fazem sentido com uma conta do servico:
     # chave -> (servico, chave do item logo acima, para voltar ao lugar)
     ITENS_POR_SERVICO = {"meta_ai": ("whatsapp", "nova_chamada_video"),
+                         "muse": ("whatsapp", "meta_ai"),
                          "busca_global": ("telegram", "busca_criterios"),
                          "busca_canais": ("whatsapp", "busca_criterios")}
 
@@ -9904,6 +9907,10 @@ class Janela(wx.Frame):
         if tipo in robos.TRATADORES:
             robos.TRATADORES[tipo](self, x, acao, prov)
             return
+        if tipo == "aprovar_muse":
+            # nao gera mensagem minha: o resultado aparece na propria mensagem
+            prov.responder_acao(x, acao)
+            return
         rotulo = acao.get("rotulo", "")
         self._acoes_enviadas.append((x.conta_id, x.conversa_id, rotulo))
         try:
@@ -11358,6 +11365,7 @@ class Janela(wx.Frame):
     # A Meta AI do WhatsApp (o endereco novo dela; o antigo, 13135550002,
     # e o mesmo robo)
     META_AI = "867051314767696@bot"
+    MUSE = "1807055946647697@bot"
 
     # O que se pede a Meta AI (ela le portugues; pedidos curtos)
     PEDIDOS_META_AI = {
@@ -11561,9 +11569,10 @@ class Janela(wx.Frame):
                                       (novo or ordens).items() if v})
             self.cfg.set("ia_traducao_na_lista", True)
 
-    def _conversa_com_meta_ai(self):
-        """Abre (ou comeca) a conversa com a Meta AI numa conta do WhatsApp
-        conectada; se houver mais de uma, pergunta qual."""
+    def _conversa_com_meta_ai(self, muse=False):
+        """Abre (ou comeca) a conversa com a Meta AI (ou com o Muse) numa
+        conta do WhatsApp conectada; se houver mais de uma, pergunta qual."""
+        quem = "o Muse" if muse else "a Meta AI"
         contas = [(d["id"], d.get("nome") or d.get("telefone") or d["id"])
                   for d in self.cfg.contas()
                   if self.contas.servico(d["id"]) == "whatsapp"
@@ -11571,14 +11580,15 @@ class Janela(wx.Frame):
                   and self.contas.provedor(d["id"]) is not None]
         if not contas:
             bipe("erro")
-            self.fala.falar("A Meta AI é do WhatsApp, e nenhuma conta do "
-                            "WhatsApp está conectada.", interromper=True)
+            self.fala.falar("%s é do WhatsApp, e nenhuma conta do "
+                            "WhatsApp está conectada." % quem.capitalize(),
+                            interromper=True)
             return
         conta_id = contas[0][0]
         if len(contas) > 1:
             dlg = wx.SingleChoiceDialog(
-                self, "Conversar com a Meta AI por qual conta?",
-                "Conversa com a Meta AI", [r for _, r in contas])
+                self, "Conversar com %s por qual conta?" % quem,
+                "Conversa com %s" % quem, [r for _, r in contas])
             try:
                 if dlg.ShowModal() != wx.ID_OK:
                     return
@@ -11588,9 +11598,14 @@ class Janela(wx.Frame):
         prov = self.contas.provedor(conta_id)
         # o numero da Meta AI muda a cada conversa: usa o que a conta ja
         # conhece (uma conversa @bot ou a ultima resposta) antes do fixo
-        endereco = (prov.endereco_meta_ai()
-                    if hasattr(prov, "endereco_meta_ai") else self.META_AI)
-        conv = self._garantir_conversa(conta_id, endereco, "Meta AI")
+        if muse:
+            endereco, nome = self.MUSE, "Muse"
+        else:
+            endereco = (prov.endereco_meta_ai()
+                        if hasattr(prov, "endereco_meta_ai")
+                        else self.META_AI)
+            nome = "Meta AI"
+        conv = self._garantir_conversa(conta_id, endereco, nome)
         if self.atual is not None and self.atual != conv.chave:
             self._fechar_conversa()
         self._abrir_conversa(conv)
