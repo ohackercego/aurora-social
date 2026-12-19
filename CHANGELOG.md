@@ -7,6 +7,12 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.18.1
+
+- **Arquivos do Muse (Meta AI)**: o arquivo vem em `passthrough_payload.jarvis_envelope.file_metadata` (`encrypted_media` com `direct_path`, chaves e hashes). Um arquivo vira DOCUMENTO baixável (`ficha_de`); dois ou mais ganham a ação `anexos` ("Ver arquivos anexados (N)"), com fichas derivadas `<id>#n` e diálogo de escolha na janela (`_ver_anexos`). Os arquivos chegam na edição final (`edit="last"`), tratada no tratador de edição. Confirmado ao vivo.
+- **Opções do Muse**: `opcoes_da_meta_ai` aceita qualquer quantidade (inclusive 1) e ignora o aviso de mídia (pt/en) depois delas.
+- **Ritmo do encaminhamento no WhatsApp** (`ritmo_de_envio.py`): `WA_RAPIDOS=50` mensagens por conversa e `WA_CONVERSAS_RAPIDAS=5` conversas por mensagem saem sem pausa; o resto vai para a fila lenta (~4 por minuto). Sem teste ao vivo.
+
 ## 2026.12.18.0
 
 - **Opções do Muse (Meta AI) viram ações**: o Muse não manda botões, só texto com linhas "1. …", "2. …". `opcoes_da_meta_ai` (`whatsapp.py`) lê essas linhas no fim do texto de uma `richResponseMessage` (mínimo 2, numeração 1..N) e as expõe como ações `opcao_texto`; escolher uma envia o texto da opção (`responder_acao`). O Muse escreve a resposta por edições (`protocolMessage` tipo 14), então o tratador de edição recalcula as opções, e conversas `@bot` deixam de ser marcadas como "editada". Confirmado ao vivo.
