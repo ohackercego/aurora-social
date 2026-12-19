@@ -241,3 +241,21 @@ def test_unir_conversa_sem_a_do_telefone_so_troca_o_id(tmp_path):
     b.unir_conversa("w1", "99@lid", "5551@s.whatsapp.net")
     assert [c.id for c in b.conversas("w1")] == ["5551@s.whatsapp.net"]
     assert len(b.mensagens("w1", "5551@s.whatsapp.net", 50)) == 1
+
+
+def test_resposta_do_muse_ganha_as_opcoes_pelo_texto(tmp_path):
+    """Qualquer caminho de gravacao (inteira, edicao, sincronizacao) deixa as
+    opcoes numeradas do Muse como acoes, e o banco antigo e refeito."""
+    from aurora_social.armazenamento.banco import Banco
+    from aurora_social.nucleo.modelos import Mensagem, extras_de
+    b = Banco(str(tmp_path / "t.db"))
+    texto = ("Queres que eu abra um PR?\n\n1. Abre um PR\n2. Deixa o patch\n"
+             "A mídia nessa mensagem pode ser visualizada no WhatsApp.")
+    x = Mensagem("c", "123@bot", "m1", texto=texto)
+    b.salvar_mensagens([x])
+    gravada = b.mensagens("c", "123@bot")[0]
+    assert [a["rotulo"] for a in extras_de(gravada)["acoes"]] == \
+        ["1. Abre um PR", "2. Deixa o patch"]
+    y = Mensagem("c", "123@bot", "m2", texto="sem opcoes aqui")
+    b.salvar_mensagens([y])
+    assert not extras_de(b.mensagens("c", "123@bot")[1])["acoes"]

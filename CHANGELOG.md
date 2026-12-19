@@ -7,6 +7,13 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.19.0
+
+- **Pedido de permissão do Muse**: o `hatchMetadataSync` (`protocolMessage` `AI_METADATA_OPERATION`) traz o evento `hitl.approval_record` (pending/resolved). `modelos.pedido_de_permissao` vira a mensagem com as ações `aprovar_muse` "Permitir"/"Negar"; `_decidir_permissao` envia `hitl.approval.decide` (`allow_once`/`deny`, `approval_id`). Testes em `test_permissao_muse.py`. Sem teste ao vivo (se o Muse aceita a decisão enviada pelo Aurora Social).
+- **Muse separado da Meta AI**: `MUSE = "1807055946647697@bot"` ganha o nome "Muse" (`_nome_contato`, `_conversa` e na abertura do provedor; nome dado pela pessoa vence). `endereco_meta_ai` e `_resposta_da_meta_ai` ignoram o Muse. Novo item "Conversa com o Muse" no menu Novo (`ITENS_POR_SERVICO`, só com conta do WhatsApp).
+- **Nome dos arquivos salvos**: mídias sem nome próprio saem como `image_aaaa-mm-dd_hh-mm-ss`, `video_…` e `audio_…` (`visualizadores.nome_para_salvar`), em vez do ID da mensagem.
+- **OpenAI**: modelo padrão `gpt-6-luna`, transcrição `gpt-transcribe` e migração do modelo aposentado guardado na configuração (PRs #136 a #138). Nomes não confirmados com chave real.
+
 ## 2026.12.18.1
 
 - **Arquivos do Muse (Meta AI)**: o arquivo vem em `passthrough_payload.jarvis_envelope.file_metadata` (`encrypted_media` com `direct_path`, chaves e hashes). Um arquivo vira DOCUMENTO baixável (`ficha_de`); dois ou mais ganham a ação `anexos` ("Ver arquivos anexados (N)"), com fichas derivadas `<id>#n` e diálogo de escolha na janela (`_ver_anexos`). Os arquivos chegam na edição final (`edit="last"`), tratada no tratador de edição. Confirmado ao vivo.

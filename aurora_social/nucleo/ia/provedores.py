@@ -53,6 +53,19 @@ _CHAT = {"groq": _GROQ, "openrouter": _OPENROUTER, "mistral": _MISTRAL}
 SEM_CHAVE = "sem-chave"
 
 
+def _extras_openai(modelo):
+    """O gpt-6-luna (padrao desde a aposentadoria do gpt-4.1-mini) e um
+    modelo de raciocinio e, sem isto, pensa em esforco medio antes de
+    responder: mais lento, mais caro e comendo o orcamento de
+    max_output_tokens. O guia de migracao da OpenAI manda comecar com
+    esforco "none" nos usos que eram GPT-4.x, como os daqui (descrever,
+    resumir, redigir). So para ele: modelo escolhido pela pessoa vai
+    como esta, sem parametro que ele possa nao aceitar."""
+    if modelo == "gpt-6-luna":
+        return {"reasoning": {"effort": "none"}}
+    return {}
+
+
 def endereco_valido(url):
     """O endereco base do provedor personalizado, sem barra no fim e sem
     "/chat/completions" (e comum colar o endereco inteiro), ou "" se nao serve.
@@ -198,7 +211,7 @@ def montar_pedido(provedor, modelo, chave, midia, instrucoes, pergunta,
             {"model": modelo, "store": False, "instructions": instrucoes,
              "input": [{"role": "user", "content": [
                  parte, {"type": "input_text", "text": pergunta}]}],
-             "max_output_tokens": tokens})
+             "max_output_tokens": tokens, **_extras_openai(modelo)})
     if provedor == "gemini":
         if midia.uri:
             parte = {"file_data": {"mime_type": midia.mime,
@@ -256,7 +269,7 @@ def montar_pedido_de_texto(provedor, modelo, chave, instrucoes, pergunta):
             {"model": modelo, "store": False, "instructions": instrucoes,
              "input": [{"role": "user", "content": [
                  {"type": "input_text", "text": pergunta}]}],
-             "max_output_tokens": tokens})
+             "max_output_tokens": tokens, **_extras_openai(modelo)})
     if provedor == "gemini":
         return Pedido(
             "%s/models/%s:generateContent" % (_GEMINI, modelo),

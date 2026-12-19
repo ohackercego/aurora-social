@@ -18,7 +18,7 @@ from dataclasses import astuple, fields
 from aurora_social.nucleo.modelos import (AGUARDANDO, AVISO_MEMBROS,
                                      ORDEM_ESTADOS, TEXTO,
                                      Conversa, Mensagem, atualizar_extras,
-                                     extras_de)
+                                     extras_de, garantir_opcoes_do_bot)
 
 log = logging.getLogger("aurora_social.banco")
 
@@ -242,6 +242,32 @@ class Banco:
             self._con.executescript(ESQUEMA)
             self._atualizar_esquema()
             self._con.execute("PRAGMA user_version=%d" % VERSAO_ESQUEMA)
+        try:
+            self._refazer_opcoes_do_bot()
+        except sqlite3.Error:
+            log.exception("não consegui refazer as opções da Meta AI")
+
+    def _refazer_opcoes_do_bot(self):
+        """Respostas antigas do Muse que ficaram sem os botoes de opcao
+        (1., 2., ...) ganham as acoes a partir do texto guardado."""
+        colunas = ", ".join(_CAMPOS_MSG)
+        feitas = 0
+        with self._trava, self._con:
+            linhas = self._con.execute(
+                "SELECT %s FROM mensagens WHERE conversa_id LIKE '%%@bot' "
+                "AND minha=0 AND texto LIKE '%%1%%' AND "
+                "extras NOT LIKE '%%opcao_texto%%'" % colunas).fetchall()
+            for linha in linhas:
+                x = Mensagem(*linha)
+                if garantir_opcoes_do_bot(x):
+                    self._con.execute(
+                        "UPDATE mensagens SET extras=? WHERE conta_id=? AND "
+                        "conversa_id=? AND id=?",
+                        (x.extras, x.conta_id, x.conversa_id, x.id))
+                    feitas += 1
+        if feitas:
+            log.info("opções da Meta AI refeitas em %d mensagens antigas",
+                     feitas)
 
     def _atualizar_esquema(self):
         """Bancos de versoes anteriores ganham as colunas novas."""
@@ -524,6 +550,10 @@ class Banco:
         mensagens = [x for x in mensagens if limpas.get(
             (x.conta_id, x.conversa_id, x.id)) != "mensagem"
             and x.data > apagadas.get((x.conta_id, x.conversa_id), -1)]
+        for x in mensagens:
+            if garantir_opcoes_do_bot(x):
+                log.info("opções da Meta AI refeitas a partir do texto: "
+                         "mensagem %s", x.id)
         sql = "INSERT OR REPLACE INTO mensagens (%s) VALUES (%s)" % (
             ", ".join(_CAMPOS_MSG), ", ".join("?" * len(_CAMPOS_MSG)))
 

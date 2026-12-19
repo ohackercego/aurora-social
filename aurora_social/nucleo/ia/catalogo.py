@@ -43,11 +43,11 @@ PROVEDORES = {
         "https://ai.google.dev/gemini-api/terms",
         alternativos=("gemini-3.6-flash", "gemini-3.5-flash-lite")),
     "openai": Provedor(
-        "openai", "OpenAI", "gpt-4.1-mini",
+        "openai", "OpenAI", "gpt-6-luna",
         frozenset({"texto", "audio", "imagem", "pdf"}),
         "https://platform.openai.com/api-keys",
         "https://developers.openai.com/api/docs/guides/your-data",
-        modelo_transcricao="gpt-4o-mini-transcribe"),
+        modelo_transcricao="gpt-transcribe"),
     "claude": Provedor(
         "claude", "Claude (Anthropic)", "claude-haiku-5-5",
         frozenset({"texto", "imagem", "pdf"}),
@@ -184,10 +184,40 @@ def provedores_da_tarefa(tarefa):
             if aceita(p.chave, genero)]
 
 
+# Modelos que o provedor aposentou, com o substituto recomendado por ele.
+# Quem escolheu um destes a mao tem o nome guardado na configuracao e, sem
+# esta traducao, continuaria pedindo um modelo que nao existe mais. A
+# configuracao da pessoa nao e reescrita: o nome guardado e interpretado
+# aqui, na hora de usar. Casamento exato (sem prefixo): "gpt-4o-mini" nao
+# pode capturar "gpt-4o-mini-transcribe" nem modelo de outro provedor.
+# Proxima aposentadoria e so acrescentar linhas.
+MODELOS_APOSENTADOS = {
+    # OpenAI: serie GPT-4 fora da API em 14/01/2027, substituto gpt-6-luna
+    "openai": {
+        "gpt-4o": "gpt-6-luna",
+        "gpt-4o-2024-08-06": "gpt-6-luna",
+        "gpt-4o-2024-11-20": "gpt-6-luna",
+        "gpt-4o-mini": "gpt-6-luna",
+        "gpt-4o-mini-2024-07-18": "gpt-6-luna",
+        "gpt-4.1": "gpt-6-luna",
+        "gpt-4.1-2025-04-14": "gpt-6-luna",
+        "gpt-4.1-mini": "gpt-6-luna",
+        "gpt-4.1-mini-2025-04-14": "gpt-6-luna",
+    },
+}
+
+
+def _escolhido(provedor, modelos):
+    """O modelo guardado na configuracao, ja traduzido se aposentado."""
+    escolhido = (modelos or {}).get(provedor, "").strip()
+    aposentados = MODELOS_APOSENTADOS.get(provedor, {})
+    return aposentados.get(escolhido.lower(), escolhido)
+
+
 def cadeia_de_modelos(provedor, modelos):
     """Os modelos a tentar, em ordem: so o escolhido pela pessoa, ou (modo
     automatico, campo vazio) o padrao e depois os alternativos."""
-    escolhido = (modelos or {}).get(provedor, "").strip()
+    escolhido = _escolhido(provedor, modelos)
     p = PROVEDORES[provedor]
     if escolhido:
         return [escolhido]
@@ -196,5 +226,4 @@ def cadeia_de_modelos(provedor, modelos):
 
 def modelo_de(provedor, modelos):
     """O modelo que vale: o escolhido pela pessoa ou o padrao."""
-    escolhido = (modelos or {}).get(provedor, "").strip()
-    return escolhido or PROVEDORES[provedor].modelo
+    return _escolhido(provedor, modelos) or PROVEDORES[provedor].modelo

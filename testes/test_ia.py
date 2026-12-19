@@ -35,6 +35,29 @@ def test_cada_tarefa_tem_provedores_e_so_o_gemini_recebe_o_video_inteiro():
     assert cat.modelo_de("openai", {}) == cat.PROVEDORES["openai"].modelo
 
 
+def test_modelo_aposentado_guardado_vira_o_substituto():
+    # quem escolheu a mao um modelo da serie GPT-4 (fora da API em
+    # 14/01/2027) passa a usar o gpt-6-luna sem a configuracao mudar
+    for aposentado in ("gpt-4o", "gpt-4o-2024-08-06", "gpt-4o-2024-11-20",
+                       "gpt-4o-mini", "gpt-4o-mini-2024-07-18", "gpt-4.1",
+                       "gpt-4.1-2025-04-14", "gpt-4.1-mini",
+                       "gpt-4.1-mini-2025-04-14", " GPT-4.1-Mini "):
+        guardado = {"openai": aposentado}
+        assert cat.modelo_de("openai", guardado) == "gpt-6-luna"
+        assert cat.cadeia_de_modelos("openai", guardado) == ["gpt-6-luna"]
+    # modelo valido fica intacto, inclusive parecido com aposentado
+    for valido in ("gpt-6-luna", "gpt-4o-mini-transcribe", "meu-modelo"):
+        assert cat.modelo_de("openai", {"openai": valido}) == valido
+        assert cat.cadeia_de_modelos("openai", {"openai": valido}) == [valido]
+    # outro provedor com o mesmo nome nao e traduzido
+    assert cat.modelo_de("openrouter",
+                         {"openrouter": "gpt-4.1-mini"}) == "gpt-4.1-mini"
+    assert cat.cadeia_de_modelos(
+        "personalizado", {"personalizado": "gpt-4o"}) == ["gpt-4o"]
+    # modo automatico segue igual
+    assert cat.cadeia_de_modelos("openai", {}) == ["gpt-6-luna"]
+
+
 def test_pedido_openai_imagem_pdf_e_transcricao_de_audio():
     p = pedido("openai", IMG, perfil="curto")
     assert p.url.endswith("/responses")
@@ -44,9 +67,24 @@ def test_pedido_openai_imagem_pdf_e_transcricao_de_audio():
     assert parte["image_url"].startswith("data:image/png;base64,")
     assert pedido("openai", PDF).json["input"][0]["content"][0]["type"] == \
         "input_file"
+    # o padrao e o gpt-6-luna (o gpt-4.1-mini aposenta em 14/01/2027) e
+    # ele vai sem raciocinio; outro modelo escolhido nao ganha o parametro
+    assert cat.PROVEDORES["openai"].modelo == "gpt-6-luna"
+    padrao = pedido("openai", IMG, cat.PROVEDORES["openai"].modelo)
+    assert padrao.json["reasoning"] == {"effort": "none"}
+    assert "reasoning" not in p.json
+    texto = prov.montar_pedido_de_texto(
+        "openai", "gpt-6-luna", "CHAVE", "instr", "pergunta")
+    assert texto.json["reasoning"] == {"effort": "none"}
     t = pedido("openai", AUDIO)
     assert t.url.endswith("/audio/transcriptions") and t.json is None
     assert b'name="model"' in t.corpo and b"OggSxxxx" in t.corpo
+    # a transcricao usa o gpt-transcribe (o gpt-4o-mini-transcribe
+    # aposenta em 26/02/2027), no mesmo endpoint e formato json
+    assert cat.PROVEDORES["openai"].modelo_transcricao == "gpt-transcribe"
+    assert b"gpt-transcribe" in t.corpo
+    assert b'gpt-4o-mini-transcribe' not in t.corpo
+    assert b'name="response_format"' in t.corpo and b"json" in t.corpo
     assert "boundary=" in t.cabecalhos["Content-Type"]
 
 
@@ -288,10 +326,10 @@ def test_lista_de_modelos_de_cada_provedor_sem_os_que_nao_servem():
          "supportedGenerationMethods": ["generateContent"]}]}
     assert prov.ler_modelos("gemini", gemini) == [
         "gemini-3.8-flash", "gemini-3.5-flash-lite"]
-    openai = {"data": [{"id": "gpt-4.1-mini"}, {"id": "whisper-1"},
+    openai = {"data": [{"id": "gpt-6-luna"}, {"id": "whisper-1"},
                        {"id": "text-embedding-3-small"},
                        {"id": "gpt-4o-realtime-preview"}, {"id": "o4-mini"}]}
-    assert prov.ler_modelos("openai", openai) == ["o4-mini", "gpt-4.1-mini"]
+    assert prov.ler_modelos("openai", openai) == ["o4-mini", "gpt-6-luna"]
     claude = {"data": [{"id": "claude-haiku-5-5"}, {"id": "claude-sonnet-5-5"}]}
     assert prov.ler_modelos("claude", claude) == [
         "claude-sonnet-5-5", "claude-haiku-5-5"]
@@ -319,7 +357,7 @@ def test_pedidos_de_lista_sao_get_e_usam_a_chave_do_provedor():
     visto = []
     assert servico.listar_modelos(
         "openai", "K", lambda p: visto.append(p) or {"data": [
-            {"id": "gpt-4.1-mini"}]}) == ["gpt-4.1-mini"]
+            {"id": "gpt-6-luna"}]}) == ["gpt-6-luna"]
     with pytest.raises(ErroIA) as e:
         servico.listar_modelos("openai", "", lambda p: {})
     assert e.value.codigo == "chave"
