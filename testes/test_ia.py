@@ -44,6 +44,15 @@ def test_pedido_openai_imagem_pdf_e_transcricao_de_audio():
     assert parte["image_url"].startswith("data:image/png;base64,")
     assert pedido("openai", PDF).json["input"][0]["content"][0]["type"] == \
         "input_file"
+    # o padrao e o gpt-6-luna (o gpt-4.1-mini aposenta em 14/01/2027) e
+    # ele vai sem raciocinio; outro modelo escolhido nao ganha o parametro
+    assert cat.PROVEDORES["openai"].modelo == "gpt-6-luna"
+    padrao = pedido("openai", IMG, cat.PROVEDORES["openai"].modelo)
+    assert padrao.json["reasoning"] == {"effort": "none"}
+    assert "reasoning" not in p.json
+    texto = prov.montar_pedido_de_texto(
+        "openai", "gpt-6-luna", "CHAVE", "instr", "pergunta")
+    assert texto.json["reasoning"] == {"effort": "none"}
     t = pedido("openai", AUDIO)
     assert t.url.endswith("/audio/transcriptions") and t.json is None
     assert b'name="model"' in t.corpo and b"OggSxxxx" in t.corpo
@@ -288,10 +297,10 @@ def test_lista_de_modelos_de_cada_provedor_sem_os_que_nao_servem():
          "supportedGenerationMethods": ["generateContent"]}]}
     assert prov.ler_modelos("gemini", gemini) == [
         "gemini-3.8-flash", "gemini-3.5-flash-lite"]
-    openai = {"data": [{"id": "gpt-4.1-mini"}, {"id": "whisper-1"},
+    openai = {"data": [{"id": "gpt-6-luna"}, {"id": "whisper-1"},
                        {"id": "text-embedding-3-small"},
                        {"id": "gpt-4o-realtime-preview"}, {"id": "o4-mini"}]}
-    assert prov.ler_modelos("openai", openai) == ["o4-mini", "gpt-4.1-mini"]
+    assert prov.ler_modelos("openai", openai) == ["o4-mini", "gpt-6-luna"]
     claude = {"data": [{"id": "claude-haiku-5-5"}, {"id": "claude-sonnet-5-5"}]}
     assert prov.ler_modelos("claude", claude) == [
         "claude-sonnet-5-5", "claude-haiku-5-5"]
@@ -319,7 +328,7 @@ def test_pedidos_de_lista_sao_get_e_usam_a_chave_do_provedor():
     visto = []
     assert servico.listar_modelos(
         "openai", "K", lambda p: visto.append(p) or {"data": [
-            {"id": "gpt-4.1-mini"}]}) == ["gpt-4.1-mini"]
+            {"id": "gpt-6-luna"}]}) == ["gpt-6-luna"]
     with pytest.raises(ErroIA) as e:
         servico.listar_modelos("openai", "", lambda p: {})
     assert e.value.codigo == "chave"
