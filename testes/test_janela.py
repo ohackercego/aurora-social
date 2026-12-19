@@ -3310,6 +3310,7 @@ def test_menu_unico_com_submenus_na_ordem_pedida(j):
         "Ir para a mensagem respondida",
         "Próxima menção ou resposta a mim",
         "Menção ou resposta a mim anterior",
+        "Ir para o navegador interno",
         "Mostrar a janela oculta"]
     assert "Escrever mensagem" not in nomes(menus["Conversas"])
     # Busca junta tudo o que e busca; Conversas ficou sem eles (e sem o
@@ -11613,7 +11614,7 @@ def _wa(n):
 def test_encaminhar_muitos_nao_e_recusado_vai_para_a_fila_e_sai_devagar(
         j, monkeypatch):
     _abrir_com_caixa(j)
-    _dialogo_que_escolhe(monkeypatch, _wa(5))
+    _dialogo_que_escolhe(monkeypatch, _wa(7))
     perguntas, agendados, ditas = [], [], []
     monkeypatch.setattr(jm.wx, "MessageBox",
                         lambda t, *a, **k: perguntas.append(t) or jm.wx.YES)
@@ -11621,35 +11622,52 @@ def test_encaminhar_muitos_nao_e_recusado_vai_para_a_fila_e_sai_devagar(
                         lambda ms, f, *a: agendados.append((ms, f)))
     j.fala.falar = lambda t, interromper=False: ditas.append(t)
     antes = len(j.contas.p.pedidos)
-    j._encaminhar(_msgs_de_texto(6))              # 30 envios, 10 na fila
-    assert "30 envios" in perguntas[0] and "10 ficam numa fila" in perguntas[0]
+    j._encaminhar(_msgs_de_texto(2))   # 14 envios: 5 conversas logo, 4 na fila
+    assert "14 envios" in perguntas[0] and "4 ficam numa fila" in perguntas[0]
     assert len(j.contas.p.pedidos) == antes + 1   # so o primeiro saiu
-    assert j._encaminhando and len(j._fila_enc) == 29
+    assert j._encaminhando and len(j._fila_enc) == 13
     enviados = 1
     while agendados:
         ms, f = agendados.pop()
-        # os 20 primeiros esperam de 2 a 5 s; os outros, de 10 a 20 s
-        assert (2000 <= ms <= 5000) if enviados < 20 else \
-            (10000 <= ms <= 20000)
+        # os 10 primeiros esperam de 2 a 5 s; os outros, de 10 a 20 s
+        assert (2000 <= ms <= 5000) if enviados < 10 else             (10000 <= ms <= 20000)
         f()
         enviados += 1
-    assert enviados == 30
-    assert len(j.contas.p.pedidos) == antes + 30
+    assert enviados == 14
+    assert len(j.contas.p.pedidos) == antes + 14
     assert not j._encaminhando and not j._fila_enc
-    assert any("Os primeiros 20 saíram. Faltam 10" in t for t in ditas)
-    assert any("concluído: 30 envios" in t for t in ditas)
+    assert any("Os primeiros 10 saíram. Faltam 4" in t for t in ditas)
+    assert any("concluído: 14 envios" in t for t in ditas)
+
+
+def test_muitas_mensagens_para_uma_conversa_saem_logo_ate_50(j, monkeypatch):
+    _abrir_com_caixa(j)
+    _dialogo_que_escolhe(monkeypatch, _wa(1))
+    perguntas, agendados = [], []
+    monkeypatch.setattr(jm.wx, "MessageBox",
+                        lambda t, *a, **k: perguntas.append(t) or jm.wx.YES)
+    monkeypatch.setattr(jm.wx, "CallLater",
+                        lambda ms, f, *a: agendados.append((ms, f)))
+    j.fala.falar = lambda t, interromper=False: None
+    j._encaminhar(_msgs_de_texto(50))
+    assert not perguntas
+    while agendados:
+        ms, f = agendados.pop()
+        assert 2000 <= ms <= 5000
+        f()
+    assert not j._encaminhando
 
 
 def test_encaminhar_e_cancelado_na_pergunta_nao_envia_nada(j, monkeypatch):
     _abrir_com_caixa(j)
-    _dialogo_que_escolhe(monkeypatch, _wa(5))
+    _dialogo_que_escolhe(monkeypatch, _wa(6))
     monkeypatch.setattr(jm.wx, "MessageBox", lambda *a, **k: jm.wx.NO)
     antes = len(j.contas.p.pedidos)
-    j._encaminhar(_msgs_de_texto(5))              # 25 envios
+    j._encaminhar(_msgs_de_texto(1))              # 6 conversas: 1 na fila
     assert len(j.contas.p.pedidos) == antes and not j._fila_enc
 
 
-def test_ate_20_envios_saem_devagar_sem_perguntar(j, monkeypatch):
+def test_ate_5_conversas_saem_logo_sem_perguntar(j, monkeypatch):
     _abrir_com_caixa(j)
     _dialogo_que_escolhe(monkeypatch, _wa(3))
     agendados, ditas = [], []
@@ -11690,7 +11708,7 @@ def test_fechar_com_fila_de_encaminhamento_pergunta_e_o_nao_segura(
     perguntas = []
     monkeypatch.setattr(jm.wx, "MessageBox",
                         lambda t, *a, **k: perguntas.append(t) or jm.wx.NO)
-    j._fila_enc = [("whatsapp", lambda: ("ok", None))] * 4
+    j._fila_enc = [("whatsapp", True, lambda: ("ok", None))] * 4
 
     class Evt:
         vetado = False
