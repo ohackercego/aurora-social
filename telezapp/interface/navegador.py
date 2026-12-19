@@ -228,7 +228,8 @@ TECLAS_DA_PAGINA = {"Up": "ArrowUp", "Down": "ArrowDown", "Left": "ArrowLeft",
                     "Space": " ", "Esc": "Escape"}
 # acao da janela -> chave do atalho (janela principal, Atalhos)
 ATALHOS_DO_NAVEGADOR = (("copiar_link", "navegador_copiar_link"),
-                        ("endereco", "navegador_endereco"))
+                        ("endereco", "navegador_endereco"),
+                        ("leitura", "navegador_leitura"))
 
 
 def normalizar_endereco(texto):
@@ -298,6 +299,7 @@ class JanelaNavegador(wx.Frame):
         self._sites = sites.SitesDoNavegador(
             os.path.join(config.pasta_dados(), "navegador_sites.json"))
         self._modo = sites.COMPUTADOR
+        self._em_leitura = False
         self._tamanho_antes = None
         self._perguntando = False
         self._frase_recusada = False
@@ -322,10 +324,7 @@ class JanelaNavegador(wx.Frame):
         # Os comandos ficam no menu que o Alt abre (botoes na tela atrasavam
         # o NVDA). Dois menus iguais: o da barra (foco na janela) e o que o
         # Alt, dentro da pagina, abre solto; um mesmo menu nao serve aos dois.
-        menu, self._voltar, self._avancar = self._montar_menu()
-        barra = wx.MenuBar()
-        barra.Append(menu, "&Navegador")
-        self.SetMenuBar(barra)
+        self._montar_barra()
         # o foco fica dentro da pagina (um controle do Edge): o Esc tambem
         # e tratado aqui, antes de chegar a ela
         self.Bind(wx.EVT_CHAR_HOOK, self._ao_tecla)
@@ -341,6 +340,12 @@ class JanelaNavegador(wx.Frame):
         if pedir_endereco:
             wx.CallAfter(self._pedir_endereco)
 
+    def _montar_barra(self):
+        menu, self._voltar, self._avancar = self._montar_menu()
+        barra = wx.MenuBar()
+        barra.Append(menu, "&Navegador")
+        self.SetMenuBar(barra)
+
     def _montar_menu(self):
         menu = wx.Menu()
         voltar = menu.Append(wx.ID_ANY, "&Voltar	Alt+Left")
@@ -350,6 +355,9 @@ class JanelaNavegador(wx.Frame):
             "&Ir para o endereço...", "endereco"))
         copiar = menu.Append(wx.ID_ANY, self._rotulo(
             "Copiar o &link da página atual", "copiar_link"))
+        leitura = menu.Append(wx.ID_ANY, self._rotulo(
+            "Exibir &página completa" if self._em_leitura
+            else "Modo de &leitura (só o artigo)", "leitura"))
         externo = menu.Append(wx.ID_ANY, "Abrir no &navegador externo")
         celular = menu.AppendCheckItem(wx.ID_ANY, "&Exibição de celular")
         celular.Check(self._modo == sites.CELULAR)
@@ -364,6 +372,7 @@ class JanelaNavegador(wx.Frame):
         self.Bind(wx.EVT_MENU, lambda e: self.web.Reload(), recarregar)
         self.Bind(wx.EVT_MENU, lambda e: self._pedir_endereco(), endereco)
         self.Bind(wx.EVT_MENU, lambda e: self._copiar_link(), copiar)
+        self.Bind(wx.EVT_MENU, lambda e: self._alternar_leitura(), leitura)
         self.Bind(wx.EVT_MENU, self._abrir_externo, externo)
         self.Bind(wx.EVT_MENU, self._mudar_exibicao, celular)
         self.Bind(wx.EVT_MENU, self._esquecer_site, esquecer)
@@ -422,6 +431,30 @@ class JanelaNavegador(wx.Frame):
         else:
             self.web.SetFocus()
 
+    def _alternar_leitura(self):
+        """Liga ou desliga o modo de leitura: mostra só o artigo da página
+        (ou volta a página inteira). O script avisa o resultado."""
+        from telezapp.interface import modo_leitura
+        self.web.RunScriptAsync(modo_leitura.script_da_leitura(MANIPULADOR))
+
+    def _avisar_leitura(self, resultado):
+        frases = {"ligada": "Modo de leitura. Só o artigo.",
+                  "desligada": "Página inteira.",
+                  "nada": "Não encontrei um artigo nesta página."}
+        frase = frases.get(resultado)
+        if not frase:
+            return
+        try:
+            from telezapp.acessibilidade.fala import Fala
+            Fala().falar(frase, interromper=True)
+        except Exception:
+            log.exception("não consegui falar o modo de leitura")
+        if resultado == "nada":
+            return
+        self._em_leitura = resultado == "ligada"
+        self._montar_barra()
+        self.web.SetFocus()
+
     def _atualizar_botoes(self):
         self._voltar.Enable(self.web.CanGoBack())
         self._avancar.Enable(self.web.CanGoForward())
@@ -436,6 +469,10 @@ class JanelaNavegador(wx.Frame):
             wx.CallAfter(self._copiar_link)
         elif acao == "endereco":
             wx.CallAfter(self._pedir_endereco)
+        elif acao == "leitura":
+            wx.CallAfter(self._alternar_leitura)
+        elif acao.startswith("leitura:"):
+            wx.CallAfter(self._avisar_leitura, acao.split(":", 1)[1])
         elif acao.startswith("{"):
             try:
                 dado = json.loads(acao)
@@ -608,6 +645,9 @@ class JanelaNavegador(wx.Frame):
         self.SetTitle("%s - %s" % (titulo, NOME) if titulo else NOME)
 
     def _ao_navegado(self, evt):
+        if self._em_leitura:    # pagina nova: o modo de leitura acabou
+            self._em_leitura = False
+            self._montar_barra()
         self._atualizar_botoes()
 
     def _ao_navegar(self, evt):

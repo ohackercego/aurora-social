@@ -1747,6 +1747,31 @@ CAMPOS_MIDIA = ("imageMessage", "videoMessage", "audioMessage",
                 "documentMessage", "stickerMessage")
 
 
+def variantes_de_documento(mensagem):
+    """Para um documento que nao baixou (hmac invalido), as mesmas chaves
+    como video, audio e imagem (o do tipo do arquivo primeiro)."""
+    from neonize.proto.waE2E.WAWebProtobufsE2E_pb2 import (
+        AudioMessage, ImageMessage, Message, VideoMessage)
+    if not mensagem.HasField("documentMessage"):
+        return []
+    d = mensagem.documentMessage
+    if not (d.mediaKey and d.directPath):
+        return []
+    tipos = {"video": ("videoMessage", VideoMessage),
+             "audio": ("audioMessage", AudioMessage),
+             "image": ("imageMessage", ImageMessage)}
+    ordem = sorted(tipos, key=lambda k: not (d.mimetype or "").startswith(k))
+    saida = []
+    for k in ordem:
+        campo, classe = tipos[k]
+        corpo = classe(mimetype=d.mimetype, directPath=d.directPath,
+                       mediaKey=d.mediaKey, fileEncSHA256=d.fileEncSHA256,
+                       fileSHA256=d.fileSHA256, fileLength=d.fileLength,
+                       mediaKeyTimestamp=d.mediaKeyTimestamp)
+        saida.append(Message(**{campo: corpo}))
+    return saida
+
+
 def midia_expirou(erro):
     """O servidor disse que nao tem mais a midia (e o celular pode reenviar)?"""
     return re.search(r"status code (403|404|410)\b", str(erro)) is not None
@@ -7700,13 +7725,26 @@ class ProvedorWhatsApp(Provedor):
             try:
                 self._baixar_para(mensagem, parcial, msg, progresso, cancelado)
             except Exception as e:
-                if cancelado() or not midia_expirou(e):
+                if cancelado():
                     raise
-                log.info("mídia expirou no servidor (%s)", msg.tipo)
-                self._pedir_midia_ao_celular(msg, mensagem, cancelado)
-                self._baixar_para(mensagem, parcial, msg, progresso, cancelado)
+                if not midia_expirou(e):
+                    # arquivo do Muse (chega como documento): a chave pode
+                    # ser a de outro tipo de midia ("invalid media hmac",
+                    # relato de 19/12/2026); tenta os outros tipos
+                    if not self._baixar_como_outro_tipo(
+                            mensagem, parcial, msg, progresso, cancelado):
+                        raise
+                else:
+                    log.info("mídia expirou no servidor (%s)", msg.tipo)
+                    self._pedir_midia_ao_celular(msg, mensagem, cancelado)
+                    self._baixar_para(mensagem, parcial, msg, progresso,
+                                      cancelado)
             if cancelado():
                 raise DownloadCancelado()
+            if not os.path.splitext(caminho)[1]:
+                # sem nome nem tipo (anexo do Muse): o conteudo diz o que e,
+                # para o arquivo abrir no programa certo
+                caminho += armazem.extensao_pelo_conteudo(parcial)
             os.replace(parcial, caminho)
         except (DownloadCancelado, ErroMidia):
             raise
@@ -7721,6 +7759,25 @@ class ProvedorWhatsApp(Provedor):
                 os.remove(parcial)
         progresso(100)
         return caminho
+
+    def _baixar_como_outro_tipo(self, mensagem, parcial, msg, progresso,
+                                cancelado):
+        """True se algum outro tipo de midia (a chave de cifra muda com o
+        tipo) baixou o arquivo de um documento."""
+        for outra in variantes_de_documento(mensagem):
+            if cancelado():
+                return False
+            try:
+                self._baixar_para(outra, parcial, msg, progresso, cancelado)
+                log.info("arquivo baixado como outro tipo de mídia (%s)",
+                         [f.name for f, _ in outra.ListFields()][0])
+                return True
+            except Exception as e:
+                log.info("tentativa como outro tipo falhou: %s",
+                         type(e).__name__)
+                if os.path.exists(parcial):
+                    os.remove(parcial)
+        return False
 
     def _baixar_para(self, mensagem, parcial, msg, progresso, cancelado):
         if self._tem_transferencias():
@@ -9761,8 +9818,7 @@ class ProvedorWhatsApp(Provedor):
         399 conversas): depois de um tempo, pede ao celular as conversas que
         ficaram de fora, uma variante do pedido por vez, ate ele responder.
         Experimental: o que acontece fica no log."""
-        if self._pedindo_conversas or not config.Config().get(
-                "pedir_conversas_ao_celular"):
+        if self._pedindo_conversas:
             return
         self._pedindo_conversas = True
         self._conversas_recentes_ok.clear()
@@ -10070,9 +10126,6 @@ class ProvedorWhatsApp(Provedor):
             ancoras = self._ancoras_da_sincronia
             self._ancoras_da_sincronia = {}
         if not ancoras:
-            return
-        if not config.Config().get("varrer_ao_reconectar"):
-            log.info("busca sozinha ao reconectar: desligada nas opções")
             return
         if getattr(self.cliente, "request_history_sync", None) is None:
             log.info("busca sozinha ao reconectar: esta DLL não faz a busca")
