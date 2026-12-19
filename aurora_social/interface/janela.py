@@ -18098,8 +18098,10 @@ class Janela(wx.Frame):
             return
         bipe("tarefa_pronta")
         from aurora_social.interface.atualizacao import DialogoAtualizacao
-        pode = bool(getattr(sys, "frozen", False) and lanc.url_zip
-                    and lanc.url_hash)
+        from aurora_social.nucleo import plataforma
+        pode = bool(getattr(sys, "frozen", False) and
+                    ((plataforma.LINUX and lanc.url_deb) or
+                     (lanc.url_zip and lanc.url_hash)))
         dlg = DialogoAtualizacao(self, lanc, VERSAO, pode,
                                  config.pasta_dados(), self.fala)
         try:
