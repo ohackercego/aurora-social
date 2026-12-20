@@ -10,7 +10,9 @@ import base64
 import json
 import logging
 import os
+import platform
 import re
+import sys
 import threading
 import time
 
@@ -273,6 +275,11 @@ def somente_leitura_do_telegram(ent):
             return not admin or campo == "banned_rights" and not (
                 getattr(ent, "creator", False))
     return False
+
+
+SISTEMA_DA_CONTA = ("Linux" if sys.platform.startswith("linux")
+                    else "Windows" if sys.platform == "win32"
+                    else platform.system() or "Desktop")
 
 
 def nome_de(entidade):
@@ -1268,8 +1275,9 @@ class ProvedorTelegram(Provedor):
         # 03/11/2026: "erro do Telegram (ValueError)" numa falha do servidor)
         return TelegramClient(
             caminho, api_id, api_hash, device_model=NOME,
-            system_version="Windows", app_version=VERSAO, lang_code="pt",
-            system_lang_code="pt-BR", raise_last_call_error=True)
+            system_version=SISTEMA_DA_CONTA, app_version=VERSAO,
+            lang_code="pt", system_lang_code="pt-BR",
+            raise_last_call_error=True)
 
     async def _desistir_de_conectar(self):
         """Sem isto o cliente seguiria reconectando sozinho, para sempre, em
@@ -1287,6 +1295,18 @@ class ProvedorTelegram(Provedor):
         inicio = time.perf_counter()
         self.cliente = self._novo_cliente()
         try:
+            # a sessao ja guarda o aparelho autorizado: sem isto o Telethon
+            # manda InitConnection de novo e o Telegram trata a conexao como
+            # um aparelho NOVO (aparece outro "Aurora Social" na lista)
+            sessao = getattr(self.cliente, "session", None)
+            if sessao is not None:
+                async_maybe = getattr(sessao, "set_dc", None)
+                if async_maybe is not None:
+                    resultado = async_maybe(sessao.dc_id,
+                                            sessao.server_address,
+                                            sessao.port)
+                    if asyncio.iscoroutine(resultado):
+                        await resultado
             await self.cliente.connect()
             log.info("conectou aos servidores em %.2fs",
                      time.perf_counter() - inicio)

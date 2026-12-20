@@ -42,10 +42,30 @@ def _converter_imagem(caminho):
         return None
 
 
-def ler(fala):
+def _pode_ter_midia():
+    """True se a area de transferencia pode ter arquivo ou imagem (no Linux a
+    consulta de formato e barata e nao abre o clipboard)."""
+    try:
+        if wx.TheClipboard.IsSupported(wx.DataFormat(wx.DF_FILENAME)):
+            return True
+        return (not wx.TheClipboard.IsSupported(
+            wx.DataFormat(wx.DF_UNICODETEXT)) and
+            wx.TheClipboard.IsSupported(wx.DataFormat(wx.DF_BITMAP)))
+    except Exception:
+        return True
+
+
+def ler(fala, so_texto=False):
     """Anexos preparados do que esta na area de transferencia; None se for so
     texto (ou nada que o Aurora Social envie); lista vazia se havia midia mas
-    nenhuma pode ser enviada (a pessoa ja foi avisada)."""
+    nenhuma pode ser enviada (a pessoa ja foi avisada).
+
+    so_texto=True: so interessa saber se a colagem e de midia. Texto puro
+    devolve None na hora, sem tocar na area de transferencia (no Linux,
+    abrir o clipboard por dentro do EVT_TEXT_PASTE atrapalha a colagem do
+    proprio texto)."""
+    if so_texto and not _pode_ter_midia():
+        return None
     if not wx.TheClipboard.Open():
         return None
     arquivos, imagem = [], None
@@ -108,7 +128,7 @@ def colar(evt, fala, anexos, ao_mudar, tecla="Enter"):
     """Tratador de EVT_TEXT_PASTE: midia colada vai para `anexos` (lista) e
     `ao_mudar()` e chamado; texto segue o caminho normal da colagem."""
     try:
-        novos = ler(fala)
+        novos = ler(fala, so_texto=True)
     except Exception:
         log.error("erro ao colar:\n%s", traceback.format_exc())
         novos = None

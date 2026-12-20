@@ -25,6 +25,38 @@ SPI_GETSCREENREADER = 0x0046
 _LEITORES_ATSPI = ("orca", "nvda", "jaws", "speakup", "speech-dispatcher",
                   "spd-say")
 
+# Processos de leitores de tela no Linux. Não entram speech-dispatcher/spd-say:
+# é o nosso próprio falante, não um leitor que já esteja lendo a interface.
+_PROCESSOS_LEITORES = ("orca", "nvda", "jaws", "speakup", "yasr")
+
+
+def _leitor_por_processo(proc="/proc"):
+    """No Linux, procura um leitor de tela rodando em /proc/<pid>/comm.
+
+    Cobre o caso do Orca ligado sem o barramento AT-SPI anunciado no ambiente
+    (ou sem gi disponível): a presença do processo já basta para não dobrar a
+    voz. Qualquer falha => False; nunca atrasa nem quebra a abertura.
+    """
+    if sys.platform == "win32":
+        return False
+    try:
+        with os.scandir(proc) as entradas:
+            for entrada in entradas:
+                if not entrada.name.isdigit():
+                    continue
+                try:
+                    with open(os.path.join(entrada.path, "comm"), "r",
+                              encoding="utf-8", errors="replace") as f:
+                        nome = f.read().strip().lower()
+                except OSError:
+                    continue
+                if any(leitor in nome for leitor in _PROCESSOS_LEITORES):
+                    return True
+    except Exception:
+        log.debug("varredura de processos por leitor de tela indisponível",
+                  exc_info=True)
+    return False
+
 
 def _leitor_atspi():
     """No Linux, procura um leitor de tela no barramento AT-SPI. Só liga o
@@ -58,9 +90,10 @@ def _leitor_atspi():
 def leitor_de_tela_ligado():
     """O sistema avisa que ha um leitor de tela em uso? No Windows é o
     SPI_GETSCREENREADER (NVDA, JAWS e Narrador ligam esse aviso); no Linux é um
-    leitor registrado via AT-SPI. Com erro ou sem leitor: False."""
+    leitor rodando (processo) ou registrado via AT-SPI. Com erro ou sem leitor:
+    False."""
     if sys.platform != "win32":
-        return _leitor_atspi()
+        return _leitor_por_processo() or _leitor_atspi()
     try:
         valor = ctypes.c_int(0)
         if not ctypes.windll.user32.SystemParametersInfoW(

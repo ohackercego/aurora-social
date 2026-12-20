@@ -1117,14 +1117,17 @@ class Janela(wx.Frame):
         item(m_novo, "entrar_por_link", "Entrar em um grupo por &link...")
 
         m_ir = wx.Menu()
-        item(m_ir, "ir_conv", "Ir para a lista de &conversas\tAlt+1")
-        item(m_ir, "ir_msgs", "Ir para a lista de &mensagens\tAlt+3")
+        # No Linux o gerenciador de janelas captura Alt+numero (troca de
+        # aba/workspace), entao o rotulo mostra Ctrl+numero, que chega ao app.
+        _mod_ir = "Ctrl" if not plataforma.WIN else "Alt"
+        item(m_ir, "ir_conv", "Ir para a lista de &conversas\t%s+1" % _mod_ir)
+        item(m_ir, "ir_msgs", "Ir para a lista de &mensagens\t%s+3" % _mod_ir)
         item(m_ir, "ir_caixa", "Ir para o campo &editável\tCtrl+E")
         item(m_ir, "ir_filtro_conta",
-             "Ir para o filtro de &serviço ou conta\tAlt+4")
+             "Ir para o filtro de &serviço ou conta\t%s+4" % _mod_ir)
         item(m_ir, "ir_filtro_tipo",
-             "Ir para o f&iltro de tipo de conversa\tAlt+5")
-        item(m_ir, "ir_pasta", "Ir para a caixa de pastas ou &listas\tAlt+6")
+             "Ir para o f&iltro de tipo de conversa\t%s+5" % _mod_ir)
+        item(m_ir, "ir_pasta", "Ir para a caixa de pastas ou &listas\t%s+6" % _mod_ir)
         m_tipos = wx.Menu()
         for valor, rotulo in m.FILTROS_TIPO:
             item(m_tipos, "tipo_" + valor, rotulo)
@@ -1843,8 +1846,8 @@ class Janela(wx.Frame):
                                  if not any(e is x for x in de_edicao)]
         if not getattr(plataforma, "WIN", False):
             # No Linux o gerenciador de janelas captura Alt+número (troca de
-            # aba/workspace) antes do wx. Oferecer também Ctrl+Alt+número,
-            # que chega ao app, para os atalhos "Ir para" do menu.
+            # aba/workspace) antes do wx: os atalhos "Ir para" do menu usam
+            # Ctrl+número, que chega ao app.
             for chave, tecla in (("ir_conv", "1"), ("ir_msgs", "3"),
                                  ("ir_filtro_conta", "4"),
                                  ("ir_filtro_tipo", "5"), ("ir_pasta", "6"),
@@ -1853,7 +1856,7 @@ class Janela(wx.Frame):
                 if it is None or not hasattr(wx, "ACCEL_ALT"):
                     continue
                 entradas.append(wx.AcceleratorEntry(
-                    wx.ACCEL_CTRL | wx.ACCEL_ALT,
+                    wx.ACCEL_CTRL,
                     tecla if isinstance(tecla, int) else ord(tecla),
                     it.GetId()))
             self._tabela_toda = entradas
@@ -10158,13 +10161,17 @@ class Janela(wx.Frame):
             if not getattr(plataforma, "WIN", False):
                 _alt = getattr(wx, "WXK_ALT", None)
                 _menu = getattr(wx, "WXK_MENU", None)
+                # Alt+letra ja abre o menu sozinho (mnemonico) e Alt+F4 e do
+                # sistema: so a tecla Alt SOZINHA abre o popup aqui.
                 if k in tuple(x for x in (_alt, _menu) if x is not None) \
-                        and not evt.ControlDown() and not evt.ShiftDown():
+                        and not (evt.AltDown() or evt.ControlDown()
+                                 or evt.ShiftDown()):
                     # O menu da MenuBar ja esta "attached" e o wx recusa
                     # PopupMenu nele (!IsAttached() failed). Clonar num menu
                     # solto para o popup, com os mesmos submenus e itens.
                     if not getattr(self, "_menu_popup_ativo", False):
                         self._menu_popup_ativo = True
+                        popup = None
                         try:
                             orig = getattr(self, "_menu_raiz", None)
                             popup = wx.Menu()
@@ -10179,12 +10186,23 @@ class Janela(wx.Frame):
                                         popup.AppendSubMenu(copia,
                                                             item.GetItemLabel())
                             self.PopupMenu(popup, wx.Point(0, 0))
-                            popup.Destroy()
                         except Exception:
                             log.debug("popup do menu Alt falhou", exc_info=True)
                         finally:
+                            # o popup so pode ser destruido DEPOIS de usado;
+                            # destruir antes do evento terminar e GTK abort
+                            if popup is not None:
+                                try:
+                                    popup.Destroy()
+                                except Exception:
+                                    pass
                             self._menu_popup_ativo = False
                         return
+            if k == getattr(wx, "WXK_F4", None) and evt.AltDown():
+                # Alt+F4 fecha a janela pelo sistema; no Linux o Alt chega
+                # aqui antes e abria o menu. Deixa o evento seguir.
+                evt.Skip()
+                return
             sem_mod = not (evt.AltDown() or evt.ControlDown()
                            or evt.ShiftDown())
             if k == wx.WXK_SPACE and not (evt.AltDown() or evt.ShiftDown()) \
@@ -16527,6 +16545,8 @@ class Janela(wx.Frame):
     def _ao_colar(self, evt):
         """Control V na caixa: arquivos ou imagem viram anexos que esperam o
         Enter; texto cola normalmente."""
+        # a colagem de texto e do proprio controle: so olhamos o clipboard
+        # quando ha conversa aberta E o que foi colado pode ser midia
         if self.atual is None:
             evt.Skip()
             return

@@ -15,6 +15,7 @@ import importlib.util
 import logging
 import os
 import struct
+import sys
 import threading
 import time
 
@@ -24,6 +25,23 @@ except ImportError:  # fora do Windows (testes)
     winsound = None
 
 log = logging.getLogger("aurora_social.fala")
+
+
+def _leitor_do_sistema():
+    """True se o sistema já tem um leitor de tela falando (Orca no Linux).
+
+    No Windows a fala direta é o próprio leitor (NVDA/JAWS): o guarda não se
+    aplica. No Linux, se há Orca/AT-SPI ativo, ele lê a interface e qualquer
+    fala nossa duplica a voz. Qualquer erro na consulta => False, para que um
+    problema de detecção nunca derrube a fala.
+    """
+    if sys.platform == "win32":
+        return False
+    try:
+        from aurora_social.nucleo.aparencia import leitor_de_tela_ligado
+        return bool(leitor_de_tela_ligado())
+    except Exception:
+        return False
 
 
 class Fala:
@@ -101,7 +119,16 @@ class Fala:
         return obj
 
     def _leitor_ativo(self):
-        """("nvda", None), ("jaws", objeto), ("spd", None) ou (None, None)."""
+        """("nvda", None), ("jaws", objeto), ("spd", None) ou (None, None).
+
+        No Linux, com leitor do sistema ativo, devolve sempre (None, None):
+        nem NVDA/JAWS com estado preso, nem o spd-say cacheado podem falar
+        por cima do Orca. A checagem é feita a cada chamada.
+        """
+        if _leitor_do_sistema():
+            log.info("leitor de tela do sistema ativo (Linux): fala direta "
+                     "desligada para não duplicar a voz")
+            return None, None
         if self._nvda_ativo():
             return "nvda", None
         obj = self._jaws()
@@ -157,6 +184,11 @@ class Fala:
 
     def falar(self, texto, interromper=False):
         if not texto:
+            return False
+        # Guarda publica: mesmo que alguém chame falar() direto (ou um leitor
+        # tenha ligado depois da última checagem), no Linux com Orca ativo a
+        # voz do sistema já fala a interface — a nossa ficaria dobrada.
+        if _leitor_do_sistema():
             return False
         leitor, obj = self._leitor_ativo()
         if leitor is None:
