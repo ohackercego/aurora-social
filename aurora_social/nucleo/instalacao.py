@@ -15,11 +15,14 @@ Instalar copia a pasta do programa, cria os atalhos e a entrada em
 "Aplicativos instalados" (HKCU), que chama `Aurora Social.exe --desinstalar`.
 """
 import contextlib
+import getpass
 import logging
 import os
+import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 from aurora_social import NOME, VERSAO, config
@@ -86,8 +89,57 @@ def dados_portateis(programa=None):
     return p if os.path.isdir(p) else None
 
 
+def _xdg_caminho(variavel, padrao):
+    """Pasta XDG: variavel de ambiente, senao `~/.local/share/<padrao>`.
+
+    `variavel` e o nome da variavel XDG (ex.: XDG_DATA_HOME). Tambem aceita
+    um valor entre aspas vindo de `~/.config/user-dirs.dirs`, que e onde o
+    GNOME/KDE guarda a pasta da area de trabalho quando ela nao e `~/Desktop`.
+    """
+    valor = os.environ.get(variavel, "").strip().strip('"')
+    base = valor or os.path.join(os.path.expanduser("~"), ".local", "share")
+    base = os.path.abspath(os.path.expandvars(os.path.expanduser(base)))
+    return os.path.join(base, padrao)
+
+
+def _xdg_diretorio_usuario(variavel, padrao):
+    """XDG_DATA_HOME / XDG_DESKTOP_DIR, com user-dirs.dirs como fallback."""
+    valor = os.environ.get(variavel, "").strip().strip('"')
+    if valor:
+        return os.path.abspath(os.path.expandvars(os.path.expanduser(valor)))
+    arquivo = os.path.join(os.path.expanduser("~"), ".config",
+                           "user-dirs.dirs")
+    try:
+        with open(arquivo, encoding="utf-8") as f:
+            for linha in f:
+                if linha.strip().startswith(variavel + "="):
+                    valor = linha.split("=", 1)[1].strip().strip('"')
+                    return os.path.abspath(os.path.expandvars(
+                        os.path.expanduser(valor)))
+    except OSError:
+        pass
+    return os.path.join(os.path.expanduser("~"), padrao)
+
+
 def dados_do_computador():
-    """%APPDATA%\\Aurora Social, onde a versao instalada guarda os dados."""
+    """Onde a versao instalada guarda os dados.
+
+    Windows: %APPDATA%\\Aurora Social. Linux: $XDG_DATA_HOME/aurora-social
+    (ou ~/.local/share/aurora-social). Respeita AURORA_SOCIAL_DADOS e, para
+    nao perder dados de quem ja usava a versao anterior no Linux, a pasta
+    legada ~/Aurora Social quando ela existe e a nova ainda nao.
+    """
+    sobre = os.environ.get("AURORA_SOCIAL_DADOS")
+    if sobre:
+        return sobre
+    if plataforma.LINUX:
+        novo = _xdg_caminho("XDG_DATA_HOME", "aurora-social")
+        legado = os.path.join(os.environ.get("APPDATA") or
+                              os.path.expanduser("~"), NOME)
+        if not os.path.exists(novo) and os.path.isdir(legado):
+            log.info("dados no caminho legado %s (XDG: %s)", legado, novo)
+            return legado
+        return novo
     base = os.environ.get("APPDATA") or os.path.expanduser("~")
     return os.path.join(base, NOME)
 
@@ -192,8 +244,49 @@ def _guardar_pasta(caminho, sufixo):
 
 
 # ------------------------------------------------------------------ atalhos
+def escrever_desktop(caminho, nome, argumentos, comentario="", icone=NOME,
+                     categorias="", tipos_mime="", diretorio="",
+                     adicionais=()):
+    """Escreve um arquivo .desktop (Freedesktop) no caminho dado.
+
+    `argumentos` e a lista do campo Exec; o chamador inclui `%u`/`%F` quando
+    o programa recebe arquivos ou links. Aspas e caracteres especiais sao
+    escapados com `shlex.join`, para caminhos com espacos ou acentos.
+    """
+    os.makedirs(os.path.dirname(os.path.abspath(caminho)), exist_ok=True)
+    linhas = ["[Desktop Entry]", "Type=Application",
+              "Name=%s" % nome, "Exec=%s" % shlex.join(
+                  [str(a) for a in argumentos])]
+    if comentario:
+        linhas.append("Comment=%s" % comentario)
+    if icone:
+        linhas.append("Icon=%s" % icone)
+    linhas.append("Terminal=false")
+    if diretorio:
+        linhas.append("Path=%s" % diretorio)
+    if categorias:
+        linhas.append("Categories=%s" % categorias)
+    if tipos_mime:
+        linhas.append("MimeType=%s" % tipos_mime)
+    linhas += [str(x) for x in adicionais]
+    with open(caminho, "w", encoding="utf-8") as f:
+        f.write("\n".join(linhas) + "\n")
+    try:
+        os.chmod(caminho, 0o755)      # atalho da area de trabalho executavel
+    except OSError:
+        pass
+    log.info("atalho .desktop escrito em %s", caminho)
+
+
 def _atalho(caminho_lnk, alvo, pasta_de_trabalho):
-    """Cria um .lnk pelo WScript.Shell (PowerShell, sem janela)."""
+    """Cria um atalho: .lnk no Windows, .desktop no Linux (sem PowerShell)."""
+    if plataforma.LINUX or caminho_lnk.endswith(".desktop"):
+        escrever_desktop(caminho_lnk, NOME, [alvo],
+                         "Mensagens do WhatsApp e do Telegram, feito para "
+                         "leitores de tela.",
+                         categorias="InstantMessaging;Chat;Network;",
+                         diretorio=pasta_de_trabalho)
+        return
     os.makedirs(os.path.dirname(caminho_lnk), exist_ok=True)
     script = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut("
               "$env:TZ_LNK);$s.TargetPath=$env:TZ_ALVO;"
@@ -244,7 +337,22 @@ def _pasta_conhecida(guid):
 
 
 def _caminhos_dos_atalhos():
-    """(atalho do menu Iniciar, atalho da area de trabalho)."""
+    """(atalho do menu, atalho da area de trabalho).
+
+    Windows: .lnk em Start Menu/Programs e na area de trabalho (que pode
+    estar no OneDrive). Linux: .desktop em $XDG_DATA_HOME/applications e na
+    pasta XDG_DESKTOP_DIR (user-dirs.dirs quando a variavel nao existe).
+    """
+    if plataforma.LINUX:
+        # XDG_DATA_HOME e a raiz XDG (padrao ~/.local/share), nao uma subpasta
+        base_xdg = os.environ.get("XDG_DATA_HOME", "").strip().strip('"')
+        if not base_xdg:
+            base_xdg = os.path.join(os.path.expanduser("~"), ".local", "share")
+        aplicacoes = os.path.join(os.path.abspath(os.path.expandvars(
+            os.path.expanduser(base_xdg))), "applications")
+        area = _xdg_diretorio_usuario("XDG_DESKTOP_DIR", "Desktop")
+        return (os.path.join(aplicacoes, NOME + ".desktop"),
+                os.path.join(area, NOME + ".desktop"))
     appdata = os.environ.get("APPDATA") or os.path.expanduser("~")
     programas = _pasta_conhecida(FOLDERID_PROGRAMS) or os.path.join(
         appdata, "Microsoft", "Windows", "Start Menu", "Programs")
@@ -255,6 +363,11 @@ def _caminhos_dos_atalhos():
 
 
 def _registrar(destino):
+    # No Linux o pacote .deb ja registra o programa no dpkg; nao ha registro
+    # HKCU de "Aplicativos instalados" e winreg nao existe.
+    if plataforma.LINUX:
+        log.info("instalação Linux: pacote registrado pelo dpkg, sem HKCU")
+        return
     import winreg
     exe = os.path.join(destino, EXE)
     with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, CHAVE_DESINSTALAR, 0,
@@ -276,6 +389,10 @@ def renovar_registro(programa=None):
     (e a pasta) do programa que esta rodando. O instalador grava o registro uma
     vez; a atualizacao pela janela so troca os arquivos, e o desinstalador
     seguia mostrando a versao de quando se instalou. True se mudou algo."""
+    if plataforma.LINUX:
+        # A versao vem do pacote .deb (dpkg -s), nao do registro do Windows.
+        log.info("registro do desinstalador e mantido pelo dpkg no Linux")
+        return False
     if sys.platform != "win32" or modo(programa) != "instalado":
         return False
     import winreg
@@ -301,6 +418,10 @@ def renovar_registro(programa=None):
 
 
 def _desregistrar():
+    if plataforma.LINUX:
+        # dpkg e a fonte da verdade no Linux: nada a apagar no HKCU.
+        log.info("desinstalação Linux: registro dpkg removido pelo apt")
+        return
     import winreg
     try:
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, CHAVE_DESINSTALAR)
@@ -377,6 +498,22 @@ def instalar_deb(arquivo=None, versao=None, progresso=None):
         # fallback sem root: desempacota em /usr/lib se gravavel, senão erro
         raise ErroInstalacao("Não consegui instalar o .deb: %s" % r.stderr[-400:])
     return "/usr/bin/aurora-social"
+
+
+def desinstalar_deb(apagar_dados=False):
+    """Remove o pacote .deb com apt (elevacao). No Linux os dados ficam na
+    pasta XDG e nao sao apagados pelo pacote; so os remove se pedido."""
+    cmd = plataforma.elevacao(["apt", "remove", "-y", plataforma.NOME_PACOTE])
+    log.info("removendo pacote Linux: %s", " ".join(cmd))
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise ErroInstalacao("Não consegui remover o pacote %s: %s" % (
+            plataforma.NOME_PACOTE, r.stderr[-400:]))
+    if apagar_dados:
+        dados = dados_do_computador()
+        shutil.rmtree(dados, ignore_errors=True)
+        log.info("dados removidos: %s", dados)
+    return True
 
 
 def instalar(programa, destino=None, atalho_menu=True, atalho_area=False,
@@ -519,8 +656,38 @@ def _tirar_da_inicializacao(programa):
                 inicializacao.linha_atual()):
             inicializacao.definir(False)
     except Exception:
-        log.warning("não consegui tirar o %s da inicialização do Windows",
-                    NOME)
+        log.warning("não consegui tirar o %s da inicialização", NOME)
+
+
+def _apagar_depois_linux(pastas, arquivos):
+    """Equivalente Linux do cmd de limpeza: um script `sh` que espera o
+    programa fechar e remove pastas/arquivos com `rm`. Tudo escapado por
+    `shlex.quote` (nomes com espaco ou aspas nao viram comandos)."""
+    linhas = ["#!/bin/sh",
+              "# limpeza diferida gerada pelo Aurora Social",
+              "i=0", "while [ \"$i\" -lt 60 ]; do", "  resta=0"]
+    for p in pastas:
+        linhas.append("  [ -e %s ] && resta=1" % shlex.quote(str(p)))
+    linhas += ["  [ \"$resta\" -eq 0 ] && break", "  sleep 2",
+               "  i=$((i+1))", "done"]
+    for a in arquivos:
+        linhas.append("rm -f -- %s 2>/dev/null || :" % shlex.quote(str(a)))
+    for p in pastas:
+        linhas.append("rm -rf -- %s 2>/dev/null || :" % shlex.quote(str(p)))
+    script = os.path.join(tempfile.gettempdir(),
+                          "aurora-social-apagar-%d.sh" % os.getpid())
+    with open(script, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(linhas) + "\n")
+    try:
+        os.chmod(script, 0o755)
+    except OSError:
+        pass
+    # start_new_session: o script sobrevive ao processo que o chamou
+    subprocess.Popen(["sh", script], cwd=os.path.expanduser("~"),
+                     start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    log.info("limpeza diferida iniciada: %s", script)
+    return script
 
 
 def _apagar_depois(pastas, arquivos):
@@ -529,6 +696,12 @@ def _apagar_depois(pastas, arquivos):
     o log estao abertos). Tenta por 2 minutos, ate o programa terminar de
     fechar. Roda fora dessas pastas: a pasta atual de um processo nao pode
     ser apagada, e a do programa e a pasta atual de quem abriu pelo atalho."""
+    # No Linux o arquivo em uso pode ser apagado (unlink) mesmo com o
+    # processo aberto, mas esperamos um pouco para a pasta inteira sair.
+    # Um script `sh` separado, fora das pastas, faz a limpeza em segundo plano.
+    if plataforma.LINUX:
+        _apagar_depois_linux(pastas, arquivos)
+        return
     comandos = ['del /f /q "%s" 2>nul' % a for a in arquivos]
     comandos += ['rmdir /s /q "%s" 2>nul' % p for p in pastas]
     # no cmd, o `if` engole o resto da linha: cada um vai entre parenteses

@@ -361,3 +361,25 @@ def test_pasta_montada_so_com_diferencas_passa_no_validador_de_copia_oficial(
                     encoding="utf-8")
     assert publicar.conferir_com_a_lista_oficial(
         str(json_), str(conf)) == ["Aurora Social.exe"]
+
+
+def test_linux_aplicar_gera_script_sh_com_elevacao(tmp_path, monkeypatch):
+    """No Linux o atualizador instala o .deb por um .sh com pkexec/sudo —
+    o caminho do Windows (cmd/.bat) não deve ser usado."""
+    monkeypatch.setattr(au.plataforma, "LINUX", True)
+    monkeypatch.setattr(au.plataforma, "elevacao",
+                        lambda cmd: ["pkexec"] + list(cmd))
+    chamadas = []
+    monkeypatch.setattr(au.subprocess, "Popen",
+                        lambda *a, **k: chamadas.append((a, k)))
+    deb = tmp_path / "aurora social's.deb"
+    script = au.aplicar("/usr/lib/aurora-social", str(deb))
+    assert script.endswith("atualizar-aurora.sh")
+    texto = open(script, encoding="utf-8").read()
+    assert "pkexec apt install -y" in texto
+    assert "aurora social" in texto
+    assert "pgrep -f aurora-social" in texto
+    assert "@echo off" not in texto
+    args, kwargs = chamadas[0]
+    assert args[0][0] == "sh"
+    assert kwargs["start_new_session"] is True

@@ -3,6 +3,7 @@
 """Janela para instalar o Aurora Social ou criar uma copia portatil. Quem faz o
 trabalho e `nucleo.instalacao`."""
 import contextlib
+import getpass
 import os
 import threading
 import traceback
@@ -72,10 +73,15 @@ class DialogoInstalacao(wx.Dialog):
         self.instalar = instalar
         lay = wx.BoxSizer(wx.VERTICAL)
         if instalar:
-            explicacao = (
-                "O programa será copiado para a pasta abaixo, sem precisar "
-                "de administrador, e aparecerá em Aplicativos instalados "
-                "para ser desinstalado.")
+            if plataforma.LINUX:
+                explicacao = (
+                    "O pacote .deb será instalado com o gerenciador de "
+                    "pacotes do sistema e aparecerá no menu de aplicativos.")
+            else:
+                explicacao = (
+                    "O programa será copiado para a pasta abaixo, sem precisar "
+                    "de administrador, e aparecerá em Aplicativos instalados "
+                    "para ser desinstalado.")
             rotulo = "Pasta de instalação"
         else:
             explicacao = (
@@ -101,7 +107,8 @@ class DialogoInstalacao(wx.Dialog):
         self._montar_modulos(lay, marcados)
         if instalar:
             self.atalho_menu = wx.CheckBox(
-                self, label="Atalho no menu &Iniciar")
+                self, label=("Atalho no &menu de aplicativos" if
+                             plataforma.LINUX else "Atalho no menu &Iniciar"))
             self.atalho_menu.SetValue(True)
             self.atalho_area = wx.CheckBox(
                 self, label="Atalho na área de &trabalho")
@@ -304,8 +311,9 @@ def fluxo_instalar(pai, fonte=None):
     def trabalho(progresso):
         if plataforma.LINUX:
             # No Linux o instalador é o .deb da Release — não copiar o COLLECT
-            # do Windows nem procurar "Aurora Social.exe".
-            return ins.instalar_deb(progresso=progresso)
+            # do Windows nem procurar "Aurora Social.exe". instalar_deb()
+            # devolve só o executável; o contrato aqui é (exe, avisos).
+            return ins.instalar_deb(progresso=progresso), []
         # o instalador de um arquivo so primeiro extrai o zip embutido (40%)
         extrai = fonte is not _fonte_padrao
         with fonte(ins.faixa(progresso, 0, 40) if extrai else None) \
@@ -322,7 +330,10 @@ def fluxo_instalar(pai, fonte=None):
                       wx.OK | wx.ICON_WARNING, pai)
         return None
     exe, avisos = res
-    texto = "O %s foi instalado em %s." % (NOME, os.path.dirname(exe))
+    if plataforma.LINUX:
+        texto = "O pacote %s foi instalado." % NOME
+    else:
+        texto = "O %s foi instalado em %s." % (NOME, os.path.dirname(exe))
     if avisos:
         texto += "\n\n" + "\n".join(avisos)
     wx.MessageBox(texto, NOME, wx.OK | wx.ICON_INFORMATION, pai)
@@ -373,6 +384,12 @@ TEXTO_DE_BOAS_VINDAS = (
     "Instalar copia o programa para este computador e cria os atalhos. Uma "
     "cópia portátil leva o programa e os seus dados numa pasta, por exemplo "
     "para um pendrive. Você também pode usar sem instalar." % (NOME, VERSAO))
+
+if plataforma.LINUX:
+    TEXTO_DE_BOAS_VINDAS = TEXTO_DE_BOAS_VINDAS.replace(
+        "Instalar copia o programa para este computador e cria os atalhos.",
+        "Instalar acrescenta o pacote .deb ao sistema pelo gerenciador de "
+        "pacotes e cria os atalhos.")
 
 
 class DialogoBoasVindas(wx.Dialog):
@@ -555,20 +572,71 @@ def perguntar_apagar_dados(pai=None):
 
 
 def outro_aberto():
-    """True se o Aurora Social esta aberto (talvez escondido na bandeja)."""
-    unico = wx.SingleInstanceChecker("Aurora Social-" + os.environ.get(
-        "USERNAME", ""), config.pasta())
-    return unico.IsAnotherRunning()
+    """True se o Aurora Social esta aberto (talvez escondido na bandeja).
+
+    O nome do checker e por usuario: USERNAME no Windows, USER/getpass no
+    Linux (onde USERNAME costuma estar vazio). `getattr` porque o wx falso
+    dos testes nao tem SingleInstanceChecker.
+    """
+    checador = getattr(wx, "SingleInstanceChecker", None)
+    if checador is None:
+        log.warning("wx sem SingleInstanceChecker; não detectei outra instância")
+        return False
+    usuario = (os.environ.get("USERNAME") or os.environ.get("USER") or
+               getpass.getuser())
+    unico = checador(NOME + "-" + usuario, config.pasta())
+    return bool(unico.IsAnotherRunning())
+
+
+def _desinstalar_pelo_apt():
+    """Fluxo de desinstalacao do .deb: o gerenciador de pacotes e a fonte da
+    verdade, entao nao ha entry em Aplicativos instalados nem .lnk/.exe para
+    apagar — o apt remove os arquivos e o registro dpkg."""
+    log.info("desinstalação do pacote Linux, versão %s", VERSAO)
+    if ins.modo() != "instalado":
+        wx.MessageBox("Esta cópia do %s não é o pacote instalado." % NOME,
+                      NOME, wx.OK | wx.ICON_INFORMATION)
+        return 1
+    while outro_aberto():
+        if wx.MessageBox(
+                "O %s está aberto, talvez escondido na área de notificação. "
+                "Feche-o pelo menu Sair e escolha OK para continuar." % NOME,
+                NOME, wx.OK | wx.CANCEL | wx.ICON_WARNING) != wx.OK:
+            return 0
+    if wx.MessageBox("Remover o pacote %s do sistema? Antes, você pode fazer "
+                     "um backup e escolher se apaga os seus dados." % NOME,
+                     NOME, wx.YES_NO | wx.ICON_QUESTION) != wx.YES:
+        return 0
+    if not oferecer_backup(None, config.Config().dados):
+        return 0
+    apagar = perguntar_apagar_dados()
+    if apagar is None:
+        return 0
+    try:
+        ins.desinstalar_deb(apagar_dados=apagar)
+    except Exception as e:
+        log.exception("não consegui remover o pacote Linux")
+        wx.MessageBox("Não consegui remover o pacote: %s" % e, NOME,
+                      wx.OK | getattr(wx, "ICON_ERROR", wx.ICON_WARNING))
+        return 1
+    wx.MessageBox("O pacote %s foi removido.%s" % (
+        NOME, " Os dados também foram apagados." if apagar else
+        " Seus dados ficaram guardados para uma futura instalação."), NOME,
+        wx.OK | wx.ICON_INFORMATION)
+    logging.shutdown()        # solta o arquivo de log antes de sair
+    return 0
 
 
 def desinstalar_pelo_aplicativo():
-    """`Aurora Social.exe --desinstalar` (Aplicativos instalados). Devolve o codigo
-    de saida."""
+    """`--desinstalar`: Aplicativos instalados no Windows, apt remove no
+    Linux. Devolve o codigo de saida."""
     app = wx.App(False)       # precisa continuar referenciado
     try:
         config.configurar_registro()
     except Exception:
         pass
+    if plataforma.LINUX:
+        return _desinstalar_pelo_apt()
     log.info("desinstalação por Aplicativos instalados, versão %s, em %s",
              VERSAO, ins.pasta_do_programa())
     if ins.modo() != "instalado":

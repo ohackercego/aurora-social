@@ -419,3 +419,242 @@ def test_renovar_registro_poe_a_versao_atual_no_desinstalador(
     portatil = tmp_path / "portatil"
     portatil.mkdir()
     assert ins.renovar_registro(str(portatil)) is False     # nao instalado
+
+
+# ------------------------------------------------------------------ Linux
+@pytest.fixture
+def linux(monkeypatch, tmp_path):
+    """Simula Linux dentro da suíte que roda no Windows."""
+    monkeypatch.setattr(ins.plataforma, "LINUX", True)
+    casa = tmp_path / "home"
+    casa.mkdir()
+    monkeypatch.setenv("HOME", str(casa))
+    monkeypatch.setenv("USERPROFILE", str(casa))
+    for nome in ("APPDATA", "LOCALAPPDATA", "AURORA_SOCIAL_DADOS",
+                 "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_DESKTOP_DIR",
+                 "USERNAME", "USER"):
+        monkeypatch.delenv(nome, raising=False)
+    return casa
+
+
+def test_linux_dados_seguem_xdg_e_atalhos_sao_desktop(linux, monkeypatch):
+    compartilhado = linux / ".local" / "share"
+    (compartilhado / "aurora-social").mkdir(parents=True)
+    assert ins.dados_do_computador() == str(compartilhado / "aurora-social")
+    monkeypatch.setenv("XDG_DATA_HOME", str(compartilhado))
+    assert ins.dados_do_computador() == str(compartilhado / "aurora-social")
+    area = linux / "MinhaArea"
+    monkeypatch.setenv("XDG_DESKTOP_DIR", str(area))
+    menu, na_area = ins._caminhos_dos_atalhos()
+    assert menu == str(compartilhado / "applications" /
+                       "Aurora Social.desktop")
+    assert na_area == str(area / "Aurora Social.desktop")
+    ins._atalho(na_area, "/usr/bin/aurora-social", "/usr/lib/aurora-social")
+    texto = open(na_area, encoding="utf-8").read()
+    assert "[Desktop Entry]" in texto and "Exec=" in texto
+    assert "Name=Aurora Social" in texto
+    assert "Path=/usr/lib/aurora-social" in texto
+
+
+def test_linux_usa_pasta_legada_quando_nao_ha_xdg(linux):
+    legado = linux / "Aurora Social"
+    legado.mkdir()
+    assert ins.dados_do_computador() == str(legado)
+    novo = linux / ".local" / "share" / "aurora-social"
+    novo.mkdir(parents=True)
+    assert ins.dados_do_computador() == str(novo)
+
+
+def test_linux_registro_do_desinstalador_e_dpkg(linux, monkeypatch, caplog):
+    import logging
+    import sys
+    import types
+
+    caplog.set_level(logging.INFO, logger="aurora_social.instalacao")
+
+    def nao_usar(*a, **k):
+        raise AssertionError("winreg não pode ser usado no Linux")
+
+    monkeypatch.setitem(sys.modules, "winreg", types.SimpleNamespace(
+        CreateKeyEx=nao_usar, DeleteKey=nao_usar))
+    ins._registrar("/tmp/qualquer")
+    ins._desregistrar()
+    assert ins.renovar_registro("/tmp/qualquer") is False
+    assert "dpkg" in caplog.text
+
+
+def test_linux_apagar_depois_gera_script_sh(linux, monkeypatch, tmp_path):
+    chamadas = []
+    monkeypatch.setattr(ins.subprocess, "Popen",
+                        lambda *a, **k: chamadas.append((a, k)))
+    monkeypatch.setattr(ins.tempfile, "gettempdir", lambda: str(tmp_path))
+    pasta = tmp_path / "pasta com espaço"
+    arquivo = tmp_path / "arquivo.log"
+    ins._apagar_depois([str(pasta)], [str(arquivo)])
+    args, kwargs = chamadas[0]
+    assert args[0][0] == "sh"
+    script = args[0][1]
+    assert script.endswith(".sh")
+    texto = open(script, encoding="utf-8").read()
+    assert "rm -rf --" in texto and "rm -f --" in texto
+    assert "pasta com espaço" in texto
+    assert kwargs["start_new_session"] is True
+
+
+def test_linux_remover_pacote_deb(linux, monkeypatch):
+    cmds = []
+
+    class Resultado:
+        returncode = 0
+        stderr = ""
+
+    monkeypatch.setattr(ins.subprocess, "run", lambda cmd, **k: (
+        cmds.append(cmd), Resultado())[1])
+    monkeypatch.setattr(ins.plataforma, "elevacao",
+                        lambda cmd: ["pkexec"] + list(cmd))
+    dados = linux / ".local" / "share" / "aurora-social" / "logs"
+    dados.mkdir(parents=True)
+    (dados / "x.log").write_text("x")
+    assert ins.desinstalar_deb(apagar_dados=True) is True
+    assert cmds == [["pkexec", "apt", "remove", "-y",
+                     "aurora-social"]]
+    assert not linux.joinpath(".local", "share", "aurora-social").exists()
+
+
+def test_linux_protocolos_escrevem_desktop_e_nao_roubam_o_padrao(
+        linux, monkeypatch):
+    from aurora_social.nucleo import protocolos as pr
+    monkeypatch.setattr(pr.plataforma, "LINUX", True)
+    base = linux / ".local" / "share"
+    monkeypatch.setenv("XDG_DATA_HOME", str(base))
+    chamadas = []
+
+    class Resposta:
+        def __init__(self, saida=""):
+            self.stdout = saida
+            self.returncode = 0
+            self.stderr = ""
+
+    def run(cmd, **k):
+        chamadas.append(cmd)
+        return Resposta()
+
+    monkeypatch.setattr(pr.subprocess, "run", run)
+    assert pr.registrar(linha='"/opt/aurora/aurora-social" --link "%1"') is True
+    desktop = base / "applications" / "Aurora Social.desktop"
+    texto = desktop.read_text(encoding="utf-8")
+    assert "MimeType=x-scheme-handler/tg;x-scheme-handler/whatsapp;" in texto
+    assert "Exec=" in texto and "%u" in texto
+    assert [c for c in chamadas if c[:2] == ["xdg-mime", "default"]]
+
+    chamadas.clear()
+
+    def run_com_dono(cmd, **k):
+        chamadas.append(cmd)
+        return Resposta("firefox.desktop\n" if cmd[:2] ==
+                        ["xdg-mime", "query"] else "")
+
+    monkeypatch.setattr(pr.subprocess, "run", run_com_dono)
+    assert pr.registrar(linha='"/opt/aurora/aurora-social" --link "%1"') is True
+    assert not [c for c in chamadas if c[:2] == ["xdg-mime", "default"]]
+
+    mimeapps = linux / ".config" / "mimeapps.list"
+    mimeapps.parent.mkdir(parents=True, exist_ok=True)
+    mimeapps.write_text(
+        "[Default Applications]\n"
+        "x-scheme-handler/tg=org.telegram.desktop\n"
+        "x-scheme-handler/whatsapp=Aurora Social.desktop\n", encoding="utf-8")
+    assert pr.remover() is True
+    restante = mimeapps.read_text(encoding="utf-8")
+    assert "org.telegram.desktop" in restante
+    assert "Aurora Social.desktop" not in restante
+    assert not desktop.exists()
+
+
+def test_linux_abertura_ao_entrar_usa_autostart_xdg(linux, monkeypatch):
+    from aurora_social.nucleo import inicializacao as ini
+    monkeypatch.setattr(ini.plataforma, "LINUX", True)
+    configdir = linux / ".config"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(configdir))
+    assert ini.ativado() is False
+    assert ini.definir(True) is True
+    caminho = configdir / "autostart" / "Aurora Social.desktop"
+    assert caminho.is_file()
+    assert "--segundo-plano" in caminho.read_text(encoding="utf-8")
+    assert ini.ativado() is True
+    assert "--segundo-plano" in ini.linha_atual()
+    assert ini.definir(False) is True
+    assert ini.ativado() is False
+
+
+def test_linux_lista_navegadores_dos_desktop(linux, monkeypatch, tmp_path):
+    from aurora_social.nucleo import navegadores as nav
+    monkeypatch.setattr(nav.plataforma, "LINUX", True)
+    apps = linux / ".local" / "share" / "applications"
+    apps.mkdir(parents=True)
+    # shlex.split é POSIX: o caminho do .desktop usa `/` mesmo no host Windows
+    fogo = str(tmp_path / "firefox").replace("\\", "/")
+    sem = str(tmp_path / "outro").replace("\\", "/")
+    (tmp_path / "firefox").write_text("x")
+    (tmp_path / "outro").write_text("x")
+    (apps / "firefox.desktop").write_text(
+        "[Desktop Entry]\nName=Firefox\nExec=%s %%u\n"
+        "MimeType=text/html;x-scheme-handler/http;\n" % fogo,
+        encoding="utf-8")
+    (apps / "outro.desktop").write_text(
+        "[Desktop Entry]\nName=AAA Navegador\nExec=%s\n"
+        "MimeType=x-scheme-handler/http;\n" % sem, encoding="utf-8")
+    (apps / "nao-navegador.desktop").write_text(
+        "[Desktop Entry]\nName=PDF\nExec=%s\nMimeType=application/pdf;\n" %
+        sem, encoding="utf-8")
+    monkeypatch.setattr(nav.subprocess, "run", lambda *a, **k: type(
+        "R", (), {"returncode": 0, "stdout": "firefox.desktop"})())
+    assert nav.listar() == [("Firefox", str(fogo)),
+                            ("AAA Navegador", str(sem))]
+
+
+def test_checker_de_instancia_usa_o_usuario_no_linux(linux, monkeypatch):
+    from aurora_social.interface import instalacao as ui
+    monkeypatch.setattr(ui.getpass, "getuser", lambda: "juan")
+    vistos = []
+
+    class Checador:
+        def __init__(self, nome, pasta):
+            vistos.append((nome, pasta))
+
+        def IsAnotherRunning(self):
+            return True
+
+    monkeypatch.setattr(ui.wx, "SingleInstanceChecker", Checador,
+                        raising=False)
+    assert ui.outro_aberto() is True
+    assert vistos[0][0] == "Aurora Social-juan"
+    monkeypatch.delattr(ui.wx, "SingleInstanceChecker", raising=False)
+    assert ui.outro_aberto() is False
+
+
+def test_linux_fluxo_instalar_aceita_o_retorno_do_deb(linux, monkeypatch):
+    """instalar_deb() devolve só o exe; o fluxo esperava (exe, avisos)."""
+    from aurora_social.interface import instalacao as ui
+
+    class Dialogo:
+        def __init__(self, *a, **k):
+            pass
+
+        def ShowModal(self):
+            return ui.wx.ID_OK
+
+        def resultado(self):
+            return {"abrir": False}
+
+        def Destroy(self):
+            pass
+
+    monkeypatch.setattr(ui, "DialogoInstalacao", Dialogo)
+    monkeypatch.setattr(ui, "com_espera", lambda pai, titulo, trabalho: (
+        trabalho(lambda pct, texto="": None), None))
+    monkeypatch.setattr(ui.wx, "MessageBox", lambda *a, **k: None,
+                        raising=False)
+    monkeypatch.setattr(ins, "instalar_deb",
+                        lambda **k: "/usr/bin/aurora-social")
+    assert ui.fluxo_instalar(None) == ("/usr/bin/aurora-social", False)

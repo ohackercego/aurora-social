@@ -11,8 +11,10 @@ import json
 import logging
 import os
 import re
+import shlex
 import shutil
 import subprocess
+import tempfile
 import urllib.parse
 import urllib.request
 import zipfile
@@ -378,14 +380,27 @@ def aplicar(programa, nova, executavel=EXE):
     instala o .deb via apt (o chamador fecha o programa em seguida)."""
     if plataforma.LINUX:
         deb = nova if str(nova).endswith(".deb") else programa
-        script = os.path.join(os.path.dirname(str(deb)) or "/tmp", "atualizar-aurora.sh")
-        with open(script, "w", encoding="utf-8") as f:
-            f.write("#!/bin/sh\nwhile pgrep -f aurora-social >/dev/null; do sleep 1; done\n"
-                    "exec %s apt install -y '%s'\n" % (
-                        "pkexec" if __import__("shutil").which("pkexec") else "sudo", deb))
+        diretorio = os.path.dirname(str(deb)) or tempfile.gettempdir()
+        script = os.path.join(diretorio, "atualizar-aurora.sh")
+        #Usa a mesma elevacao do instalador (pkexec, fallback sudo) e escape
+        # por shlex: nome de pacote com espaco ou aspas nao vira outro comando.
+        cmd = " ".join(shlex.quote(str(p)) for p in plataforma.elevacao(
+            ["apt", "install", "-y", deb]))
+        with open(script, "w", encoding="utf-8", newline="\n") as f:
+            f.write("#!/bin/sh\n"
+                    "# espera o app fechar antes de instalar o .deb\n"
+                    "i=0\n"
+                    "while pgrep -f aurora-social >/dev/null 2>&1 && "
+                    "[ \"$i\" -lt 90 ]; do\n"
+                    "  sleep 1\n"
+                    "  i=$((i+1))\n"
+                    "done\n"
+                    "exec %s\n" % cmd)
         os.chmod(script, 0o755)
-        subprocess.Popen(["sh", script], start_new_session=True)
-        log.info("atualização Linux preparada: %s", deb)
+        subprocess.Popen(["sh", script], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+        log.info("atualização Linux preparada: %s (%s)", deb, cmd)
         return script
     script = os.path.join(os.path.dirname(nova), "atualizar.bat")
     with open(script, "w", encoding="utf-8", newline="") as f:
