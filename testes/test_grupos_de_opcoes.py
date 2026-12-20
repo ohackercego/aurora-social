@@ -26,7 +26,9 @@ GRUPOS = {
         "chamada_janela_ao_tocar", "avisar_chamadas_whatsapp",
         "chamada_gravar_canais", "chamada_gravar_formato",
         "chamada_gravar_pasta", "chamada_gravar_bipes",
-        "calar_avisos_em_chamada", "fechar_chamada_ao_encerrar"},
+        "calar_avisos_em_chamada", "fechar_chamada_ao_encerrar",
+        "chamada_em_espera", "chamada_adicionar_whatsapp",
+        "chamada_por_link_whatsapp"},
     ("Mídias", "Download de mídias"): {
         "midias_baixar", "midias_limite_auto_mb", "midias_passo_progresso",
         "midias_confirmar_mb", "barra_de_progresso"},

@@ -60,6 +60,11 @@ function telefoneConfere(d) {
   return true;
 }
 
+// Titulo das respostas: primeira linha no WhatsApp e no Telegram, assunto no
+// e-mail. O link ja abre a conversa (ou o programa de e-mail) com ele escrito.
+const TITULO_RETORNO = "Retorno Feedback TeleZapp";
+const TEXTO_RETORNO = encodeURIComponent(TITULO_RETORNO + "\n");
+
 function linkDoContato(contato) {
   const t = String(contato || "").trim();
   const m = /^(whatsapp|telegram|e-?mail)\s*:\s*(.+)$/i.exec(t);
@@ -70,7 +75,8 @@ function linkDoContato(contato) {
     digitos.length <= 15;
   if (via === "email" || (!via && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valor))) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valor)) return null;
-    return { href: "mailto:" + encodeURIComponent(valor).replace(/%40/g, "@"),
+    return { href: "mailto:" + encodeURIComponent(valor).replace(/%40/g, "@") +
+                    "?subject=" + encodeURIComponent(TITULO_RETORNO),
              texto: "Escrever um e-mail" };
   }
   if ((via === "whatsapp" || !via) && ehTelefone &&
@@ -78,18 +84,18 @@ function linkDoContato(contato) {
     return { href: "", texto: "Número incompleto ou fora do padrão: confira antes de responder" };
   }
   if ((via === "whatsapp" || !via) && ehTelefone) {
-    return { href: "whatsapp://send?phone=" + digitos,
-             texto: "Abrir a conversa no Aurora Social (WhatsApp)" };
+    return { href: "whatsapp://send?phone=" + digitos + "&text=" + TEXTO_RETORNO,
+             texto: "Abrir a conversa no TeleZapp (WhatsApp)" };
   }
   if (via === "telegram") {
     if (ehTelefone) {
-      return { href: "tg://resolve?phone=" + digitos,
-               texto: "Abrir a conversa no Aurora Social (Telegram)" };
+      return { href: "tg://resolve?phone=" + digitos + "&text=" + TEXTO_RETORNO,
+               texto: "Abrir a conversa no TeleZapp (Telegram)" };
     }
     const u = valor.replace(/^@/, "");
     if (/^[A-Za-z0-9_]{5,32}$/.test(u)) {
-      return { href: "tg://resolve?domain=" + u,
-               texto: "Abrir a conversa no Aurora Social (Telegram)" };
+      return { href: "tg://resolve?domain=" + u + "&text=" + TEXTO_RETORNO,
+               texto: "Abrir a conversa no TeleZapp (Telegram)" };
     }
   }
   return null;

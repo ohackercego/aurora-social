@@ -38,11 +38,10 @@ def test_o_que_nao_e_link_de_chamada_fica_de_fora(url):
 
 
 # ------------------------------------------------- a opcao e o texto
-def test_opcao_e_experimental_e_do_whatsapp():
+def test_opcao_saiu_do_experimental_e_vem_ligada():
     o = next(x for x in config.OPCOES if x.chave == "chamada_por_link_whatsapp")
-    assert o.categoria == config.CATEGORIA_EXPERIMENTAL
-    assert o.padrao is False and o.servico == "whatsapp"
-    assert "experimental" in o.descricao.lower()
+    assert o.categoria == "Mídias"
+    assert o.padrao is True and o.servico == "whatsapp"
 
 
 def test_sala_de_espera_tem_texto_proprio():
@@ -162,7 +161,7 @@ def test_sem_a_caixa_marcada_nao_entra(mundo):
     v.link_ligado = lambda: False
     v.entrar_por_link("tok", False)
     assert ponte.entradas == [] and v.ligacoes == {}
-    assert any("Recursos experimentais" in a for a in avisos(bus))
+    assert any("Configurações, Mídias" in a for a in avisos(bus))
 
 
 def test_com_outra_chamada_em_andamento_avisa_e_nao_entra(mundo):

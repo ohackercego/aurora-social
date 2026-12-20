@@ -4946,15 +4946,6 @@ def test_busca_sozinha_nao_roda_sem_buraco_nem_sem_a_opcao(
     assert pedidos == []
 
 
-def test_busca_sozinha_respeita_a_caixa_de_configuracoes(amb, monkeypatch):
-    from aurora_social import config
-    cfg = config.Config()
-    cfg.set("varrer_ao_reconectar", False)
-    cid, pedidos = _reconectar_com_atrasadas(amb, monkeypatch)
-    threading.Event().wait(0.3)
-    assert pedidos == []
-
-
 def test_fila_offline_anunciada_pelo_whatsapp_fica_no_log(amb, caplog):
     import logging
     amb.f["Connected"](amb.c, N.Connected())
@@ -7031,3 +7022,28 @@ def test_edicao_do_muse_traz_os_arquivos(amb, n):
         acoes = m.extras_de(a.mensagem)["acoes"]
         assert acoes[0]["rotulo"] == "Ver arquivos anexados (3)"
         assert amb.banco.ficha("w1", cid, "B1#3")
+
+
+def test_variantes_de_documento_do_muse():
+    doc = E.Message(documentMessage=E.DocumentMessage(
+        mimetype="video/mp4", directPath="/v/x", mediaKey=b"k" * 32,
+        fileEncSHA256=b"e", fileSHA256=b"s", fileLength=10))
+    v = wa.variantes_de_documento(doc)
+    assert [[f.name for f, _ in m.ListFields()][0] for m in v] == \
+        ["videoMessage", "audioMessage", "imageMessage"]
+    assert v[0].videoMessage.mediaKey == b"k" * 32
+    assert wa.variantes_de_documento(E.Message(conversation="x")) == []
+
+
+def test_extensao_pelo_conteudo(tmp_path):
+    from aurora_social.midia import armazem
+    casos = {b"\x89PNG\r\n\x1a\n" + b"0" * 8: ".png",
+             b"\xff\xd8\xff\xe0" + b"0" * 12: ".jpg",
+             b"RIFF\0\0\0\0WEBPVP8 ": ".webp",
+             b"\0\0\0\x18ftypmp42" + b"0" * 4: ".mp4",
+             b"%PDF-1.7\n": ".pdf", b"texto qualquer": ""}
+    for n, (dados, ext) in enumerate(casos.items()):
+        p = tmp_path / ("a%d" % n)
+        p.write_bytes(dados)
+        assert armazem.extensao_pelo_conteudo(str(p)) == ext
+    assert armazem.extensao_pelo_conteudo(str(tmp_path / "nao")) == ""

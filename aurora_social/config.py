@@ -467,15 +467,6 @@ OPCOES = (
           "aparelhos continuam tocando. Vale para as chamadas que chegarem "
           "depois de desmarcar.", servico="whatsapp,telegram",
           grupo="Chamadas de voz e vídeo"),
-    Opcao("listas_do_whatsapp", "Listas do WhatsApp como filtro",
-          "Interface", True,
-          "Com uma só conta do WhatsApp escolhida na caixa de contas, mostra "
-          "a caixa Lista para ver só as conversas de uma das suas listas, e "
-          "o botão Listas, nos detalhes da conversa, para pôr ou tirar a "
-          "conversa de uma lista. Na primeira vez, o Aurora Social baixa as "
-          "listas do celular (o que pode repetir avisos antigos de "
-          "conversas arquivadas ou fixadas). Desmarcada, a caixa e o botão "
-          "somem e o Aurora Social não baixa nada.", servico="whatsapp"),
     Opcao("chat_de_voz_telegram",
           "Chat de voz de grupo e lives de canal do Telegram",
           CATEGORIA_EXPERIMENTAL, False,
@@ -503,17 +494,16 @@ OPCOES = (
           servico="telegram"),
     Opcao("chamada_em_espera",
           "Aviso de segunda chamada (chamada em espera)",
-          CATEGORIA_EXPERIMENTAL, False,
-          "Experimental. Quando uma chamada chega com outra em andamento, "
+          "Mídias", True,
+          "Quando uma chamada chega com outra em andamento, "
           "no WhatsApp ou no Telegram, o Aurora Social avisa em vez de recusar "
           "sozinho: você escolhe entre Recusar, que mantém a chamada atual, "
           "e Encerrar e aceitar, que desliga a atual e atende a nova. Não há "
           "colocar a primeira em espera: ao trocar, ela termina. Com a "
           "chamada em espera tocando, o atalho de atender faz Encerrar e "
           "aceitar e o de recusar recusa só a nova. Desmarcada, a segunda "
-          "chamada é recusada em silêncio, como antes. Se o desempenho não "
-          "for satisfatório, o recurso pode sair do Aurora Social nas próximas "
-          "versões."),
+          "chamada é recusada em silêncio, como antes.",
+          grupo="Chamadas de voz e vídeo"),
     Opcao("chamada_grupo_whatsapp",
           "Chamadas em grupo do WhatsApp",
           CATEGORIA_EXPERIMENTAL, False,
@@ -550,31 +540,19 @@ OPCOES = (
           "Aurora Social nas próximas versões.", servico="whatsapp"),
     Opcao("chamada_adicionar_whatsapp",
           "Adicionar participantes a uma chamada do WhatsApp",
-          CATEGORIA_EXPERIMENTAL, False,
-          "Experimental. Com uma chamada em andamento, liga o botão Adicionar "
+          "Mídias", True,
+          "Com uma chamada em andamento, liga o botão Adicionar "
           "participantes na janela da chamada (e o item do menu Chamadas). "
           "Numa chamada em grupo, oferece os membros do grupo que ainda não "
           "entraram; quem já foi chamado e não entrou é chamado de novo. "
           "Numa chamada individual, oferece os seus contatos salvos, e a "
-          "chamada passa a ter várias pessoas, como no WhatsApp. Se o "
-          "desempenho não for satisfatório, o recurso pode sair do Aurora Social "
-          "nas próximas versões.", servico="whatsapp"),
-    Opcao("enquetes_avancadas_whatsapp",
-          "Enquetes avançadas do WhatsApp",
-          CATEGORIA_EXPERIMENTAL, False,
-          "Experimental. Na janela Nova enquete, num chat do WhatsApp, "
-          "aparecem mais opções: quiz (com uma resposta certa), ocultar "
-          "quem votou, permitir que os participantes acrescentem opções e "
-          "um prazo para encerrar. A enquete sai no formato novo do "
-          "WhatsApp (o mesmo que o aplicativo do celular usa para esses "
-          "tipos). Se o WhatsApp não aceitar, a enquete pode chegar sem "
-          "essas características; avise-nos se isso acontecer. Receber e "
-          "ver esses tipos de enquete funciona sempre, com ou sem a caixa.",
-          servico="whatsapp"),
+          "chamada passa a ter várias pessoas, como no WhatsApp.",
+          servico="whatsapp",
+          grupo="Chamadas de voz e vídeo"),
     Opcao("chamada_por_link_whatsapp",
           "Chamadas por link do WhatsApp",
-          CATEGORIA_EXPERIMENTAL, False,
-          "Experimental. Entre em uma chamada a partir de um link "
+          "Mídias", True,
+          "Entre em uma chamada a partir de um link "
           "call.whatsapp.com: ao abrir o link de uma mensagem (Enter na "
           "mensagem, Abrir link) ou pelo item Entrar em chamada por link, "
           "no menu Chamadas, o Aurora Social entra na chamada. Se o anfitrião "
@@ -589,9 +567,9 @@ OPCOES = (
           "entrar) e a opção de exigir aprovação; qualquer pessoa pode "
           "reagir e levantar a mão, e o Aurora Social avisa quando outros fazem "
           "isso ou compartilham a tela. "
-          "Desmarcada, o link abre no navegador, como antes. Se o "
-          "desempenho não for satisfatório, o recurso pode sair do "
-          "Aurora Social nas próximas versões.", servico="whatsapp"),
+          "Desmarcada, o link abre no navegador, como antes.",
+          servico="whatsapp",
+          grupo="Chamadas de voz e vídeo"),
     Opcao("chat_de_voz_iniciar",
           "Poder iniciar um chat de voz em grupos e canais do Telegram",
           CATEGORIA_EXPERIMENTAL, False,
@@ -804,17 +782,6 @@ OPCOES = (
           "telefone é o mesmo; com a busca ligada, e nas conversas "
           "arquivadas ou trancadas, as conversas aparecem soltas. "
           "Desmarcada, cada conta tem a sua conversa."),
-    Opcao("pedir_conversas_ao_celular",
-          "Pedir ao celular as conversas que o pareamento deixou de fora",
-          "Mensagens", True,
-          "Ao parear uma conta do WhatsApp, o celular (principalmente o "
-          "iPhone) manda só cerca de 400 conversas e deixa o resto de fora, "
-          "inclusive grupos de comunidade. Marcada, quando isso acontece o "
-          "Aurora Social pede as demais ao celular, em até quatro pedidos "
-          "pequenos com 75 segundos entre eles, e para assim que o celular "
-          "responde. Recurso experimental: o celular pode simplesmente não "
-          "responder. O WhatsApp precisa estar aberto na tela do celular "
-          "durante o pareamento."),
     Opcao("verificar_atualizacoes",
           "Avisar quando houver versão nova do Aurora Social", "Atualizações",
           True,
@@ -922,16 +889,6 @@ OPCOES = (
           "e não com o número. Não troca o nome de quem você já nomeou "
           "aqui. Desmarcada, só entram os contatos que você adicionar. A "
           "mesma caixa está na janela Contatos."),
-    Opcao("varrer_ao_reconectar",
-          "Buscar sozinho as mensagens que faltam ao reconectar", "Mensagens",
-          True,
-          "Quando o Aurora Social reconecta depois de ficar fechado, o WhatsApp "
-          "entrega só a parte final das mensagens que chegaram nesse tempo. "
-          "Com esta caixa marcada, o Aurora Social pede ao celular, uma conversa "
-          "de cada vez, as mensagens que ficaram faltando antes dessas e "
-          "avisa quando encontra alguma. O celular precisa estar ligado e "
-          "com internet. Desmarcada, só a busca que você pede em Buscar "
-          "mensagens que faltam no celular."),
     Opcao("falar_fim_da_busca_sozinha",
           "Falar quando a busca sozinha de mensagens terminar", "Interface",
           True,

@@ -1418,6 +1418,9 @@ class Janela(wx.Frame):
             "navegador_copiar_link", "Copiar o link da página atual (dentro "
             "do navegador interno)", "Navegador interno", "")
         self.atalhos.registrar(
+            "navegador_leitura", "Modo de leitura, só o artigo (dentro do "
+            "navegador interno)", "Navegador interno", "")
+        self.atalhos.registrar(
             "navegador_endereco", "Ir para um endereço (dentro do navegador "
             "interno)", "Navegador interno", "")
         self.atalhos.registrar(
@@ -5751,12 +5754,11 @@ class Janela(wx.Frame):
         motivo = ("Os filtros personalizados estão ativados; a caixa de "
                   "pastas e listas não está na tela.")
         if self.contas is not None:
-            ligado = bool(self.cfg.get("listas_do_whatsapp"))
             for d in self.cfg.contas():
                 outro = self.contas.provedor(d["id"]) \
                     if d["servico"] == "whatsapp" else None
                 if outro is not None and hasattr(outro, "ativar_listas"):
-                    outro.ativar_listas(ligado)
+                    outro.ativar_listas(True)
         if not self._filtros_em_uso() and self.contas is not None:
             contas = [(d["id"], d["servico"]) for d in self.cfg.contas()]
             cid = pastas_nucleo.conta_unica(self.filtro_conta, contas)
@@ -5766,9 +5768,6 @@ class Janela(wx.Frame):
                 motivo = ("A caixa de pastas e listas só aparece com uma "
                           "conta escolhida, ou um serviço que tenha uma só "
                           "conta. Escolha uma na caixa de serviço ou conta.")
-            elif servico == "whatsapp" and                     not self.cfg.get("listas_do_whatsapp"):
-                motivo = ("As listas do WhatsApp estão desligadas. Ligue em "
-                          "Configurações, Interface.")
             else:
                 motivo = ("Esta conta do %s não tem %s." % (
                     "WhatsApp" if servico == "whatsapp" else "Telegram",
@@ -8903,7 +8902,7 @@ class Janela(wx.Frame):
             self.fala.falar(
                 "Chamadas por link não estão disponíveis. Confira se há uma "
                 "conta do WhatsApp conectada e se a caixa está marcada em "
-                "Configurações, Recursos experimentais.", interromper=True)
+                "Configurações, Mídias.", interromper=True)
             return None, None
         conta_id = contas[0][0]
         if len(contas) > 1:
@@ -11837,8 +11836,7 @@ class Janela(wx.Frame):
             return
         servico = self.contas.servico(conta_id)
         avancada = bool(servico == "whatsapp" and getattr(
-            prov, "PODE_ENQUETE_AVANCADA", False)
-            and self.cfg.get("enquetes_avancadas_whatsapp"))
+            prov, "PODE_ENQUETE_AVANCADA", False))
         if avancada:
             pedido = ui_nova_enquete.pedir_enquete(
                 self, servico, self.fala, avancada=True)

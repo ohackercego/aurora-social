@@ -136,6 +136,35 @@ def extensao(mime, tipo, nome=""):
     return ext or EXTENSAO_PADRAO.get(tipo, "")
 
 
+_ASSINATURAS = (
+    (b"\x89PNG\r\n\x1a\n", ".png"), (b"\xff\xd8\xff", ".jpg"),
+    (b"GIF87a", ".gif"), (b"GIF89a", ".gif"), (b"%PDF-", ".pdf"),
+    (b"OggS", ".ogg"), (b"ID3", ".mp3"), (b"fLaC", ".flac"),
+    (b"PK\x03\x04", ".zip"),
+)
+
+
+def extensao_pelo_conteudo(caminho):
+    """Extensao (com ponto) deduzida dos primeiros bytes do arquivo, para o
+    que chega sem nome nem tipo (ex.: anexo do Muse com nome em hash); "" se
+    nao reconhece."""
+    try:
+        with open(caminho, "rb") as f:
+            c = f.read(16)
+    except OSError:
+        return ""
+    if c[:4] == b"RIFF" and c[8:12] == b"WEBP":
+        return ".webp"
+    if c[:4] == b"RIFF" and c[8:12] == b"WAVE":
+        return ".wav"
+    if c[4:8] == b"ftyp":
+        return ".m4a" if c[8:11] == b"M4A" else ".mp4"
+    for assinatura, ext in _ASSINATURAS:
+        if c.startswith(assinatura):
+            return ext
+    return ""
+
+
 def com_extensao(base, ext):
     return base if os.path.splitext(base)[1].lower() == ext else base + ext
 
