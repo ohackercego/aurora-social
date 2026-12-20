@@ -91,4 +91,15 @@ EOF
 mkdir -p "$SAIDA"
 dpkg-deb --root-owner-group --build "$RAIZ" \
   "$SAIDA/aurora-social_${VERSAO}_${ARQUITETURA}.deb" 2>&1 | tail -1
-ls -la "$SAIDA"/*.deb
+
+# Zip portátil Linux: mesma estrutura do Windows (pasta "Aurora Social/"
+# com o executável e o _internal), mas com o binário aurora-social. Assim o
+# atualizador e o instalador podem usar o zip em qualquer sistema.
+ZIP_DIR=$(mktemp -d)
+trap 'rm -rf "$ZIP_DIR"' EXIT
+mkdir -p "$ZIP_DIR/Aurora Social"
+cp -a "$PROG/." "$ZIP_DIR/Aurora Social/"
+SAIDA_ABS=$(cd "$SAIDA" && pwd)
+(cd "$ZIP_DIR" && zip -qr "$SAIDA_ABS/Aurora Social Linux.zip" "Aurora Social")
+(cd "$SAIDA" && sha256sum "Aurora Social Linux.zip" > "Aurora Social Linux.zip.sha256")
+ls -la "$SAIDA"/*.deb "$SAIDA"/*.zip
