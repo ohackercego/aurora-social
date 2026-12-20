@@ -11,10 +11,18 @@ diz se ja respondeu, e quem chama (uma janela com temporizador) consulta.
 """
 import ctypes
 import logging
+import sys
 import uuid
-from ctypes import POINTER, WINFUNCTYPE, byref, c_long, c_uint, c_void_p
 
 log = logging.getLogger("aurora_social.seguranca")
+
+# Windows Hello só existe no Windows: no Linux/macOS o módulo carrega vazio e
+# quem chama cai no PIN (seguranca.autenticar já trata a indisponibilidade).
+if sys.platform == "win32":
+    from ctypes import (POINTER, WINFUNCTYPE, byref, c_long, c_uint,
+                        c_void_p)
+else:                                          # pragma: no cover
+    POINTER = WINFUNCTYPE = byref = c_long = c_uint = c_void_p = None
 
 CLASSE = "Windows.Security.Credentials.UI.UserConsentVerifier"
 IID_INTEROP = "39E050C3-4E74-441A-8DC0-B81104DF949C"
