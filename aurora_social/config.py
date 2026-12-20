@@ -2,9 +2,12 @@
 # Copyright (C) 2026 Juan Mathews Rebello Santos
 """Pasta de dados, configuracoes e registro (log).
 
-Tudo o que da acesso as contas (sessoes) e o banco local ficam em
-%APPDATA%\\Aurora Social, fora da pasta do programa e do repositorio. A variavel
-de ambiente AURORA_SOCIAL_DADOS troca essa pasta (usada nos testes).
+Tudo o que da acesso as contas (sessoes) e o banco local fica em
+%APPDATA%\\Aurora Social no Windows e em $XDG_DATA_HOME/aurora-social
+(~/.local/share/aurora-social) no Linux, fora da pasta do programa e do
+repositorio. A variavel de ambiente AURORA_SOCIAL_DADOS troca essa pasta
+(usada nos testes). Instalações antigas em ~/Aurora Social continuam sendo
+usadas para nao perder dados.
 
 O registro nunca grava o texto das mensagens, numeros de telefone completos,
 codigos ou senhas.
@@ -36,6 +39,16 @@ def pasta_dados():
             sys.executable)), "dados")
         if os.path.isdir(portatil):
             return portatil
+    if sys.platform != "win32" and not os.environ.get("APPDATA"):
+        # Linux: XDG_DATA_HOME (padrao ~/.local/share). Quem ja usava
+        # ~/Aurora Social nao pode perder os dados ao atualizar.
+        xdg = os.environ.get("XDG_DATA_HOME") or os.path.join(
+            os.path.expanduser("~"), ".local", "share")
+        novo = os.path.join(xdg, "aurora-social")
+        antigo = os.path.join(os.path.expanduser("~"), NOME)
+        if os.path.isdir(novo) or not os.path.isdir(antigo):
+            return novo
+        return antigo
     base = os.environ.get("APPDATA") or os.path.expanduser("~")
     return os.path.join(base, NOME)
 
@@ -115,7 +128,9 @@ def mascarar_telefone(telefone):
 
 def pasta_depuracao():
     """Onde a depuracao grava os textos salvos: C:\\logs no Windows (a
-    pasta que a pessoa ja usa para os logs), senao a pasta de logs do app."""
+    pasta que a pessoa ja usa para os logs), $XDG_CACHE_HOME/aurora-social/logs
+    (~/.cache) no Linux quando a pasta de dados nao foi trocada, senao a pasta
+    de logs do app."""
     especial = os.environ.get("AURORA_SOCIAL_PASTA_DEPURACAO")
     if especial:
         os.makedirs(especial, exist_ok=True)
@@ -123,6 +138,12 @@ def pasta_depuracao():
     if os.name == "nt":
         os.makedirs("C:\\logs", exist_ok=True)
         return "C:\\logs"
+    if not os.environ.get("AURORA_SOCIAL_DADOS"):
+        cache = os.environ.get("XDG_CACHE_HOME") or os.path.join(
+            os.path.expanduser("~"), ".cache")
+        caminho = os.path.join(cache, "aurora-social", "logs")
+        os.makedirs(caminho, exist_ok=True)
+        return caminho
     return pasta("logs")
 
 

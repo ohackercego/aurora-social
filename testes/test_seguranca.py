@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Seguranca ao entrar: PIN, este computador x outro, adulteracao."""
-import json
+"""Seguranca ao entrar: PIN, este computador x outro, adulteracao, cifra local."""
+import base64
+import logging
 import os
+import sys
 
 import pytest
 
@@ -118,3 +120,231 @@ def test_guid_do_hello_tem_a_ordem_do_windows():
     g = h._guid(h.IID_INTEROP)
     assert (g.a, g.b, g.c) == (0x39E050C3, 0x4E74, 0x441A)
     assert bytes(g.d) == bytes.fromhex("8DC0B81104DF949C")
+
+
+# ----------------------------------------------------- cifra fora do Windows
+def _dpapi_local(dados, cifrar):
+    """O que o Linux usa quando nao ha DPAPI."""
+    return seg.cifrar_local(dados) if cifrar else seg.decifrar_local(dados)
+
+
+def test_cifra_local_com_chave_e_de_verdade(monkeypatch):
+    monkeypatch.setenv(seg.CHAVE_SEGREDO, "chave longa de teste 123456789")
+    cifrado = seg.cifrar_local(b"segredo")
+    assert cifrado.startswith(seg._PREFIXO_CIFRA)
+    assert b"segredo" not in cifrado
+    assert seg.decifrar_local(cifrado) == b"segredo"
+    # outra chave nao abre: e cifra autenticada, nao uma troca de bytes
+    monkeypatch.setenv(seg.CHAVE_SEGREDO, "chave diferente 987654321")
+    assert seg.decifrar_local(cifrado) is None
+
+
+def test_sem_chave_e_so_ofuscacao_com_aviso(monkeypatch, caplog):
+    monkeypatch.delenv(seg.CHAVE_SEGREDO, raising=False)
+    monkeypatch.setattr(seg, "_aviso_ofuscacao", False)
+    with caplog.at_level(logging.WARNING, logger=seg.log.name):
+        cifrado = seg.cifrar_local(b"segredo")
+    assert cifrado == base64.b64encode(b"segredo")
+    assert "NAO cifrados" in caplog.text
+    assert seg.decifrar_local(cifrado) == b"segredo"
+
+
+def test_trava_com_a_cifra_local(tmp_path, monkeypatch):
+    monkeypatch.setenv(seg.CHAVE_SEGREDO, "chave longa de teste 123456789")
+    t = seg.Trava(str(tmp_path), _dpapi_local)
+    t.ligar("4321")
+    assert seg.Trava(str(tmp_path), _dpapi_local).deste_computador()
+    assert seg.Trava(str(tmp_path), _dpapi_local).conferir_pin("4321")
+    gravado = (tmp_path / seg.ARQUIVO).read_text(encoding="utf-8")
+    assert "4321" not in gravado
+
+
+def test_cofre_com_a_cifra_local(tmp_path, monkeypatch):
+    from aurora_social.nucleo.ia import cofre
+    monkeypatch.setenv(seg.CHAVE_SEGREDO, "chave longa de teste 123456789")
+    monkeypatch.setattr(cofre, "_dpapi", _dpapi_local)
+    arquivo = str(tmp_path / "chaves.json")
+    c = cofre.Cofre(arquivo)
+    provedor = "personalizado"
+    c.guardar(provedor, "CHAVE-SECRETA")
+    assert "CHAVE-SECRETA" not in open(arquivo, encoding="utf-8").read()
+    assert c.obter(provedor) == "CHAVE-SECRETA"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="socket AF_UNIX e so no Linux")
+def test_sinal_de_segunda_abertura_no_linux(tmp_path, monkeypatch):
+    from aurora_social.nucleo import instancia
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    sinal = instancia.criar_sinal()
+    assert sinal is not None
+    try:
+        assert not instancia.esperar(sinal, 50)
+        assert instancia.acionar()
+        assert instancia.esperar(sinal, 500)
+    finally:
+        instancia.fechar(sinal)
+    assert not os.path.exists(sinal.caminho)
+
+
+def test_caminhos_socket_quando_xdg_nao_existe(tmp_path, monkeypatch):
+    """XDG_RUNTIME_DIR apontando para pasta inexistente nao pode ser o unico
+    caminho: quem cria e quem avisa tem de cair no mesmo fallback."""
+    from aurora_social.nucleo import instancia
+    xdg = str(tmp_path / "runtime-inexistente")
+    monkeypatch.setenv("XDG_RUNTIME_DIR", xdg)
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    monkeypatch.setenv("USER", "usuario de teste")
+    caminhos = list(instancia._caminhos_socket())
+    assert caminhos
+    assert all(not c.startswith(xdg) for c in caminhos)
+    assert caminhos[0].startswith(str(tmp_path))
+    if os.name != "nt":
+        # /tmp e mundialmente gravavel: a pasta do socket e privada (0700).
+        assert os.stat(os.path.dirname(caminhos[0])).st_mode & 0o777 == 0o700
+
+
+def test_caminhos_socket_ignora_xdg_sem_permissao(tmp_path, monkeypatch):
+    """Mesmo XDG existente deve ser descartado se nao der para gravar."""
+    from aurora_social.nucleo import instancia
+    xdg = tmp_path / "xdg"
+    xdg.mkdir()
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(xdg))
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    utilizavel = instancia._dir_utilizavel
+    monkeypatch.setattr(instancia, "_dir_utilizavel",
+                        lambda d: False if d == str(xdg) else utilizavel(d))
+    caminhos = list(instancia._caminhos_socket())
+    assert caminhos and all(not c.startswith(str(xdg)) for c in caminhos)
+
+
+@pytest.mark.skipif(sys.platform == "win32" or
+                    not hasattr(__import__("socket"), "AF_UNIX"),
+                    reason="socket AF_UNIX e so no Linux")
+def test_sinal_com_xdg_inutilizavel_ainda_acorda_a_janela(tmp_path,
+                                                         monkeypatch):
+    from aurora_social.nucleo import instancia
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "inexistente"))
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    sinal = instancia.criar_sinal()
+    assert sinal is not None
+    try:
+        assert not instancia.esperar(sinal, 50)
+        assert instancia.acionar()
+        assert instancia.esperar(sinal, 500)
+    finally:
+        instancia.fechar(sinal)
+    assert not os.path.exists(sinal.caminho)
+
+
+@pytest.mark.skipif(sys.platform == "win32" or
+                    not hasattr(__import__("socket"), "AF_UNIX"),
+                    reason="socket AF_UNIX e so no Linux")
+def test_criar_sinal_tenta_o_proximo_caminho(tmp_path, monkeypatch):
+    """Falha no primeiro candidato (XDG quebrado) nao aborta a abertura."""
+    from aurora_social.nucleo import instancia
+    ruim = str(tmp_path / "sem-pasta" / "ruim.sock")
+    bom = str(tmp_path / "bom.sock")
+    monkeypatch.setattr(instancia, "_caminhos_socket", lambda *a: [ruim, bom])
+    sinal = instancia.criar_sinal()
+    assert sinal is not None and sinal.caminho == bom
+    try:
+        assert instancia.acionar()
+        assert instancia.esperar(sinal, 500)
+    finally:
+        instancia.fechar(sinal)
+
+
+def test_esperar_pid_posix_e_o_caminho_fora_do_windows(monkeypatch):
+    from aurora_social import __main__ as principal
+    chamadas = []
+    monkeypatch.setattr(principal, "_esperar_pid_posix",
+                        lambda pid, s: chamadas.append((pid, s)))
+    monkeypatch.setattr(principal.sys, "platform", "linux")
+    principal.esperar_processo(["--esperar-pid", "123"], 3)
+    assert chamadas == [(123, 3)]
+
+
+def test_tempo_ligado_le_proc_uptime_no_linux(monkeypatch):
+    from unittest import mock
+    from aurora_social import __main__ as principal
+    monkeypatch.setattr(principal.sys, "platform", "linux")
+    with mock.patch("builtins.open", mock.mock_open(read_data="123.5 0.0\n")):
+        assert principal.tempo_ligado() == 123.5
+
+
+def test_caixa_de_erro_no_linux_usa_wx_ou_stderr(monkeypatch, capsys):
+    import types
+    from aurora_social import __main__ as principal
+    monkeypatch.setattr(principal.sys, "platform", "linux")
+    chamadas = []
+
+    class WxFalso(types.ModuleType):
+        def __init__(self, app):
+            super().__init__("wx")
+            self.app = app
+            self.OK = 1
+            self.ICON_ERROR = 2
+            self.MessageBox = lambda *a: chamadas.append(a)
+            self.GetApp = lambda: self.app
+
+    monkeypatch.setitem(sys.modules, "wx", WxFalso(object()))
+    principal.caixa_de_erro("falha com app")
+    assert chamadas and chamadas[0][0] == "falha com app"
+    monkeypatch.setitem(sys.modules, "wx", WxFalso(None))
+    principal.caixa_de_erro("falha sem app")
+    assert "falha sem app" in capsys.readouterr().err
+
+
+def test_deteccao_de_leitor_no_linux_via_atspi(monkeypatch):
+    from aurora_social.nucleo import aparencia
+    for nome in ("GTK_MODULES", "ACCESSIBILITY_ENABLED", "QT_ACCESSIBILITY",
+                 "QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "AT_SPI_BUS_ADDRESS"):
+        monkeypatch.delenv(nome, raising=False)
+    # Sem sinal de acessibilidade, nao liga o barramento (e nao importa gi).
+    assert aparencia._leitor_atspi() is False
+    # Com o aviso ligado, tenta AT-SPI; sem gi no Windows, devolve False sem
+    # quebrar. No Linux com ORCA, o nome do app e encontrado no barramento.
+    monkeypatch.setenv("GTK_MODULES", "gail:atk-bridge")
+    assert aparencia._leitor_atspi() is False
+
+
+def test_tipo_do_disco_linux_classifica_montagens(monkeypatch):
+    from aurora_social.nucleo import saude_dados as sd
+    monkeypatch.setattr(sd, "_montagem_de",
+                        lambda p: ("/dev/sdb1", "/mnt/usb", "vfat"))
+    monkeypatch.setattr(sd, "_disco_de_dispositivo",
+                        lambda d: "sdb" if d.endswith("sdb1") else "")
+    escritos = {}
+
+    def ler(caminho, *a, **k):
+        if caminho.endswith("/removable"):
+            return _ArquivoFalso("1\n")
+        raise OSError(caminho)
+
+    monkeypatch.setattr("builtins.open", ler)
+    assert sd.tipo_do_disco("/mnt/usb", sistema="linux") == sd.REMOVIVEL
+    escritos["feito"] = True
+    assert escritos["feito"]
+
+
+class _ArquivoFalso:
+    def __init__(self, texto):
+        self.texto = texto
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self):
+        return self.texto
+
+
+def test_pasta_de_dados_linux_usa_xdg(monkeypatch, tmp_path):
+    from aurora_social import config
+    monkeypatch.setattr(config.sys, "platform", "linux")
+    monkeypatch.delenv("AURORA_SOCIAL_DADOS", raising=False)
+    monkeypatch.delenv("APPDATA", raising=False)
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    assert config.pasta_dados() == str(tmp_path / "aurora-social")

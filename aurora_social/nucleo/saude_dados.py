@@ -49,6 +49,15 @@ AVISO_BANCO = (
     "para recuperar as conversas.")
 
 
+# Mesmo texto, com o comando de ejetar e de verificar disco do Linux.
+AVISO_DISCO_LINUX = AVISO_DISCO.replace(
+    'use "Remover com segurança" do Windows.',
+    'ejete pelo gerenciador de arquivos ou com "umount".')
+AVISO_BANCO_LINUX = AVISO_BANCO.replace(
+    "verifique o disco no Windows (propriedades do disco, Ferramentas, "
+    "Verificar).", "verifique o disco no sistema (por exemplo, com fsck).")
+
+
 def conferir_banco(caminho, limite=5, abrir=sqlite3.connect):
     """(estado, detalhe, segundos). `estado` e "ok", "danificado" ou
     "inconclusivo" (nao deu para abrir agora: travado, sem arquivo). Abre
@@ -86,10 +95,18 @@ def conferir_banco(caminho, limite=5, abrir=sqlite3.connect):
 
 def tipo_do_disco(caminho, sistema=None):
     """REMOVIVEL, USB, REDE ou "" (disco interno, ou nao deu para saber).
-    So no Windows. Pendrive e disco externo USB: o Windows diz "fixo" para
-    muitos discos externos, entao o barramento e perguntado a parte."""
-    if (sistema or sys.platform) != "win32":
-        return ""
+    Pendrive e disco externo USB: o Windows diz "fixo" para muitos discos
+    externos, entao o barramento e perguntado a parte. No Linux a mesma
+    informação vem de /proc/mounts e de /sys/block/<disco>/removable."""
+    efetivo = sistema or sys.platform
+    if efetivo == "win32":
+        return _tipo_do_disco_windows(caminho)
+    if efetivo.startswith("linux"):
+        return tipo_do_disco_linux(caminho)
+    return ""
+
+
+def _tipo_do_disco_windows(caminho):
     try:
         import ctypes
         caminho = os.path.abspath(caminho)
@@ -111,6 +128,76 @@ def tipo_do_disco(caminho, sistema=None):
     except Exception:
         log.debug("nao deu para saber o tipo do disco", exc_info=True)
         return ""
+
+
+_REDES_LINUX = ("nfs", "nfs4", "cifs", "smbfs", "9p", "fuse.sshfs",
+                "fuse.sftp", "davfs2")
+
+
+def _montagem_de(caminho):
+    """(dispositivo, ponto, tipo) da montagem mais especifica que contem o
+    caminho, segundo /proc/mounts. None se nao houver (fora do Linux)."""
+    alvo = os.path.abspath(caminho)
+    melhor = None
+    try:
+        with open("/proc/mounts", "r", encoding="utf-8",
+                  errors="replace") as f:
+            for linha in f:
+                partes = linha.split()
+                if len(partes) < 3:
+                    continue
+                dev, ponto, tipo = partes[0], partes[1], partes[2]
+                ponto = ponto.replace("\\040", " ").replace("\\011", "\t")
+                ponto = os.path.abspath(ponto)
+                try:
+                    if os.path.commonpath([ponto, alvo]) != ponto:
+                        continue
+                except ValueError:
+                    continue                     # unidades diferentes
+                if melhor is None or len(ponto) > len(melhor[1]):
+                    melhor = (dev, ponto, tipo)
+    except OSError:
+        return None
+    return melhor
+
+
+def _disco_de_dispositivo(dispositivo):
+    """sda1 -> sda, nvme0n1p1 -> nvme0n1, mmcblk0p1 -> mmcblk0."""
+    import re
+    nome = dispositivo.rsplit("/", 1)[-1]
+    if nome.startswith(("nvme", "mmcblk")):
+        return re.sub(r"p\d+$", "", nome)
+    return nome.rstrip("0123456789")
+
+
+def tipo_do_disco_linux(caminho):
+    """Tipo do disco no Linux: REDE para sistemas de arquivo de rede,
+    REMOVIVEL se /sys diz que o dispositivo e removivel, USB se o barramento
+    e USB; "" para disco interno ou quando nao da para saber. Nunca chama
+    coisas do Windows."""
+    montagem = _montagem_de(caminho)
+    if not montagem:
+        return ""
+    dispositivo, _ponto, tipo = montagem
+    if tipo in _REDES_LINUX:
+        return REDE
+    if not dispositivo.startswith("/dev/"):
+        return ""
+    disco = _disco_de_dispositivo(dispositivo)
+    if not disco:
+        return ""
+    try:
+        with open("/sys/block/%s/removable" % disco, "r",
+                  encoding="ascii") as f:
+            if f.read().strip() == "1":
+                return REMOVIVEL
+        with open("/sys/block/%s/device/bus" % disco, "r",
+                  encoding="ascii") as f:
+            if f.read().strip() == "usb":
+                return USB
+    except OSError:
+        pass
+    return ""
 
 
 def _barramento_usb(letra):
@@ -144,12 +231,14 @@ def _barramento_usb(letra):
 
 
 def aviso_do_disco(tipo, pasta, nome):
-    return AVISO_DISCO % {"nome": nome, "pasta": pasta,
-                          "onde": TEXTOS_DO_DISCO[tipo]}
+    base = AVISO_DISCO_LINUX if sys.platform != "win32" else AVISO_DISCO
+    return base % {"nome": nome, "pasta": pasta,
+                   "onde": TEXTOS_DO_DISCO[tipo]}
 
 
 def aviso_do_banco(onde, detalhe, nome):
-    return AVISO_BANCO % {"nome": nome, "onde": onde, "detalhe": detalhe}
+    base = AVISO_BANCO_LINUX if sys.platform != "win32" else AVISO_BANCO
+    return base % {"nome": nome, "onde": onde, "detalhe": detalhe}
 
 
 # ------------------------------------------------- erro visto durante o uso

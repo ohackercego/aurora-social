@@ -9,9 +9,11 @@ la nao prova nada, entao vale so o PIN do Aurora Social.
 
 O que fica guardado, em `seguranca.json` na pasta de dados:
   pin      sal e resumo PBKDF2 do PIN (o PIN em si nunca e gravado);
-  maquina  um segredo deste computador e desta conta do Windows, cifrado
-           pelo proprio Windows (DPAPI): so abre aqui, e e ele que diz se o
-           Windows Hello pode ser usado.
+  maquina  um segredo deste computador e desta conta, cifrado pelo Windows
+           (DPAPI); no Linux, cifrado com AES-GCM se houver chave em
+           AURORA_SOCIAL_CHAVE. Sem chave fica so ofuscado em base64: isso
+           NAO e cifragem e o modulo avisa no log. Em qualquer caso e esse
+           segredo que diz se o Windows Hello pode ser usado.
 A marca `seguranca_ao_entrar` do config.json repete que a trava esta ligada:
 sem o arquivo, com a marca ligada, o Aurora Social nao abre (alguem apagou).
 
@@ -26,6 +28,7 @@ import json
 import logging
 import os
 import secrets
+import sys
 import time
 
 log = logging.getLogger("aurora_social.seguranca")
@@ -59,6 +62,84 @@ def pin_valido(pin):
     return ""
 
 
+# --------------------------------------------------- cifra fora do Windows
+# O DPAPI so existe no Windows. No Linux usamos AES-GCM (cryptography, que
+# ja esta em requirements.txt) quando ha uma chave em AURORA_SOCIAL_CHAVE.
+# SEM chave o que fica e apenas OFUSCACAO em base64: nao e cifragem e o aviso
+# abaixo e explicito (nunca dizer ao usuario que seus segredos estao cifrados).
+CHAVE_SEGREDO = "AURORA_SOCIAL_CHAVE"
+_PREFIXO_CIFRA = b"AURORA-GCM1:"
+_aviso_ofuscacao = False
+
+
+def _cifra_local_ativa():
+    """Chave de ambiente + cryptography disponíveis para AES-GCM."""
+    if not os.environ.get(CHAVE_SEGREDO, "").strip():
+        return False
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def cifra_disponivel():
+    """True se da para cifrar de verdade (DPAPI no Windows, AES-GCM com chave
+    no Linux)."""
+    return os.name == "nt" or _cifra_local_ativa()
+
+
+def _chave_local():
+    """Deriva 32 bytes de uma chave longa dada pelo usuario/ambiente."""
+    texto = os.environ.get(CHAVE_SEGREDO, "").strip().encode("utf-8")
+    return hashlib.sha256(texto).digest()
+
+
+def _avisar_ofuscacao():
+    global _aviso_ofuscacao
+    if _aviso_ofuscacao:
+        return
+    _aviso_ofuscacao = True
+    log.warning(
+        "sem chave %s (ou sem a biblioteca cryptography): os segredos ficam "
+        "apenas ofuscados em base64, NAO cifrados. Defina %s com um segredo "
+        "longo e persistente para cifrar de verdade no Linux.",
+        CHAVE_SEGREDO, CHAVE_SEGREDO)
+
+
+def cifrar_local(dados):
+    """Cifra com AES-GCM se houver chave; senao so ofusca em base64 (aviso)."""
+    if _cifra_local_ativa():
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        nonce = secrets.token_bytes(12)
+        return _PREFIXO_CIFRA + nonce + AESGCM(_chave_local()).encrypt(
+            nonce, bytes(dados), None)
+    _avisar_ofuscacao()
+    return base64.b64encode(dados)
+
+
+def decifrar_local(dados):
+    """Abre o que `cifrar_local` gravou; None se a chave nao serve."""
+    dados = bytes(dados)
+    if dados.startswith(_PREFIXO_CIFRA):
+        if not _cifra_local_ativa():
+            log.warning("segredo cifrado, mas sem a chave %s: nao da para ler",
+                        CHAVE_SEGREDO)
+            return None
+        try:
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+            inicio = len(_PREFIXO_CIFRA)
+            return AESGCM(_chave_local()).decrypt(
+                dados[inicio:inicio + 12], dados[inicio + 12:], None)
+        except Exception:
+            return None
+    _avisar_ofuscacao()
+    try:
+        return base64.b64decode(dados, validate=True)
+    except Exception:
+        return None
+
+
 # ---------------------------------------------------------------- DPAPI
 def _blob(dados):
     import ctypes
@@ -74,9 +155,11 @@ def _blob(dados):
 
 def _dpapi(dados, cifrar):
     """CryptProtectData / CryptUnprotectData da conta atual do Windows.
-    None se falhar (outro computador, outra conta, ou fora do Windows)."""
+    Fora do Windows usa `cifrar_local`/`decifrar_local`: cifra de verdade
+    quando ha chave, senao apenas ofuscacao (com aviso no log).
+    None se falhar (outro computador, outra conta, chave errada)."""
     if os.name != "nt":
-        return None
+        return cifrar_local(dados) if cifrar else decifrar_local(dados)
     try:
         import ctypes
         entrada, _guarda, DATA_BLOB = _blob(dados)
@@ -225,7 +308,11 @@ class Trava:
 
 # --------------------------------------------------------- Windows Hello
 def hello_disponivel():
-    """True se este Windows tem o Windows Hello configurado."""
+    """True se este Windows tem o Windows Hello configurado. No Linux o
+    Windows Hello nao existe: devolve False e a autenticacao cai no PIN, sem
+    tentar importar winrt (que nao esta instalado fora do Windows)."""
+    if sys.platform != "win32":
+        return False
     try:
         import asyncio
         from winrt.windows.security.credentials.ui import (

@@ -330,6 +330,22 @@ def id_anonimo(cfg):
 
 
 def _sistema():
+    if sys.platform != "win32":
+        # Não há "build do Windows" no Linux: módulo, kernel e, se houver,
+        # o nome da distribuição em /etc/os-release.
+        sistema = "%s %s" % (platform.system(), platform.release())
+        try:
+            with open("/etc/os-release", "r", encoding="utf-8",
+                      errors="replace") as f:
+                for linha in f:
+                    if linha.startswith("PRETTY_NAME="):
+                        distro = linha.split("=", 1)[1].strip().strip('"')
+                        if distro:
+                            sistema += " (%s)" % distro
+                        break
+        except OSError:
+            pass
+        return sistema
     try:
         build = sys.getwindowsversion().build
     except AttributeError:

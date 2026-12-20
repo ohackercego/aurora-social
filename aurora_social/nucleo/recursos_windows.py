@@ -4,7 +4,9 @@
 
 Sao APIs WinRT do Windows; quem as chama e um PowerShell sem janela, para nao
 trazer mais uma dependencia ao programa. Sem wx. `rodar` e trocavel nos testes.
-Nada aqui guarda ou registra coordenadas.
+Nada aqui guarda ou registra coordenadas. Fora do Windows as consultas devolvem
+vazio (o chamador ja trata a ausencia) e os segredos usam a cifra local de
+`nucleo.seguranca`: AES-GCM com chave, ou so ofuscacao com aviso no log.
 """
 import base64
 import ctypes
@@ -13,6 +15,8 @@ import logging
 import os
 import subprocess
 import sys
+
+from aurora_social.nucleo import seguranca as seg
 
 log = logging.getLogger("aurora_social.recursos")
 
@@ -149,6 +153,10 @@ class _Blob(ctypes.Structure):
 
 
 def _dpapi(funcao, dados):
+    """Só Windows. No Linux use `_proteger`/`_desproteger` (que escolhem a
+    cifra local) — assim `ctypes.windll` nunca é tocado fora do Windows."""
+    if os.name != "nt":
+        raise OSError("DPAPI disponível somente no Windows")
     entrada = ctypes.create_string_buffer(dados, len(dados))
     blob = _Blob(len(dados), ctypes.cast(entrada, ctypes.POINTER(ctypes.c_char)))
     saida = _Blob()
@@ -161,9 +169,23 @@ def _dpapi(funcao, dados):
         ctypes.windll.kernel32.LocalFree(saida.dados)
 
 
+def _proteger(dados):
+    if os.name == "nt":
+        return _dpapi(ctypes.windll.crypt32.CryptProtectData, dados)
+    return seg.cifrar_local(dados)
+
+
+def _desproteger(dados):
+    if os.name == "nt":
+        return _dpapi(ctypes.windll.crypt32.CryptUnprotectData, dados)
+    return seg.decifrar_local(dados)
+
+
 class Segredos:
-    """O que cada robo guarda atras da biometria, cifrado pelo Windows para
-    este usuario (DPAPI). Um arquivo JSON: {robo: texto cifrado}."""
+    """O que cada robo guarda atras da biometria. No Windows cifrado pelo
+    DPAPI para este usuario; no Linux pela cifra local de `nucleo.seguranca`
+    (AES-GCM com chave, ou so ofuscacao, com aviso). Um arquivo JSON:
+    {robo: texto cifrado}."""
 
     def __init__(self, caminho):
         self.caminho = caminho
@@ -187,8 +209,7 @@ class Segredos:
         """Segredo vazio apaga."""
         dados = self._ler()
         if segredo:
-            dados[str(robo)] = base64.b64encode(_dpapi(
-                ctypes.windll.crypt32.CryptProtectData,
+            dados[str(robo)] = base64.b64encode(_proteger(
                 segredo.encode("utf-8"))).decode()
         else:
             dados.pop(str(robo), None)
@@ -199,8 +220,8 @@ class Segredos:
         if not cifrado:
             return ""
         try:
-            return _dpapi(ctypes.windll.crypt32.CryptUnprotectData,
-                          base64.b64decode(cifrado)).decode("utf-8")
-        except (OSError, ValueError):
+            claro = _desproteger(base64.b64decode(cifrado))
+            return claro.decode("utf-8") if claro else ""
+        except (OSError, ValueError, UnicodeError):
             log.info("segredo de robô não pôde ser lido")
             return ""

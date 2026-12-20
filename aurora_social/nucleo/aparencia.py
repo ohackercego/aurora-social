@@ -3,11 +3,14 @@
 """Aparencia da janela: o modo de exibicao e o tamanho da letra.
 
 O modo "para leitor de tela" e a janela de sempre, feita para ser ouvida. O
-modo "visual" e para quem le na tela. No automatico, vale o que o Windows
-diz ao abrir: com um leitor de tela ligado, o modo para leitor de tela.
+modo "visual" e para quem le na tela. No automatico, vale o que o sistema
+diz ao abrir: no Windows, a API SPI_GETSCREENREADER; no Linux, a presenca de
+um leitor registrado no barramento AT-SPI (por exemplo ORCA).
 """
 import ctypes
 import logging
+import os
+import sys
 
 log = logging.getLogger("aurora_social.aparencia")
 
@@ -19,9 +22,45 @@ LETRA_NORMAL = 100
 SPI_GETSCREENREADER = 0x0046
 
 
+_LEITORES_ATSPI = ("orca", "nvda", "jaws", "speakup", "speech-dispatcher",
+                  "spd-say")
+
+
+def _leitor_atspi():
+    """No Linux, procura um leitor de tela no barramento AT-SPI. Só liga o
+    barramento se o desktop já sinalizou acessibilidade (evita abrir o D-Bus
+    em quem não usa leitor). Qualquer falha => False, nunca quebra a abertura."""
+    ambiente = " ".join(os.environ.get(k, "") for k in (
+        "GTK_MODULES", "ACCESSIBILITY_ENABLED", "QT_ACCESSIBILITY",
+        "QT_LINUX_ACCESSIBILITY_ALWAYS_ON", "AT_SPI_BUS_ADDRESS")).lower()
+    if not any(p in ambiente for p in ("gail", "atk-bridge", "atspi",
+                                       "at-spi", "accessibility", "1")):
+        return False
+    try:
+        import gi
+        gi.require_version("Atspi", "2.0")
+        from gi.repository import Atspi
+        Atspi.init()
+        for i in range(min(Atspi.get_desktop_count(), 8)):
+            mesa = Atspi.get_desktop(i)
+            if mesa is None:
+                continue
+            for j in range(min(mesa.get_child_count(), 64)):
+                app = mesa.get_child_at_index(j)
+                nome = (app.get_name() or "").lower() if app is not None else ""
+                if any(leitor in nome for leitor in _LEITORES_ATSPI):
+                    return True
+    except Exception:
+        log.debug("AT-SPI indisponível", exc_info=True)
+    return False
+
+
 def leitor_de_tela_ligado():
-    """O Windows avisa que ha um leitor de tela em uso? (O NVDA, o JAWS e o
-    Narrador ligam esse aviso.) Fora do Windows ou com erro: False."""
+    """O sistema avisa que ha um leitor de tela em uso? No Windows é o
+    SPI_GETSCREENREADER (NVDA, JAWS e Narrador ligam esse aviso); no Linux é um
+    leitor registrado via AT-SPI. Com erro ou sem leitor: False."""
+    if sys.platform != "win32":
+        return _leitor_atspi()
     try:
         valor = ctypes.c_int(0)
         if not ctypes.windll.user32.SystemParametersInfoW(

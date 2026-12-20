@@ -2,8 +2,9 @@
 # Copyright (C) 2026 Juan Mathews Rebello Santos
 """Ponto de entrada: python -m aurora_social (ou pythonw, sem terminal).
 
-Qualquer erro grave vai para o log e aparece numa caixa de mensagem do
-Windows, porque o app roda sem janela de terminal.
+Qualquer erro grave vai para o log e aparece numa caixa de mensagem (nativa
+no Windows; no Linux, a caixa do wx ou o stderr), porque o app roda sem janela
+de terminal.
 """
 import logging
 import os
@@ -46,7 +47,10 @@ STD_ERROR_HANDLE = -12
 
 def redirecionar_erro_nativo(arquivo):
     """Faz a saida de erro do Windows (a que o Go e o C usam, sem terminal)
-    escrever no arquivo. Devolve a saida anterior, para quem quiser voltar."""
+    escrever no arquivo. Devolve a saida anterior, para quem quiser voltar.
+    Fora do Windows nao ha handle nativo para trocar: o `os.dup2` da abertura
+    cobre o stderr do Python, mas mensagens escritas diretamente por uma
+    biblioteca Go/C podem nao aparecer no falha-nativa.log."""
     if sys.platform != "win32":
         return None
     import ctypes
@@ -62,7 +66,16 @@ def redirecionar_erro_nativo(arquivo):
 
 
 def tempo_ligado():
-    """Segundos desde que o Windows foi ligado (None fora do Windows)."""
+    """Segundos desde que o sistema foi ligado (None se indisponível).
+
+    No Windows o GetTickCount64 conta desde o boot; no Linux a mesma informação
+    está no primeiro campo de /proc/uptime."""
+    if sys.platform != "win32":
+        try:
+            with open("/proc/uptime", "r", encoding="ascii") as f:
+                return float(f.read().split()[0])
+        except (OSError, ValueError, IndexError):
+            return None
     try:
         import ctypes
         k = ctypes.windll.kernel32
@@ -96,9 +109,10 @@ def abrir_marca(pasta, log):
     marca = os.path.join(pasta, "sessao-aberta")
     try:
         if os.path.exists(marca):
+            sistema = "do Windows" if sys.platform == "win32" else "do sistema"
             log.warning("a vez anterior terminou sem fechar normalmente "
-                        "(queda do programa ou do Windows); veja "
-                        "falha-nativa.log. %s", descrever_marca(marca))
+                        "(queda do programa ou %s); veja "
+                        "falha-nativa.log. %s", sistema, descrever_marca(marca))
             from aurora_social.nucleo import uso
             uso.registrar_fato("fechou_sem_fechar", True)
         escrever_marca(marca)
@@ -125,8 +139,9 @@ def descrever_marca(marca):
         time.strftime("%H:%M:%S", time.localtime(ultima)), intervalo / 60)
     ligado = tempo_ligado()
     if ligado is not None:
-        texto += " O Windows está ligado há %.0f min%s." % (
-            ligado / 60, "; foi religado depois desse sinal"
+        sistema = "O Windows" if sys.platform == "win32" else "O sistema"
+        texto += " %s está ligado há %.0f min%s." % (
+            sistema, ligado / 60, "; foi religado depois desse sinal"
             if ligado < intervalo else "; continuou ligado desde então")
     return texto
 
@@ -137,12 +152,15 @@ def descrever_ambiente(log):
         import sysconfig
         from aurora_social import config
         ligado = tempo_ligado()
+        rotulo_uptime = "Windows ligado" if sys.platform == "win32" else \
+            "sistema ligado"
         log.info("ambiente: %s, processador %s (Python %s), Python %s, %s, "
-                 "dados em %s, argumentos %s, Windows ligado há %s",
+                 "dados em %s, argumentos %s, %s há %s",
                  platform.platform(), platform.machine() or "?",
                  sysconfig.get_platform(), platform.python_version(),
                  "empacotado" if getattr(sys, "frozen", False) else "código",
                  config.pasta_dados(), _argumentos_para_o_log(sys.argv[1:]),
+                 rotulo_uptime,
                  "%.0f min" % (ligado / 60) if ligado is not None
                  else "? min")
         from aurora_social.nucleo import modulos
@@ -168,6 +186,22 @@ def _link_recebido(argumentos):
 
 
 def caixa_de_erro(texto):
+    """Erro fatal sem terminal: caixa nativa no Windows; no Linux, caixa do wx
+    se já houver aplicação, senão a mensagem vai para o stderr (e daí para o
+    falha-nativa.log, quando o redirecionamento já estiver ativo)."""
+    if sys.platform != "win32":
+        try:
+            import wx
+            obter_app = getattr(wx, "GetApp", None)
+            caixa = getattr(wx, "MessageBox", None)
+            if callable(obter_app) and callable(caixa) and obter_app() is not None:
+                caixa(texto, "Aurora Social",
+                      getattr(wx, "OK", 0) | getattr(wx, "ICON_ERROR", 0))
+                return
+        except Exception:
+            pass
+        print(texto, file=sys.stderr)
+        return
     try:
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, texto, "Aurora Social", 0x10)
@@ -187,19 +221,20 @@ def _vigiar_aviso(sinal, janela, instancia):
 
 
 def terminar_ja(codigo=0):
-    """Termina o processo agora. O os._exit comum ainda descarrega as DLLs
-    (DLL_PROCESS_DETACH), e a do WhatsApp, em Go, ja deixou o processo preso
-    depois de tudo gravado: a janela sumia, nada aparecia e uma nova abertura
-    achava que ja havia um Aurora Social. TerminateProcess nao passa por essa
-    etapa. Sem ele (fora do Windows), cai no os._exit."""
-    try:
-        import ctypes
-        k = ctypes.windll.kernel32
-        k.GetCurrentProcess.restype = ctypes.c_void_p
-        k.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
-        k.TerminateProcess(k.GetCurrentProcess(), codigo)
-    except Exception:
-        pass
+    """Termina o processo agora. No Windows, TerminateProcess evita o
+    DLL_PROCESS_DETACH: a DLL de Go do WhatsApp já deixou o processo preso
+    nessa etapa depois de gravar tudo (a janela sumia e uma nova abertura
+    achava que ainda havia outra). Fora do Windows não há TerminateProcess:
+    o os._exit faz o equivalente (encerra sem atexit e sem descarregar nada)."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            k = ctypes.windll.kernel32
+            k.GetCurrentProcess.restype = ctypes.c_void_p
+            k.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+            k.TerminateProcess(k.GetCurrentProcess(), codigo)
+        except Exception:
+            pass
     os._exit(codigo)
 
 
@@ -232,6 +267,23 @@ def mostrar_ajuda():
     return 0
 
 
+def _esperar_pid_posix(pid, segundos):
+    """Espera o processo existir deixar de existir (os.kill com sinal 0 só
+    pergunta, não envia sinal). Processo que mudou de dono não pode ser
+    confundido com um processo preso: nesse caso paramos de esperar."""
+    if pid <= 0:
+        return
+    fim = time.monotonic() + max(0.0, float(segundos))
+    while time.monotonic() < fim:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return                                  # já terminou
+        except PermissionError:
+            return                                  # existe, mas não é nosso
+        time.sleep(0.2)
+
+
 def esperar_processo(argumentos, segundos=60):
     """`--esperar-pid N` (reinicio): espera o processo N, o Aurora Social que
     pediu para abrir de novo, terminar. Sem isso esta abertura o acharia
@@ -239,7 +291,14 @@ def esperar_processo(argumentos, segundos=60):
     if "--esperar-pid" not in argumentos:
         return
     try:
-        pid = int(argumentos[argumentos.index("--esperar-pid") + 1])
+        i = argumentos.index("--esperar-pid") + 1
+        pid = int(argumentos[i])
+    except (ValueError, IndexError):
+        return
+    if sys.platform != "win32":
+        _esperar_pid_posix(pid, segundos)
+        return
+    try:
         import ctypes
         k32 = ctypes.windll.kernel32
         k32.OpenProcess.restype = ctypes.c_void_p
@@ -372,8 +431,13 @@ def main():
             log.info("abertura: a tela de boas-vindas não foi seguida; "
                      "saindo")
             return 0
-    unico = wx.SingleInstanceChecker("Aurora Social-" + os.environ.get(
-        "USERNAME", ""), config.pasta())
+    # USERNAME e do Windows; no Linux o usuario vem de USER (ou LOGNAME).
+    # A pasta de dados ja e por usuario, mas o nome do checker nao pode ser
+    # compartilhado por todas as contas da maquina.
+    usuario = (os.environ.get("USERNAME") or os.environ.get("USER") or
+               os.environ.get("LOGNAME") or "")
+    unico = wx.SingleInstanceChecker("Aurora Social-" + usuario,
+                                     config.pasta())
     if unico.IsAnotherRunning():
         # a outra abertura pode estar escondida na bandeja: pede a ela que
         # mostre a janela, em vez de dizer que ja esta aberto
