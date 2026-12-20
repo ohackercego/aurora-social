@@ -32,7 +32,8 @@ class Fala:
         self.motivo = ""
         self._jaws_local = threading.local()   # um objeto COM por thread
         self._jaws_motivo = ""
-        self.leitor = ""         # "nvda" ou "jaws": o da ultima fala
+        self.leitor = ""         # "nvda", "jaws" ou "spd": o da ultima fala
+        self._spd = None         # processo da fala no Linux (speech-dispatcher)
         self._carregar()
 
     def _carregar(self):
@@ -100,13 +101,44 @@ class Fala:
         return obj
 
     def _leitor_ativo(self):
-        """("nvda", None) ou ("jaws", objeto) ou (None, None)."""
+        """("nvda", None), ("jaws", objeto), ("spd", None) ou (None, None)."""
         if self._nvda_ativo():
             return "nvda", None
         obj = self._jaws()
         if obj is not None:
             return "jaws", obj
+        if self._spd_disponivel():
+            return "spd", None
         return None, None
+
+    # ---- speech-dispatcher (Linux)
+    def _spd_disponivel(self):
+        """True se há um speech-dispatcher no sistema (spd-say no PATH)."""
+        if self._spd is False:
+            return False
+        if self._spd is None:
+            import shutil
+            self._spd = shutil.which("spd-say") or False
+            if not self._spd:
+                log.info("fala no Linux indisponível: spd-say (speech-dispatcher) não instalado")
+        return bool(self._spd)
+
+    def _falar_spd(self, texto, interromper):
+        """Fala pelo speech-dispatcher sem travar a janela."""
+        import subprocess
+        import shutil
+        if not shutil.which("spd-say"):
+            return False
+        args = ["spd-say", "-w", texto]
+        if interromper:
+            args.insert(1, "-C")        # cancela o que estava falando
+        try:
+            subprocess.Popen(args, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+            return True
+        except OSError as exc:
+            log.warning("erro ao falar pelo speech-dispatcher: %s", exc)
+            return False
 
     def ativa(self):
         return self._leitor_ativo()[0] is not None
@@ -125,6 +157,8 @@ class Fala:
                 if interromper:
                     self.lib.nvdaController_cancelSpeech()
                 return self.lib.nvdaController_speakText(texto) == 0
+            if leitor == "spd":
+                return self._falar_spd(texto, bool(interromper))
             # os espacos no comeco evitam que o JAWS corte o inicio da frase
             return bool(obj.SayString("      %s" % texto, bool(interromper)))
         except Exception as e:

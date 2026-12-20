@@ -280,13 +280,22 @@ LARGURA_CELULAR = 430
 ALTURA_CELULAR = 880
 
 
+def _backend():
+    """Backend do wx.html2: Edge no Windows, WebKit no Linux."""
+    import wx.html2 as webview
+    if os.name == "nt":
+        return webview.WebViewBackendEdge
+    return getattr(webview, "WebViewBackendWebKit",
+                   getattr(webview, "WebViewBackendDefault", 0))
+
+
 def disponivel():
-    """True se o Windows tem o WebView2."""
+    """True se o backend de navegador da plataforma estiver disponível."""
     try:
         import wx.html2 as webview
-        return webview.WebView.IsBackendAvailable(webview.WebViewBackendEdge)
+        return webview.WebView.IsBackendAvailable(_backend())
     except Exception:
-        log.exception("não consegui consultar o WebView2")
+        log.exception("não consegui consultar o backend do navegador")
         return False
 
 
@@ -308,7 +317,7 @@ class JanelaNavegador(wx.Frame):
             os.environ["WEBVIEW2_USER_DATA_FOLDER"],
             str(config.Config().get("navegador_pasta_downloads") or "").strip())
         painel = wx.Panel(self)
-        self.web = webview.WebView.New(painel, backend=webview.WebViewBackendEdge)
+        self.web = webview.WebView.New(painel, backend=_backend())
         self.web.AddScriptMessageHandler(MANIPULADOR)
         self.web.AddUserScript(script_das_teclas(self._atalhos))
         self.web.AddUserScript(SCRIPT_DOS_SITES)
