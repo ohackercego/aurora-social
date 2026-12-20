@@ -10094,8 +10094,10 @@ class Janela(wx.Frame):
             # No Windows a MenuBar abre sozinha com Alt; no Linux (GTK/XTk)
             # isso nao acontece. Abrir o menu raiz como popup quando a tecla
             # e o proprio Alt, sem combinacao com outra letra.
-            if k in (wx.WXK_ALT, wx.WXK_MENU) and not evt.ControlDown() \
-                    and not evt.ShiftDown():
+            _alt = getattr(wx, "WXK_ALT", None)
+            _menu = getattr(wx, "WXK_MENU", None)
+            if k in tuple(x for x in (_alt, _menu) if x is not None) \
+                    and not evt.ControlDown() and not evt.ShiftDown():
                 raiz = getattr(self, "_menu_raiz", None)
                 if raiz is not None:
                     self.PopupMenu(raiz, wx.Point(0, 0))
