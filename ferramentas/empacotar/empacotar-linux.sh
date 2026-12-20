@@ -78,7 +78,7 @@ Version: ${VERSAO}
 Architecture: ${ARQUITETURA}
 Maintainer: Juan Mathews Rebello Santos <contato@juanmathewsrebellosantos.com>
 Installed-Size: ${TAMANHO}
-Depends: speech-dispatcher, speech-dispatcher-espeak-ng, libportaudio2, libmagic1, libgstreamer-plugins-base1.0-0
+Depends: speech-dispatcher, speech-dispatcher-espeak-ng, libportaudio2, libmagic1, libgstreamer-plugins-base1.0-0, libxcursor1, libxfixes3, libxi6, libxss1, libdecor-0-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0
 Section: net
 Priority: optional
 Homepage: https://ohackercego.github.io/aurora-social/
