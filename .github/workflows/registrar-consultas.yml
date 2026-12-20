@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ler totais e gravar no Supabase
+        id: registrar
         env:
           GH_TOKEN: ${{ github.token }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
@@ -22,6 +23,14 @@ jobs:
           CONSULTAS_TOKEN: ${{ secrets.CONSULTAS_TOKEN }}
         run: |
           set -euo pipefail
+          # Sem as credenciais configuradas, nao ha aonde gravar: sair limpo
+          # em vez de tentar curl com URL vazia (curl: URL rejected, exit 3).
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ] || [ -z "${CONSULTAS_TOKEN:-}" ]; then
+            echo "::warning::SUPABASE_URL / SUPABASE_ANON_KEY / CONSULTAS_TOKEN nao configurados; nada a registrar."
+            echo "configurado=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "configurado=true" >> "$GITHUB_OUTPUT"
           dados=$(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
             --jq '[.[] | {versao: .tag_name,
                           consulta: ([.assets[]|select(.name=="consulta.txt")|.download_count]|add // 0),
