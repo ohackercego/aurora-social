@@ -37,14 +37,17 @@ class _SaidaPorProcesso:
         return self
 
     def tocar_arquivo(self, caminho):
-        import shlex
         import subprocess
         self.parar()
         if self.exe == "spd-say":
             return  # fala não é reprodução de mídia
+        if not isinstance(caminho, str) or not os.path.isfile(caminho):
+            return
+        # Popen com lista NÃO precisa de shlex.quote: aspas virariam parte
+        # do nome do arquivo e o player diria "arquivo inválido".
         try:
             self._proc = subprocess.Popen(
-                [self.exe, shlex.quote(caminho)],
+                [self.exe, caminho],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError:
             pass
