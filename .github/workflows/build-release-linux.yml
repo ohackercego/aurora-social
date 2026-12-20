@@ -46,6 +46,11 @@ jobs:
           AURORA_SOCIAL_API_ID: ${{ secrets.AURORA_SOCIAL_API_ID }}
           AURORA_SOCIAL_API_HASH: ${{ secrets.AURORA_SOCIAL_API_HASH }}
         run: |
+          # Remove bytecode stale: o collect_all() do spec empacota .pyc de
+          # __pycache__; um .pyc antigo do Windows sem a guarda sys.platform
+          # causa ImportError de WINFUNCTYPE na abertura no Linux.
+          find . -type d -name __pycache__ -prune -exec rm -rf {} +
+          find . -type f -name '*.pyc' -delete
           python -m PyInstaller --noconfirm \
             --distpath dist-linux-build \
             --workpath build-linux-build \
