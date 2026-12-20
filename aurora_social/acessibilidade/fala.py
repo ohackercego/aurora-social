@@ -113,7 +113,11 @@ class Fala:
 
     # ---- speech-dispatcher (Linux)
     def _spd_disponivel(self):
-        """True se há um speech-dispatcher no sistema (spd-say no PATH)."""
+        """True se há speech-dispatcher no sistema (spd-say no PATH).
+
+        Se um leitor de tela já está ativo (Orca no Linux), ele já fala o que
+        a interface mostra; falar também pelo SPD duplica a voz.
+        """
         if self._spd is False:
             return False
         if self._spd is None:
@@ -121,6 +125,14 @@ class Fala:
             self._spd = shutil.which("spd-say") or False
             if not self._spd:
                 log.info("fala no Linux indisponível: spd-say (speech-dispatcher) não instalado")
+        if self._spd:
+            try:
+                from aurora_social.nucleo.aparencia import leitor_de_tela_ligado
+                if leitor_de_tela_ligado():
+                    log.info("leitor de tela ativo: fala direta desligada (evita dupla voz)")
+                    return False
+            except Exception:
+                pass
         return bool(self._spd)
 
     def _falar_spd(self, texto, interromper):

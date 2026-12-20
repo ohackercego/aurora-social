@@ -22,6 +22,50 @@ class FormatoNaoSuportado(Exception):
     pass
 
 
+class _SaidaPorProcesso:
+    """Saída de áudio de fallback: toca o arquivo com player do sistema.
+
+    Usada quando o PortAudio falha no Linux (dispositivo ocupado pelo Orca).
+    Não oferece pausa/posição — a janela trata como reprodução simples.
+    """
+
+    def __init__(self, exe):
+        self.exe = exe
+        self._proc = None
+
+    def start(self):
+        return self
+
+    def tocar_arquivo(self, caminho):
+        import shlex
+        import subprocess
+        self.parar()
+        if self.exe == "spd-say":
+            return  # fala não é reprodução de mídia
+        try:
+            self._proc = subprocess.Popen(
+                [self.exe, shlex.quote(caminho)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
+
+    def parar(self):
+        if self._proc is not None:
+            try:
+                self._proc.terminate()
+            except OSError:
+                pass
+            self._proc = None
+
+    def close(self):
+        self.parar()
+
+    def __getattr__(self, nome):
+        # sounddevice.OutputStream tem start/stop/close/active; o fallback
+        # implementa os essenciais e devolve False/None para o resto.
+        return lambda *a, **k: False
+
+
 def decodificar_para_wav(caminho, pasta=None):
     """Decodifica qualquer audio que o PyAV (FFmpeg) abra para um WAV de 16
     bits na pasta dada (padrao: a temporaria do sistema) e devolve o
@@ -120,11 +164,23 @@ class Reprodutor:
 
     @staticmethod
     def _saida_padrao(taxa, canais, callback):
+        import shutil
         import sounddevice as sd
         from aurora_social.midia import dispositivos
-        return sd.OutputStream(samplerate=taxa, channels=canais,
-                               dtype="float32", callback=callback,
-                               device=dispositivos.indice_da_saida())
+        try:
+            return sd.OutputStream(samplerate=taxa, channels=canais,
+                                   dtype="float32", callback=callback,
+                                   device=dispositivos.indice_da_saida())
+        except Exception as exc:
+            # No Linux o speech-dispatcher/Orca pode segurar o dispositivo
+            # (PaErrorCode -9985). Tocar pelo player do sistema evita o erro.
+            if os.name == "nt":
+                raise
+            log.info("PortAudio indisponível (%s); usando player do sistema", exc)
+            for exe in ("paplay", "aplay", "ffplay", "spd-say"):
+                if shutil.which(exe):
+                    return _SaidaPorProcesso(exe)
+            raise
 
     # ------------------------------------------------------------ estado
     @property
@@ -184,6 +240,11 @@ class Reprodutor:
             self._saida = self._fabrica(self.taxa, self.canais,
                                         self._callback)
             self._saida.start()
+            if isinstance(self._saida, _SaidaPorProcesso):
+                # PortAudio falhou: deixa o player do sistema tocar o arquivo.
+                caminho = getattr(self._arq, "name", None)
+                if isinstance(caminho, str):
+                    self._saida.tocar_arquivo(caminho)
 
     def pausar(self):
         self._tocando = False

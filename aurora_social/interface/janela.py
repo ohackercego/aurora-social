@@ -1424,6 +1424,7 @@ class Janela(wx.Frame):
         barra.Append(raiz, "Menu")        # Alt sozinho ja abre; Alt M fica livre
         self.SetMenuBar(barra)
         self._menu_raiz = raiz            # Alt sozinho (Linux) abre este menu
+        self._menu_popup_ativo = False   # evita reabrir o popup no mesmo Alt
         self._barra_menu = barra
         # guarda a ordem dos itens de cada menu para esconder/reexibir
         # conforme a conta em foco (Discord/Signal x WhatsApp/Telegram)
@@ -2711,7 +2712,7 @@ class Janela(wx.Frame):
         self.lista_conv.SetFocus()
         if self.lista_conv.GetCount():
             self.lista_conv.SetSelection(0)
-        log.info("fala direta pelo NVDA: %s", self.fala.ativa())
+        log.info("fala ativa: %s", self.fala.leitor or "nenhum (leitor de tela externo)")
         self._apagar_expiradas()
         wx.CallLater(5000, self._conferir_agendadas)
         wx.CallLater(30000, self._conferir_pedidos_de_entrada)
@@ -10133,17 +10134,39 @@ class Janela(wx.Frame):
                 return              # nao passa adiante: nada e executado
             k = evt.GetKeyCode()
             foco = self.FindFocus()
-            # No Windows a MenuBar abre sozinha com Alt; no Linux (GTK/XTk)
-            # isso nao acontece. Abrir o menu raiz como popup quando a tecla
-            # e o proprio Alt, sem combinacao com outra letra.
-            _alt = getattr(wx, "WXK_ALT", None)
-            _menu = getattr(wx, "WXK_MENU", None)
-            if k in tuple(x for x in (_alt, _menu) if x is not None) \
-                    and not evt.ControlDown() and not evt.ShiftDown():
-                raiz = getattr(self, "_menu_raiz", None)
-                if raiz is not None:
-                    self.PopupMenu(raiz, wx.Point(0, 0))
-                    return
+            # No Windows a MenuBar abre sozinha com Alt; abrir de novo aqui
+            # duplicaria o menu e o leitor repetiria "Novo, Novo". Só no Linux
+            # (GTK/XTk), onde Alt sozinho não abre, fazemos o popup.
+            if not getattr(plataforma, "WIN", False):
+                _alt = getattr(wx, "WXK_ALT", None)
+                _menu = getattr(wx, "WXK_MENU", None)
+                if k in tuple(x for x in (_alt, _menu) if x is not None) \
+                        and not evt.ControlDown() and not evt.ShiftDown():
+                    # O menu da MenuBar ja esta "attached" e o wx recusa
+                    # PopupMenu nele (!IsAttached() failed). Clonar num menu
+                    # solto para o popup, com os mesmos submenus e itens.
+                    if not getattr(self, "_menu_popup_ativo", False):
+                        self._menu_popup_ativo = True
+                        try:
+                            orig = getattr(self, "_menu_raiz", None)
+                            popup = wx.Menu()
+                            if orig is not None:
+                                for item in orig.GetMenuItems():
+                                    sub = item.GetSubMenu()
+                                    if sub is not None:
+                                        copia = wx.Menu()
+                                        for filho in sub.GetMenuItems():
+                                            copia.Append(filho.GetId(),
+                                                         filho.GetItemLabel())
+                                        popup.AppendSubMenu(copia,
+                                                            item.GetItemLabel())
+                            self.PopupMenu(popup, wx.Point(0, 0))
+                            popup.Destroy()
+                        except Exception:
+                            log.debug("popup do menu Alt falhou", exc_info=True)
+                        finally:
+                            self._menu_popup_ativo = False
+                        return
             sem_mod = not (evt.AltDown() or evt.ControlDown()
                            or evt.ShiftDown())
             if k == wx.WXK_SPACE and not (evt.AltDown() or evt.ShiftDown()) \
