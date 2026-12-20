@@ -7,6 +7,15 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.20.0
+
+- **Linux, atalhos "Ir para"**: o menu mostra Ctrl+1/3/4/5/6 e a tabela de aceleradores registra `ACCEL_CTRL` (era `ACCEL_CTRL | ACCEL_ALT`, porque o gerenciador de janelas captura Alt+número). `janela.py` (`_criar_menus`, `_montar_tabela_de_atalhos`).
+- **Linux, Alt+F4**: o tratador do Alt abria o popup do menu com Alt+F4 (só checava Control/Shift). Agora só a tecla Alt sozinha abre, e Alt+F4 segue para o sistema fechar a janela. O popup clonado é destruído no `finally` (depois do uso).
+- **Linux, colar texto**: `EVT_TEXT_PASTE` abria a área de transferência no meio da colagem. `colagem.ler(so_texto=True)` checa o formato antes (`_pode_ter_midia`) e só abre o clipboard quando há arquivo/imagem; texto puro segue direto (`evt.Skip`).
+- **Linux, leitor de tela único**: `aparencia.leitor_de_tela_ligado` também detecta o leitor pelo processo (`/proc/<pid>/comm`: orca, nvda, jaws, speakup, yasr) além do AT-SPI; `fala._leitor_ativo` e `Fala.falar` devolvem nada no Linux com leitor ativo (sem dupla voz). No Windows não muda.
+- **Telegram, sessão única**: `_conectar` chamava `cliente.connect()` sem passar pela sessão salva; o Telethon reenviava `InitConnection` e o Telegram listava a conexão como aparelho novo. Agora `session.set_dc(dc_id, endereço, porta)` antes de conectar (aceita sync ou coroutine).
+- **Telegram, sistema real**: `system_version` deixa de ser "Windows" fixo e vem de `SISTEMA_DA_CONTA` (platform/sys).
+
 ## 2026.12.19.1
 
 - **Saem do experimental** (`config.OPCOES`, agora ligadas de fábrica; quem já tinha mexido na caixa mantém a escolha): chamada em espera, adicionar participantes à chamada e chamada por link (categoria Mídias), enquetes avançadas do WhatsApp (Mensagens). Sem relato nenhum em semanas e uso real (18% a 23% dos resumos de uso as tinham ligadas). Mensagens de erro e o guia apontam para Configurações, Mídias. As chamadas em grupo e o chat de voz do Telegram seguem experimentais. Também **perderam a caixa e ficaram sempre ligadas**: enquetes avançadas do WhatsApp (`enquetes_avancadas_whatsapp`), pedir ao celular as conversas que o pareamento deixou de fora (`pedir_conversas_ao_celular`), buscar sozinho as mensagens que faltam ao reconectar (`varrer_ao_reconectar`) e listas do WhatsApp como filtro (`listas_do_whatsapp`); a chave que sobrar no config.json é ignorada.
