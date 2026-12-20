@@ -78,7 +78,7 @@ Version: ${VERSAO}
 Architecture: ${ARQUITETURA}
 Maintainer: Juan Mathews Rebello Santos <contato@juanmathewsrebellosantos.com>
 Installed-Size: ${TAMANHO}
-Depends: speech-dispatcher, speech-dispatcher-espeak-ng
+Depends: speech-dispatcher, speech-dispatcher-espeak-ng, libportaudio2, libmagic1, libwebkit2gtk-4.1-37, libjavascriptcoregtk-4.1-0, libgstreamer-plugins-base1.0-0
 Section: net
 Priority: optional
 Homepage: https://ohackercego.github.io/aurora-social/

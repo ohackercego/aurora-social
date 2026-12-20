@@ -13,7 +13,11 @@ datas = [(os.path.join(RAIZ, "aurora_social", "ajuda"), "aurora_social/ajuda"),
          # Signal: o mesmo bridge do Windows, compilado para Linux (ELF).
          (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
                        "presage-bridge"),
-          "aurora_social/provedores/bin")]
+          "aurora_social/provedores/bin"),
+         # libmagic: o banco de assinaturas é lido por neonize/MediaType para
+         # classificar a nota de voz; sem ele o upload sobe como documento e
+         # o celular nao baixa/toca o audio.
+         ("/usr/share/misc/magic.mgc", "magic/libmagic")]
 # No Windows o spec embute o presage-bridge.exe, as DLLs do OpenSSL e as do
 # Windows Hello/JAWS; no Linux o bridge e o ELF acima e a fala vai pelo
 # speech-dispatcher (sem JAWS/NVDA COM).
