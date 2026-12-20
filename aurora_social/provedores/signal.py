@@ -75,18 +75,29 @@ def _extensao_por_conteudo(caminho):
 
 
 def _encontrar_binario():
-    """Localiza o binário presage-bridge.exe empacotado ou compilado."""
+    """Localiza o presage-bridge empacotado ou compilado, em qualquer sistema.
+
+    No Windows o binário é `presage-bridge.exe`; no Linux é `presage-bridge`
+    (sem extensão). A lista mantém os dois nomes para usar o bundle correto
+    de cada plataforma.
+    """
     base = Path(__file__).resolve().parent
-    candidatos = [
-        base / "bin" / "presage-bridge.exe",
-        base / "presage-bridge.exe",
-        Path(__file__).resolve().parents[3] / "presage" / "target" / "release" / "presage-bridge.exe",
-        Path(__file__).resolve().parents[3] / "presage" / "target" / "debug" / "presage-bridge.exe",
-    ]
+    nomes = (["presage-bridge.exe", "presage-bridge"] if os.name == "nt"
+             else ["presage-bridge", "presage-bridge.exe"])
+    raiz = Path(__file__).resolve().parents[3]
+    candidatos = []
+    for nome in nomes:
+        candidatos += [
+            base / "bin" / nome,
+            base / nome,
+            raiz / "presage" / "target" / "release" / nome,
+            raiz / "presage" / "target" / "debug" / nome,
+        ]
     for c in candidatos:
         if c.is_file():
             return str(c)
-    return "presage-bridge.exe"
+    # fallback: deixa o erro de processo dizer qual binário faltou
+    return nomes[0]
 
 
 class ProvedorSignal(Provedor):

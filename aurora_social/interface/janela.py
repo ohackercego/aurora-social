@@ -1390,6 +1390,8 @@ class Janela(wx.Frame):
             raiz.AppendSubMenu(submenu, rotulo)
         barra.Append(raiz, "Menu")        # Alt sozinho ja abre; Alt M fica livre
         self.SetMenuBar(barra)
+        self._menu_raiz = raiz            # Alt sozinho (Linux) abre este menu
+        self._barra_menu = barra
         # guarda a ordem dos itens de cada menu para esconder/reexibir
         # conforme a conta em foco (Discord/Signal x WhatsApp/Telegram)
         self._menus_originais = []
@@ -10089,6 +10091,15 @@ class Janela(wx.Frame):
                 return              # nao passa adiante: nada e executado
             k = evt.GetKeyCode()
             foco = self.FindFocus()
+            # No Windows a MenuBar abre sozinha com Alt; no Linux (GTK/XTk)
+            # isso nao acontece. Abrir o menu raiz como popup quando a tecla
+            # e o proprio Alt, sem combinacao com outra letra.
+            if k in (wx.WXK_ALT, wx.WXK_MENU) and not evt.ControlDown() \
+                    and not evt.ShiftDown():
+                raiz = getattr(self, "_menu_raiz", None)
+                if raiz is not None:
+                    self.PopupMenu(raiz, wx.Point(0, 0))
+                    return
             sem_mod = not (evt.AltDown() or evt.ControlDown()
                            or evt.ShiftDown())
             if k == wx.WXK_SPACE and not (evt.AltDown() or evt.ShiftDown()) \
