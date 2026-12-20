@@ -1841,6 +1841,24 @@ class Janela(wx.Frame):
         self._tabela_toda = entradas
         self._tabela_editando = [e for e in entradas
                                  if not any(e is x for x in de_edicao)]
+        if not getattr(plataforma, "WIN", False):
+            # No Linux o gerenciador de janelas captura Alt+número (troca de
+            # aba/workspace) antes do wx. Oferecer também Ctrl+Alt+número,
+            # que chega ao app, para os atalhos "Ir para" do menu.
+            for chave, tecla in (("ir_conv", "1"), ("ir_msgs", "3"),
+                                 ("ir_filtro_conta", "4"),
+                                 ("ir_filtro_tipo", "5"), ("ir_pasta", "6"),
+                                 ("detalhes", wx.WXK_RETURN)):
+                it = self.itens.get(chave)
+                if it is None or not hasattr(wx, "ACCEL_ALT"):
+                    continue
+                entradas.append(wx.AcceleratorEntry(
+                    wx.ACCEL_CTRL | wx.ACCEL_ALT,
+                    tecla if isinstance(tecla, int) else ord(tecla),
+                    it.GetId()))
+            self._tabela_toda = entradas
+            self._tabela_editando = [e for e in entradas
+                                     if not any(e is x for x in de_edicao)]
         self._tabela_em_uso = None
         self._ajustar_tabela_de_atalhos()
 
