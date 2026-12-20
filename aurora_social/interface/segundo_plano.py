@@ -7,10 +7,13 @@ No Windows, o Alt+Tab e o botao da barra de tarefas usam o mesmo criterio
 estilo de ferramenta, que a tira do Alt+Tab, e o botao da barra de tarefas e
 pedido a parte (ITaskbarList.AddTab). Se algo falhar, a janela volta ao
 normal: melhor aparecer no Alt+Tab do que sumir da barra de tarefas.
+No Linux as funcoes publicas sao no-op: quem controla a barra de tarefas e o
+gerenciador de janelas.
 """
 import ctypes
 import logging
-import sys
+
+from aurora_social.nucleo import plataforma
 
 log = logging.getLogger("aurora_social.segundo_plano")
 
@@ -73,7 +76,7 @@ def _mudar_estilo(hwnd, funcao):
 def tirar_do_alttab(hwnd):
     """Minimiza a janela, tira-a do Alt+Tab e mantem o botao da barra de
     tarefas. False (e nada muda) se nao for Windows ou se o shell recusar."""
-    if sys.platform != "win32" or not hwnd:
+    if not plataforma.WIN or not hwnd:
         return False
     try:
         _mudar_estilo(hwnd, estilo_fora_do_alttab)
@@ -91,7 +94,7 @@ def tirar_do_alttab(hwnd):
 
 def voltar_ao_alttab(hwnd):
     """Desfaz tirar_do_alttab: a janela volta a aparecer no Alt+Tab."""
-    if sys.platform != "win32" or not hwnd:
+    if not plataforma.WIN or not hwnd:
         return
     try:
         u = ctypes.windll.user32

@@ -9,6 +9,8 @@ Ctrl, Alt, Shift e depois a tecla ("Ctrl+Alt+Shift+F5")."""
 import re
 from dataclasses import dataclass
 
+from aurora_social.nucleo import plataforma
+
 MODIFICADORES = ("Ctrl", "Alt", "Shift")
 
 TECLAS_NOMEADAS = ("Up", "Down", "Left", "Right", "Home", "End", "PgUp",
@@ -24,16 +26,15 @@ _APELIDOS = {"control": "Ctrl", "ctrl": "Ctrl", "alt": "Alt",
              "esc": "Esc", "bksp": "Backspace", "back": "Backspace",
              "space": "Space", "tab": "Tab", "enter": "Enter"}
 
-# o que o proprio programa ou o Windows ja usam: nao pode ser atalho
-_RESERVADAS = {
+# o que o proprio programa ou o sistema ja usam: nao pode ser atalho.
+# As combinacoes reservadas pelo sistema mudam de descricao no Linux.
+_RESERVADAS_COMUNS = {
     "Enter": "Enter envia a mensagem e abre os itens",
     "Esc": "Esc volta e fecha",
     "Tab": "Tab navega entre os controles",
     "Space": "Espaço marca e aperta botões",
     "Shift+Enter": "Shift Enter quebra a linha",
     "Alt+Enter": "Alt Enter mostra os detalhes da mensagem",
-    "Alt+F4": "Alt F4 fecha janelas no Windows",
-    "Alt+Tab": "Alt Tab troca de programa no Windows",
     "F10": "F10 abre o menu",
     "Shift+F10": "Shift F10 abre o menu de contexto",
     "Ctrl+A": "Control A seleciona tudo no texto",
@@ -42,13 +43,26 @@ _RESERVADAS = {
     "Ctrl+X": "Control X recorta",
     "Ctrl+Z": "Control Z desfaz",
     "Ctrl+Y": "Control Y refaz",
-    "Ctrl+Alt+Delete": "Control Alt Delete é do Windows",
-    "Ctrl+Esc": "Control Esc abre o menu Iniciar",
-    "Alt+Esc": "Alt Esc troca de programa no Windows",
     "Alt+Space": "Alt Espaço abre o menu da janela",
     "Delete": "Delete apaga",
     "Backspace": "Backspace apaga",
 }
+_RESERVADAS_WINDOWS = {
+    "Alt+F4": "Alt F4 fecha janelas no Windows",
+    "Alt+Tab": "Alt Tab troca de programa no Windows",
+    "Ctrl+Alt+Delete": "Control Alt Delete é do Windows",
+    "Ctrl+Esc": "Control Esc abre o menu Iniciar",
+    "Alt+Esc": "Alt Esc troca de programa no Windows",
+}
+_RESERVADAS_LINUX = {
+    "Alt+F4": "Alt F4 fecha a janela",
+    "Alt+Tab": "Alt Tab troca de aplicativo",
+    "Ctrl+Alt+Delete": "Control Alt Delete abre o gerenciador de tarefas",
+    "Ctrl+Esc": "Control Esc abre o menu do sistema",
+    "Alt+Esc": "Alt Esc troca de janela",
+}
+_RESERVADAS = dict(_RESERVADAS_COMUNS, **(
+    _RESERVADAS_WINDOWS if plataforma.WIN else _RESERVADAS_LINUX))
 
 
 def normalizar(texto):
@@ -273,9 +287,10 @@ def exibir(canon):
 NOMES_FORA_DO_ACELERADOR = ("Up", "Down", "Left", "Right", "Space")
 
 
-# As teclas de edicao do Windows num campo de texto: mover e selecionar por
+# As teclas de edicao do sistema num campo de texto: mover e selecionar por
 # letra, palavra, linha e texto, apagar palavra, copiar, colar. Num campo
-# editavel elas valem como no Windows, mesmo que um atalho do Aurora Social use a
+# editavel elas valem como no teclado do sistema, mesmo que um atalho do
+# Aurora Social use a
 # mesma combinacao (pedido do responsavel: Control Shift setas tocavam o
 # controle do audio em vez de selecionar palavras).
 TECLAS_DE_EDICAO = frozenset(

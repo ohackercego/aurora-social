@@ -7,8 +7,10 @@ Aurora Social, dito em palavras. Sem wx, para testar em qualquer sistema.
 atalho de uma funcao de menu, a chave dela (a janela diz se esta disponivel).
 """
 from aurora_social.nucleo import atalhos as at
+from aurora_social.nucleo import plataforma
 
 CONVERSAS, MENSAGENS, CAIXA, OUTRO = "conversas", "mensagens", "caixa", "outro"
+_SISTEMA = "Windows" if plataforma.WIN else "Linux"
 
 # vale em qualquer controle
 _GERAIS = {
@@ -16,8 +18,8 @@ _GERAIS = {
     "Shift+Tab": "Volta ao controle anterior da janela",
     "Shift+F10": "Abre o menu de contexto do item em foco",
     "F10": "Abre o menu da janela",
-    "Alt+F4": "Fecha a janela do Windows; no treinamento nada é fechado",
-    "Alt+Tab": "Troca de programa no Windows",
+    "Alt+F4": "Fecha a janela do %s; no treinamento nada é fechado" % _SISTEMA,
+    "Alt+Tab": "Troca de programa no %s" % _SISTEMA,
 }
 
 _LISTAS = {
@@ -48,7 +50,7 @@ _POR_CONTEXTO = {
 }
 
 _EDICAO = ("Tecla de edição de texto: move o cursor, seleciona, apaga, "
-           "copia, cola ou desfaz, como em qualquer campo do Windows")
+           "copia, cola ou desfaz, como em qualquer campo do %s" % _SISTEMA)
 
 
 def _nome_do_caractere(canon):

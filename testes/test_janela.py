@@ -12333,3 +12333,95 @@ def test_threads_marcador_e_aviso_na_raiz(j):
     assert j._thread == "p1"
     assert j.mapa[j.lista_msgs.GetSelection()] == jm.MARCADOR
     assert j.mapa[j.lista_msgs.GetSelection() + 1] == "r3"
+
+
+# --------------------------------------------------------- porta Linux
+def test_linux_esconde_menu_do_instalador_e_atalhos_globais(tmp_path,
+                                                            monkeypatch):
+    """No Linux nao ha instalador .exe nem RegisterHotKey: nem os itens do
+    menu Ferramentas nem as opcoes globais aparecem na janela de atalhos."""
+    monkeypatch.setattr(jm.plataforma, "WIN", False)
+    cfg = config.Config()
+    banco = Banco(str(tmp_path / "linux.db"))
+    janela = jm.Janela(cfg, banco, ev.Barramento())
+    try:
+        for chave in ("instalar", "criar_portatil", "desinstalar"):
+            assert chave not in janela.itens
+        for chave in jm.ATALHOS_GLOBAIS:
+            assert chave not in janela.atalhos.acoes
+    finally:
+        banco.fechar()
+        janela.Destroy()
+
+
+def test_linux_nao_chama_RegisterHotKey(j, monkeypatch):
+    feitos = []
+    monkeypatch.setattr(jm.plataforma, "WIN", False)
+    j.RegisterHotKey = lambda *a: feitos.append(a) or True
+    j.UnregisterHotKey = lambda id_: None
+    j._aplicar_opcao("atalhos", {"mostrar_janela": "Ctrl+Alt+Z"})
+    assert feitos == []
+
+
+def test_app_ativo_no_linux_nao_chama_ctypes(j, monkeypatch):
+    import ctypes
+
+    class SemWindows:
+        def __getattr__(self, nome):
+            raise AssertionError("ctypes.windll nao devia ser usado: " + nome)
+
+    monkeypatch.setattr(jm.plataforma, "WIN", False)
+    monkeypatch.setattr(jm.wx, "GetActiveWindow", lambda: None, raising=False)
+    monkeypatch.setattr(ctypes, "windll", SemWindows(), raising=False)
+    assert j._app_ativo() is True
+
+
+def test_abrir_no_sistema_usa_xdg_open_e_gio_no_linux(monkeypatch):
+    chamadas = []
+    monkeypatch.setattr(jm.plataforma, "WIN", False)
+    monkeypatch.setattr(jm.shutil, "which", lambda exe: "/usr/bin/" + exe)
+    monkeypatch.setattr(jm.subprocess, "Popen",
+                        lambda args, **kw: chamadas.append(args))
+    assert jm._abrir_no_sistema("/tmp/pagina.html") is True
+    assert chamadas == [("xdg-open", "/tmp/pagina.html")]
+
+    chamadas.clear()
+    monkeypatch.setattr(jm.shutil, "which",
+                        lambda exe: "/usr/bin/gio" if exe == "gio" else None)
+    assert jm._abrir_no_sistema("/tmp/pasta") is True
+    assert chamadas == [("gio", "open", "/tmp/pasta")]
+
+    chamadas.clear()
+    monkeypatch.setattr(jm.shutil, "which", lambda exe: None)
+    ditas = []
+    assert jm._abrir_no_sistema("/tmp/x", ditas.append) is False
+    assert ditas == ["/tmp/x"] and chamadas == []
+
+
+def test_abrir_pasta_e_pagina_no_linux(j, monkeypatch):
+    abertos = []
+    monkeypatch.setattr(jm.plataforma, "WIN", False)
+    monkeypatch.setattr(jm, "_abrir_no_sistema",
+                        lambda caminho, falar=None: abertos.append(caminho))
+    monkeypatch.setattr(jm.paginas, "gerar", lambda nome, pasta: "/tmp/%s" % nome)
+    j._abrir_pasta("logs")
+    j._abrir_pagina("novidades")
+    assert abertos == [config.pasta("logs"), "/tmp/novidades"]
+
+
+def test_reinicio_pos_instalacao_no_linux_sem_start_do_cmd(j, tmp_path,
+                                                           monkeypatch):
+    feitos = []
+    monkeypatch.setattr(jm.plataforma, "WIN", False)
+    monkeypatch.setattr(j, "Close", lambda: True)
+    monkeypatch.setattr(j, "_depois_dos_modais", lambda funcao, **kw: funcao())
+    monkeypatch.setattr(jm.subprocess, "Popen",
+                        lambda args, **kw: feitos.append((args, kw)))
+    j._fechar_e_abrir(["/nao/existe/aurora-social"], str(tmp_path))
+    assert len(feitos) == 1
+    args, kw = feitos[0]
+    assert args == [sys.executable, "-m", "aurora_social",
+                    "--esperar-pid", str(os.getpid())]
+    assert kw["cwd"] == str(tmp_path) and kw["start_new_session"] is True
+    assert j._saindo is True
+    j._saindo = False

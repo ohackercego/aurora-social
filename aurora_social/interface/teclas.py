@@ -2,10 +2,12 @@
 # Copyright (C) 2026 Juan Mathews Rebello Santos
 """Ponte entre o wx e o texto das combinacoes de teclas (nucleo/atalhos):
 le uma combinacao de um evento de teclado e a transforma em tecla de
-aceleracao do menu ou de atalho global do Windows."""
+aceleracao do menu ou de atalho global do Windows. No Linux os atalhos
+globais nao existem e `para_atalho_global` devolve None."""
 import wx
 
 from aurora_social.nucleo import atalhos as at
+from aurora_social.nucleo import plataforma
 
 _NOMEADAS = {"Up": "UP", "Down": "DOWN", "Left": "LEFT", "Right": "RIGHT",
              "Home": "HOME", "End": "END", "PgUp": "PAGEUP",
@@ -73,7 +75,9 @@ def entrada_de_aceleracao(canon, id_):
 
 def para_atalho_global(canon):
     """(modificadores MOD_*, codigo virtual do Windows) para
-    RegisterHotKey, ou None se a tecla nao tiver codigo virtual."""
+    RegisterHotKey, ou None no Linux / sem codigo virtual."""
+    if not plataforma.WIN:
+        return None
     ctrl, alt, shift, tecla = at.partes(canon)
     mods = (wx.MOD_CONTROL if ctrl else 0) | (wx.MOD_ALT if alt else 0) | \
         (wx.MOD_SHIFT if shift else 0)

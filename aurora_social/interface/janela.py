@@ -37,6 +37,7 @@ from aurora_social.nucleo import copia_oficial, localizacao, saude_dados, silenc
 from aurora_social.nucleo import links_externos, links_recebidos, resumo_midias
 from aurora_social.nucleo import uso
 from aurora_social.nucleo import uso_chamadas
+from aurora_social.nucleo import plataforma
 from aurora_social.nucleo import ritmo_de_envio as ritmo
 from aurora_social.nucleo.links_externos import motivo_de_nao_achar
 from aurora_social.interface import emojis as ui_emojis
@@ -779,6 +780,34 @@ def item_do_menu_permitido(chave, prov, servico, regras=None):
         return False
 
 
+def _abrir_no_sistema(caminho, falar=None):
+    """Abre um arquivo ou pasta com o programa padrao do sistema.
+
+    No Windows usa os.startfile; no Linux, xdg-open ou gio open. `falar` e o
+    ultimo recurso quando nao ha abrir disponivel (o app continua dizendo o
+    caminho para quem usa leitor de tela).
+    """
+    if plataforma.WIN:
+        try:
+            os.startfile(caminho)
+            return True
+        except OSError:
+            log.exception("abrir %s", caminho)
+    else:
+        for comando in (("xdg-open", caminho), ("gio", "open", caminho)):
+            if shutil.which(comando[0]) is None:
+                continue
+            try:
+                subprocess.Popen(comando, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL)
+                return True
+            except OSError:
+                log.exception("abrir %s com %s", caminho, comando[0])
+    if falar is not None:
+        falar(caminho)
+    return False
+
+
 class Janela(wx.Frame):
     def __init__(self, cfg, banco, barramento):
         super().__init__(None, title=NOME, size=(1000, 700))
@@ -1363,10 +1392,14 @@ class Janela(wx.Frame):
         item(m_fer, "restaurar_backup", "&Restaurar backup...")
         item(m_fer, "configuracoes", "C&onfigurações...\tCtrl+,")
         m_fer.AppendSeparator()
-        item(m_fer, "instalar", "&Instalar o %s neste computador..." % NOME)
-        item(m_fer, "criar_portatil", "Criar cópia &portátil...")
-        item(m_fer, "desinstalar", "&Desinstalar o %s..." % NOME)
-        m_fer.AppendSeparator()
+        if plataforma.WIN:
+            # o instalador e o desinstalador do Windows nao existem no Linux
+            # (la a entrega e um .deb): esconder em vez de oferecer uma acao
+            # que daria erro.
+            item(m_fer, "instalar", "&Instalar o %s neste computador..." % NOME)
+            item(m_fer, "criar_portatil", "Criar cópia &portátil...")
+            item(m_fer, "desinstalar", "&Desinstalar o %s..." % NOME)
+            m_fer.AppendSeparator()
         item(m_fer, "discord_marcar_lidos",
              "&Marcar tudo como lido no Discord...")
         item(m_fer, "discord_sair_servidores",
@@ -1425,20 +1458,23 @@ class Janela(wx.Frame):
         self.atalhos.registrar(
             "navegador_endereco", "Ir para um endereço (dentro do navegador "
             "interno)", "Navegador interno", "")
-        self.atalhos.registrar(
-            "mostrar_janela", "Chamar o Aurora Social quando ele está em segundo "
-            "plano (atalho global)", "Geral", "")
-        self.atalhos.registrar(
-            "atender_global", "Atender a chamada que está tocando (atalho "
-            "global, vale em qualquer programa)", "Chamadas", "")
-        self.atalhos.registrar(
-            "recusar_global", "Recusar a chamada que está tocando ou desligar "
-            "a chamada em andamento (atalho global, vale em qualquer "
-            "programa)", "Chamadas", "")
-        self.atalhos.registrar(
-            "atender_gravar_global", "Atender e já gravar a chamada que está "
-            "tocando (atalho global, vale em qualquer programa)", "Chamadas",
-            "")
+        if plataforma.WIN:
+            # RegisterHotKey nao existe no wx/GTK: no Linux essas opcoes nao
+            # podem fazer nada, entao nem aparecem na janela de atalhos.
+            self.atalhos.registrar(
+                "mostrar_janela", "Chamar o Aurora Social quando ele está em "
+                "segundo plano (atalho global)", "Geral", "")
+            self.atalhos.registrar(
+                "atender_global", "Atender a chamada que está tocando (atalho "
+                "global, vale em qualquer programa)", "Chamadas", "")
+            self.atalhos.registrar(
+                "recusar_global", "Recusar a chamada que está tocando ou "
+                "desligar a chamada em andamento (atalho global, vale em "
+                "qualquer programa)", "Chamadas", "")
+            self.atalhos.registrar(
+                "atender_gravar_global", "Atender e já gravar a chamada que "
+                "está tocando (atalho global, vale em qualquer programa)",
+                "Chamadas", "")
         self._atualizar_atalhos()
 
         ligacoes = {
@@ -1637,6 +1673,8 @@ class Janela(wx.Frame):
         for valor, _ in m.FILTROS_TIPO:
             ligacoes["tipo_" + valor] =                 lambda e, valor=valor: self._ir_para_tipo(valor)
         for chave, tratador in ligacoes.items():
+            if chave not in self.itens:
+                continue          # itens do instalador: so existem no Windows
             self.Bind(wx.EVT_MENU, seguro(tratador), self.itens[chave])
         self._ajustar_menu_por_contas()
         dispositivos.definir(*self._dispositivos_da_chamada()[:2],
@@ -1855,7 +1893,7 @@ class Janela(wx.Frame):
     def _registrar_atalho_global(self):
         """(Re)liga os atalhos que valem de qualquer lugar: chamar o
         Aurora Social, atender e recusar a chamada que toca."""
-        if not hasattr(self, "RegisterHotKey"):
+        if not plataforma.WIN or not hasattr(self, "RegisterHotKey"):
             return
         for chave, id_ in self._ids_globais.items():
             try:
@@ -7745,6 +7783,10 @@ class Janela(wx.Frame):
             if wx.GetActiveWindow() is not None:
                 return True
         except Exception:
+            return True
+        if not plataforma.WIN:
+            # No Linux o wx.GetActiveWindow() acima ja cobre as janelas do
+            # app; nao ha GetForegroundWindow para consultar.
             return True
         try:
             import ctypes
@@ -17495,10 +17537,7 @@ class Janela(wx.Frame):
             wx.MessageBox("O arquivo %s não foi encontrado." % nome, NOME,
                           wx.OK | wx.ICON_WARNING, self)
             return
-        if os.name == "nt":
-            os.startfile(caminho)
-        else:
-            self.fala.falar(caminho)
+        _abrir_no_sistema(caminho, self.fala.falar)
 
     def _abrir_na_internet(self, endereco):
         """Abre um endereco da internet no navegador padrao."""
@@ -17584,10 +17623,13 @@ class Janela(wx.Frame):
 
     def _abrir_pasta(self, nome):
         pasta = config.pasta(nome)
-        if os.name == "nt":
-            subprocess.Popen(["explorer", pasta])
-        else:
-            self.fala.falar(pasta)
+        if plataforma.WIN:
+            try:
+                subprocess.Popen(["explorer", pasta])
+                return
+            except OSError:
+                log.exception("abrir a pasta %s", pasta)
+        _abrir_no_sistema(pasta, self.fala.falar)
 
     # ============================================================ backup
     @seguro
@@ -17852,14 +17894,31 @@ class Janela(wx.Frame):
             if not self.Close():
                 self._saindo = False
                 return              # a pessoa desistiu de fechar
-            linha = "start \"\" " + subprocess.list2cmdline(
-                list(alvo) + ["--esperar-pid", str(os.getpid())])
-            try:
-                subprocess.Popen(
-                    linha, shell=True, cwd=pasta,
-                    creationflags=subprocess.CREATE_NO_WINDOW)
-            except OSError:
-                log.exception("não consegui abrir o %s de novo", NOME)
+            if plataforma.WIN:
+                linha = "start \"\" " + subprocess.list2cmdline(
+                    list(alvo) + ["--esperar-pid", str(os.getpid())])
+                try:
+                    subprocess.Popen(
+                        linha, shell=True, cwd=pasta,
+                        creationflags=subprocess.CREATE_NO_WINDOW)
+                except OSError:
+                    log.exception("não consegui abrir o %s de novo", NOME)
+            else:
+                # No Linux nao ha `start` do cmd: reabre direto pelo
+                # executavel do sistema ou pelo modulo do app, esperando este
+                # processo terminar antes de conferir a instancia unica.
+                alvo_linux = list(alvo)
+                primeiro = alvo_linux[0]
+                if not os.path.isabs(primeiro):
+                    primeiro = os.path.join(pasta, primeiro)
+                if not os.access(primeiro, os.X_OK):
+                    alvo_linux = [sys.executable, "-m", "aurora_social"]
+                try:
+                    subprocess.Popen(
+                        alvo_linux + ["--esperar-pid", str(os.getpid())],
+                        cwd=pasta, start_new_session=True)
+                except OSError:
+                    log.exception("não consegui abrir o %s de novo", NOME)
         self._depois_dos_modais(fechar)
 
     @seguro

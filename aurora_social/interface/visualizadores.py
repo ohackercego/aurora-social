@@ -4,7 +4,7 @@
 
 Tudo abre numa janela do proprio Aurora Social, a partir do arquivo guardado na
 pasta de dados do app. Documentos que o app nao sabe mostrar tem um botao
-explicito para abrir com o programa do Windows.
+explicito para abrir com o programa padrao do sistema.
 """
 import logging
 import os
@@ -20,6 +20,7 @@ from aurora_social.midia.reprodutor import (FormatoNaoSuportado, Reprodutor,
                                        formatar_tempo)
 from aurora_social.midia import velocidade as vel
 from aurora_social.nucleo import modelos as m
+from aurora_social.nucleo import plataforma
 
 try:
     import wx.media as wxmedia
@@ -130,10 +131,29 @@ def salvar_copia(pai, msg, caminho, fala=None):
     return True
 
 
+def _abrir_no_sistema(caminho):
+    """Abre arquivo com o programa associado (startfile/xdg-open/gio)."""
+    if plataforma.WIN:
+        os.startfile(caminho)
+        return
+    for comando in (("xdg-open", caminho), ("gio", "open", caminho)):
+        if shutil.which(comando[0]) is None:
+            continue
+        try:
+            subprocess.Popen(comando, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+            return
+        except OSError:
+            log.exception("abrir %s com %s", caminho, comando[0])
+    log.warning("nenhum programa para abrir %s", caminho)
+
+
 def ver_na_pasta(caminho):
-    """Abre a pasta do arquivo no Explorador, com ele selecionado."""
-    if os.name == "nt":
+    """Abre a pasta do arquivo, selecionando o arquivo quando possivel."""
+    if plataforma.WIN:
         subprocess.Popen(["explorer", "/select,", os.path.normpath(caminho)])
+        return
+    _abrir_no_sistema(os.path.dirname(os.path.abspath(caminho)) or ".")
 
 
 def _janela(pai, titulo, descricao_, botoes_extra=(), corpo=None,
@@ -213,21 +233,16 @@ def _texto(pai, msg, caminho, texto):
     dlg.Destroy()
 
 
-def _abrir_no_windows(caminho):
-    if os.name == "nt":
-        os.startfile(caminho)
-
-
 def _documento(pai, msg, caminho, texto, fala=None):
     aviso = ("\n\nO Aurora Social não mostra este tipo de arquivo dentro do app. "
-             "O botão Abrir com o programa do Windows usa o programa que o "
-             "Windows tem para ele; o arquivo continua guardado na pasta do "
+             "O botão Abrir com o programa do sistema usa o programa que o "
+             "sistema tem para ele; o arquivo continua guardado na pasta do "
              "Aurora Social.")
     dlg = _janela(
         pai, "Documento", texto + aviso, rotulo="Documento",
         botoes_extra=(
-            ("&Abrir com o programa do Windows",
-             lambda d: _abrir_no_windows(caminho)),
+            ("&Abrir com o programa do sistema",
+             lambda d: _abrir_no_sistema(caminho)),
             ("&Salvar em um arquivo...",
              lambda d: salvar_copia(d, msg, caminho, fala))))
     dlg.ShowModal()
