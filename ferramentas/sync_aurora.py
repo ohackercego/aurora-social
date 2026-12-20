@@ -447,10 +447,20 @@ def empurrar(push_remote):
     if r.returncode != 0:
         abortar("fetch depois do push recusado falhou:\n%s" % r.stderr[-300:])
     r = sh(["git", "rebase", "%s/main" % push_remote])
+    # Conflito com commits feitos direto no GitHub (ex.: CI multi-OS): resolver
+    # como no merge — nossos arquivos de infraestrutura, resto do upstream.
+    conflitos = sh(["git", "diff", "--name-only", "--diff-filter=U"]).stdout.split()
+    for f in conflitos:
+        if f.startswith(("packaging/", ".github/workflows/")):
+            sh(["git", "checkout", "--ours", f])
+        else:
+            sh(["git", "checkout", "--theirs", f])
+        sh(["git", "add", f])
+    r = sh(["git", "-c", "core.editor=true", "rebase", "--continue"])
     if r.returncode != 0:
         sh(["git", "rebase", "--abort"])
-        abortar("rebase sobre %s/main falhou (conflito com o que ja estava no remoto):\n%s\n%s"
-                % (push_remote, r.stdout[-800:], r.stderr[-800:]))
+        abortar("rebase sobre %s/main falhou mesmo apos resolver %d conflitos"
+                % (push_remote, len(conflitos)))
     r = sh(["git", "push", push_remote, "HEAD:main"])
     if r.returncode != 0:
         abortar("push falhou de novo depois do rebase:\n%s" % r.stderr[-400:])
