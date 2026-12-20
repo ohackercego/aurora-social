@@ -54,6 +54,10 @@ jobs:
           # causa ImportError de WINFUNCTYPE na abertura no Linux.
           find . -type d -name __pycache__ -prune -exec rm -rf {} +
           find . -type f -name '*.pyc' -delete
+          # Grava aurora_social/_credenciais.py com o api id/hash do projeto
+          # (o Windows usa ferramentas/empacotar.py, que faz o mesmo).
+          python -c "import sys; sys.path.insert(0, '.'); from ferramentas.empacotar import gravar_credenciais; gravar_credenciais()" \
+            || echo "::warning::Credenciais do Telegram não embutidas"
           python -m PyInstaller --noconfirm \
             --distpath dist-linux-build \
             --workpath build-linux-build \
