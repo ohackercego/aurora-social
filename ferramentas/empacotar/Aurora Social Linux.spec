@@ -9,10 +9,14 @@ RAIZ = os.path.abspath(os.path.join(SPECPATH, "..", ".."))
 
 datas = [(os.path.join(RAIZ, "aurora_social", "ajuda"), "aurora_social/ajuda"),
          (os.path.join(RAIZ, "aurora_social", "sons"), "aurora_social/sons"),
-         (os.path.join(RAIZ, "aurora_social", "imagens"), "aurora_social/imagens")]
+         (os.path.join(RAIZ, "aurora_social", "imagens"), "aurora_social/imagens"),
+         # Signal: o mesmo bridge do Windows, compilado para Linux (ELF).
+         (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
+                       "presage-bridge"),
+          "aurora_social/provedores/bin")]
 # No Windows o spec embute o presage-bridge.exe, as DLLs do OpenSSL e as do
-# Windows Hello/JAWS; nada disso existe no Linux (a fala vai pelo
-# speech-dispatcher e o Signal usa o binário da sua própria instalação).
+# Windows Hello/JAWS; no Linux o bridge e o ELF acima e a fala vai pelo
+# speech-dispatcher (sem JAWS/NVDA COM).
 ICONE = os.path.join(RAIZ, "aurora_social", "imagens", "aurora_social.ico")
 binaries = []
 hiddenimports = []
