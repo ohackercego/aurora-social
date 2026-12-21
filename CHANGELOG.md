@@ -7,6 +7,10 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.21.1
+
+- **Linux, autoatualização (`Errno 13` + sudo)**: `pasta_de_espera` devolvia `<programa>.atualizacao` — no Linux o programa vive em `/usr/lib/aurora-social` (root), então baixar o `.deb` novo ali dava `[Errno 13] Permission denied`. Agora, no Linux, a espera fica em `tempfile.gettempdir()/aurora-social.atualizacao` (e o script `atualizar-aurora.sh` é gravado em diretório gravável). O `aplicar()` força `pkexec` no script destacado (pede a senha em janela; um `sudo` ali travaria sem terminal). `instalar_deb()` traduz "requires root privileges" para a mensagem com o comando `sudo apt install -y …` para rodar no terminal. Índice `apt-repo/` regenerado para esta versão (Filename aponta para o asset da release).
+
 ## 2026.12.21.0
 
 - **Linux, Alt sozinho (menu)**: com base na documentação oficial do wxPython (`wx.KeyEvent`), no `KEY_DOWN` da própria tecla Alt, `AltDown()` já vem verdadeiro — a condição antiga (`not evt.AltDown()`) nunca abria o menu. Agora a intenção é marcada no `KEY_DOWN` e o menu abre no `EVT_KEY_UP` do Alt (onde o modificador já vem falso), com guarda contra Alt+F4 e combinações Ctrl/Shift. O popup é clonado em profundidade (`_clonar_menu_raiz`, mesmos ids, submenus aninhados preservados); `_aplicar_menu` recoloca itens/submenus com `AppendItem` (objeto já criado) em vez de `Append(item)`, que criava item novo com id `-1`. A âncora ausente em `_ajustar_menu_por_contas` cai para o fim do menu em vez de derrubar a montagem.
