@@ -38,6 +38,16 @@ class ErroAtualizacao(Exception):
 
 
 def pasta_de_espera(programa):
+    """Pasta de trabalho da atualização.
+
+    No Windows ela fica ao lado do programa (a pasta de instalação é
+    gravável). No Linux o programa vive em /usr/lib/aurora-social (root):
+    gravar ali como usuário comum dá Errno 13. Lá, a espera vai para o
+    diretório temporário do usuário.
+    """
+    if plataforma.LINUX:
+        return os.path.join(tempfile.gettempdir(),
+                            "aurora-social.atualizacao")
     return programa.rstrip("\\/") + ".atualizacao"
 
 
@@ -380,12 +390,20 @@ def aplicar(programa, nova, executavel=EXE):
     instala o .deb via apt (o chamador fecha o programa em seguida)."""
     if plataforma.LINUX:
         deb = nova if str(nova).endswith(".deb") else programa
+        # O .deb baixado mora na pasta de espera (temporária); o script
+        # também: nada de gravar em /usr/lib como usuário comum.
         diretorio = os.path.dirname(str(deb)) or tempfile.gettempdir()
+        if not os.path.isdir(diretorio) or not os.access(diretorio, os.W_OK):
+            diretorio = tempfile.gettempdir()
         script = os.path.join(diretorio, "atualizar-aurora.sh")
         #Usa a mesma elevacao do instalador (pkexec, fallback sudo) e escape
         # por shlex: nome de pacote com espaco ou aspas nao vira outro comando.
-        cmd = " ".join(shlex.quote(str(p)) for p in plataforma.elevacao(
-            ["apt", "install", "-y", deb]))
+        # pkexec pede a senha em Janela (o script roda destacado, sem
+        # terminal: um sudo ai travaria esperando senha que nunca vem)
+        cmd_el = plataforma.elevacao(["apt", "install", "-y", deb])
+        if (not cmd_el or cmd_el[0] == "apt") and shutil.which("pkexec"):
+            cmd_el = ["pkexec", "apt", "install", "-y", deb]
+        cmd = " ".join(shlex.quote(str(p)) for p in cmd_el)
         with open(script, "w", encoding="utf-8", newline="\n") as f:
             f.write("#!/bin/sh\n"
                     "# espera o app fechar antes de instalar o .deb\n"

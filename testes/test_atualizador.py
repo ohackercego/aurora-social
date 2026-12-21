@@ -383,3 +383,13 @@ def test_linux_aplicar_gera_script_sh_com_elevacao(tmp_path, monkeypatch):
     args, kwargs = chamadas[0]
     assert args[0][0] == "sh"
     assert kwargs["start_new_session"] is True
+
+
+def test_linux_pasta_de_espera_fica_no_temp_nao_em_usr_lib(monkeypatch, tmp_path):
+    """O programa no Linux vive em /usr/lib (root): baixar o .deb ao lado
+    dele dá Errno 13. A espera da atualização tem de ficar no temporário."""
+    monkeypatch.setattr(au.plataforma, "LINUX", True)
+    monkeypatch.setattr(au.tempfile, "gettempdir", lambda: str(tmp_path))
+    espera = au.pasta_de_espera("/usr/lib/aurora-social")
+    assert espera == str(tmp_path / "aurora-social.atualizacao")
+    assert "/usr/lib" not in espera

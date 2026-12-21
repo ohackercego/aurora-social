@@ -493,10 +493,16 @@ def instalar_deb(arquivo=None, versao=None, progresso=None):
         import urllib.request
         urllib.request.urlretrieve(plataforma.url_deb(versao), arquivo)
     cmd = plataforma.elevacao(["apt", "install", "-y", arquivo])
+    # pkexec/sudo sem terminal (o instalador roda dentro do app): sem
+    # elevacao grafica o apt falha com "requires root privileges" cru.
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
-        # fallback sem root: desempacota em /usr/lib se gravavel, senão erro
-        raise ErroInstalacao("Não consegui instalar o .deb: %s" % r.stderr[-400:])
+        detalhe = (r.stderr or r.stdout or "").strip()
+        if "root privileges" in detalhe or "permission denied" in detalhe.lower() or "autenticacao" in detalhe.lower() or "authentication" in detalhe.lower():
+            detalhe = ("Precisa de permissao de administrador para instalar. "
+                       "Feche o Aurora e rode no terminal: "
+                       "sudo apt install -y %s " % arquivo + detalhe)
+        raise ErroInstalacao("Não consegui instalar o .deb: %s" % detalhe[-600:])
     return "/usr/bin/aurora-social"
 
 
