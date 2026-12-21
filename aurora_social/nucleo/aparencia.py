@@ -27,7 +27,8 @@ _LEITORES_ATSPI = ("orca", "nvda", "jaws", "speakup", "speech-dispatcher",
 
 # Processos de leitores de tela no Linux. Não entram speech-dispatcher/spd-say:
 # é o nosso próprio falante, não um leitor que já esteja lendo a interface.
-_PROCESSOS_LEITORES = ("orca", "nvda", "jaws", "speakup", "yasr")
+# "linda" é o leitor de tela da sua máquina (Linda, o NVDA do Linux).
+_PROCESSOS_LEITORES = ("orca", "nvda", "jaws", "speakup", "yasr", "linda")
 
 
 def _leitor_por_processo(proc="/proc"):

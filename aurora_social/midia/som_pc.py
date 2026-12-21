@@ -37,12 +37,17 @@ def misturar(a, b):
 
 
 def _abrir_loopback(nome_saida="", taxa=TAXA, amostras=AMOSTRAS):
-    """Abre a captura do som do computador. Primeiro tenta o loopback por
-    processo (todo o som, menos o do Aurora Social: a voz do outro lado e os
-    avisos do programa nunca entram; `exato`); sem ele, o loopback comum da
-    saída `nome_saida` (vazio: a padrão do Windows), que capta também a voz
-    da chamada. Devolve um objeto com `nome`, `exato`, `ler()` (um quadro,
-    em bytes) e `fechar()`."""
+    """Abre a captura do som do computador.
+
+    No Windows: primeiro o loopback por processo (todo o som, menos o do
+    Aurora Social; `exato`), depois o loopback comum da saída.
+    No Linux/PipeWire: o monitor source padrão (`.monitor` do sink), que
+    entrega o que toca na saída. Devolve um objeto com `nome`, `exato`,
+    `ler()` (um quadro, em bytes) e `fechar()`.
+    """
+    import sys
+    if sys.platform.startswith("linux"):
+        return _abrir_monitor_pipewire(nome_saida, taxa, amostras)
     try:
         from aurora_social.midia import som_por_processo
         return som_por_processo.abrir(None, taxa, amostras)
@@ -82,8 +87,86 @@ def _abrir_loopback(nome_saida="", taxa=TAXA, amostras=AMOSTRAS):
     return Fonte()
 
 
+def _abrir_monitor_pipewire(nome_saida="", taxa=TAXA, amostras=AMOSTRAS):
+    """Captura do som do computador no Linux: o monitor do sink padrão.
+
+    Usa o sounddevice com o dispositivo de entrada `.monitor` correspondente
+    à saída, que é como o PipeWire expõe o loopback. Se não houver monitor,
+    levanta OSError com o motivo (o chamador trata como indisponível).
+    """
+    import sounddevice as sd
+    from aurora_social.midia import dispositivos
+    alvo = None
+    try:
+        devs = sd.query_devices()
+    except Exception as exc:
+        raise OSError("sounddevice indisponível no Linux (%s); instale "
+                      "libportaudio2" % type(exc).__name__) from exc
+    padrao_in = sd.default.device[0] if sd.default.device else None
+    padrao_out = sd.default.device[1] if len(sd.default.device or ()) > 1 \
+        else None
+    candidatos = []
+    for d in devs:
+        if int(d.get("max_input_channels") or 0) <= 0:
+            continue
+        nome = d.get("name") or ""
+        if ".monitor" in nome.lower():
+            candidatos.append(d)
+    if not candidatos:
+        raise OSError("nenhum monitor de áudio (loopback) no PipeWire")
+    escolhido = None
+    if nome_saida:
+        for d in candidatos:
+            if dispositivos.parecem_o_mesmo(nome_saida, d["name"]):
+                escolhido = d
+                break
+    if escolhido is None and padrao_in is not None and \
+            padrao_in < len(devs) and int(devs[padrao_in].get(
+                "max_input_channels") or 0) > 0 and \
+            ".monitor" in (devs[padrao_in].get("name") or "").lower():
+        escolhido = devs[padrao_in]
+    if escolhido is None:
+        escolhido = candidatos[0]
+    indice = devs.index(escolhido)
+    fluxo = sd.RawInputStream(samplerate=taxa, channels=1, dtype="int16",
+                              blocksize=amostras, device=indice)
+    fluxo.start()
+
+    class Fonte:
+        nome = escolhido["name"]
+        exato = False
+
+        @staticmethod
+        def ler():
+            dados, _overflow = fluxo.read(amostras)
+            arr = np.frombuffer(bytes(dados), dtype="<i2")
+            if len(arr) < amostras:
+                arr = np.pad(arr, (0, amostras - len(arr)))
+            return arr[:amostras].tobytes()
+
+        @staticmethod
+        def fechar():
+            try:
+                fluxo.stop()
+                fluxo.close()
+            except Exception:
+                pass
+    return Fonte()
+
+
 def disponivel():
-    """A captura do som do computador (soundcard) pode ser importada?"""
+    """True se dá para capturar o som do computador neste sistema.
+
+    No Linux a captura é o monitor do PipeWire (via sounddevice + PortAudio),
+    não o soundcard do Windows.
+    """
+    import sys
+    if sys.platform.startswith("linux"):
+        try:
+            import sounddevice  # noqa: F401
+            return True
+        except Exception:
+            return False
     try:
         import soundcard  # noqa: F401
         return True

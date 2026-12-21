@@ -698,12 +698,19 @@ class MenuItem:
         self.marcado = False
         self.rotulo = ""
         self.id = id(self)
+        self.submenu = None
 
     def GetId(self):
         return self.id
 
     def GetLabel(self):
         return self.rotulo
+
+    def GetItemLabel(self):
+        return self.rotulo
+
+    def GetSubMenu(self):
+        return self.submenu
 
     def SetItemLabel(self, rotulo):
         self.rotulo = rotulo
@@ -730,6 +737,7 @@ class Menu:
         self.submenus = []
         self.ligacoes = {}
         self.destruido = False
+        self._item_de_submenu = {}
 
     def Bind(self, evento, handler, item=None, **k):
         self.ligacoes[item.GetId() if item is not None else "todos"] = handler
@@ -737,42 +745,104 @@ class Menu:
     def Destroy(self):
         self.destruido = True
 
-    def Append(self, *a, **k):
+    def Append(self, id_=None, rotulo="", *a, **k):
         item = MenuItem()
-        item.rotulo = a[1] if len(a) > 1 else ""
+        # o wx real guarda o id passado; o falso tambem (a copia do menu do
+        # Alt so faz sentido com os mesmos ids). O ID_ANY (-1) nao pode
+        # virar o id de todos os itens: menu.FindItemById depende de ids
+        # unicos.
+        if id_ is not None and id_ not in (-1, ID_ANY):
+            item.id = id_
+        item.rotulo = rotulo or (a[0] if a else "")
         self.itens.append(item)
         return item
 
-    AppendCheckItem = AppendRadioItem = Append
+    def AppendItem(self, item):
+        """Acrescenta um item já criado (o wx real aceita; o _aplicar_menu
+        recoloca os mesmos objetos). Um item de submenu volta para
+        `submenus`, para o menu continuar enxergando a árvore."""
+        if getattr(item, "submenu", None) is not None:
+            rotulo = item.GetLabel()
+            self.submenus.append((rotulo, item.submenu))
+            self._item_de_submenu[id(item.submenu)] = item
+        else:
+            self.itens.append(item)
+        return item
+
+    AppendCheckItem = Append
+    AppendRadioItem = Append
 
     def AppendSeparator(self):
         pass
 
     def GetMenuItems(self):
-        return list(self.itens)
+        # Como o wx real: itens diretos e os de submenu, na ordem em que
+        # foram acrescentados. O clone do menu do Alt precisa enxergar os dois.
+        return list(self.itens) + [it for it, _s in
+                                   _itens_de_submenu(self)]
 
     def GetMenuItemCount(self):
         return len(self.itens)
 
     def FindItemById(self, id_):
-        return next((i for i in self.itens if i.GetId() == id_), None)
+        # como o wx real: procura nos itens diretos e nos de submenu
+        achado = next((i for i in self.itens if i.GetId() == id_), None)
+        if achado is not None:
+            return achado
+        for item, submenu in _itens_de_submenu(self):
+            if item.GetId() == id_:
+                return item
+            achado = submenu.FindItemById(id_)
+            if achado is not None:
+                return achado
+        return None
 
     def Remove(self, item):
-        self.itens.remove(item)
-        return item
+        # aceita item de submenu tambem (ele mora em _item_de_submenu)
+        if item in self.itens:
+            self.itens.remove(item)
+            return item
+        for rotulo, submenu in list(self.submenus):
+            mapa = getattr(self, "_item_de_submenu", {})
+            if mapa.get(id(submenu)) is item:
+                self.submenus.remove((rotulo, submenu))
+                del mapa[id(submenu)]
+                return item
+        raise ValueError("item não está neste menu")
 
     def Insert(self, pos, item):
         self.itens.insert(pos, item)
         return item
 
     def AppendSubMenu(self, submenu, rotulo):
+        # o item devolvido fica fora de `itens` (como era), mas é guardado
+        # para GetMenuItems enxergar os submenus como o wx real
         self.submenus.append((rotulo, submenu))
-        return MenuItem()
+        item = MenuItem()
+        item.rotulo = rotulo
+        item.submenu = submenu
+        if not hasattr(self, "_item_de_submenu"):
+            self._item_de_submenu = {}
+        self._item_de_submenu[id(submenu)] = item
+        return item
+
+
+def _itens_de_submenu(menu):
+    """[(item, submenu)] na ordem em que os submenus foram acrescentados."""
+    out = []
+    for _rotulo, submenu in menu.submenus:
+        item = menu._item_de_submenu.get(id(submenu))
+        if item is not None:
+            out.append((item, submenu))
+    return out
 
 
 ACCEL_NORMAL, ACCEL_ALT, ACCEL_CTRL, ACCEL_SHIFT = 0, 1, 2, 4
 MOD_ALT, MOD_CONTROL, MOD_SHIFT = 1, 2, 4
 WXK_F1 = 340
+WXK_ALT = 1001
+WXK_MENU = 1002
+WXK_F4 = 343
 
 
 class AcceleratorEntry:

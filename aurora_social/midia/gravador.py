@@ -139,6 +139,10 @@ class FonteSomInterno:
     origem = SOM_INTERNO
 
     def __init__(self, estereo=False):
+        import sys
+        if sys.platform.startswith("linux"):
+            self._init_linux(estereo)
+            return
         try:
             import soundcard as sc
         except Exception as e:
@@ -194,7 +198,71 @@ class FonteSomInterno:
         raise ErroGravacao("Não consegui capturar o som do computador "
                            "(%s)." % type(ultimo).__name__)
 
+    def _init_linux(self, estereo=False):
+        """Som do computador no Linux: o monitor do sink padrão (loopback do
+        PipeWire/PulseAudio), via sounddevice."""
+        try:
+            import sounddevice as sd
+        except Exception as e:
+            raise ErroGravacao("Não consegui carregar o sistema de áudio "
+                               "(%s); instale libportaudio2."
+                               % type(e).__name__)
+        from aurora_social.midia import dispositivos
+        escolhida = dispositivos.saida()
+        try:
+            devs = sd.query_devices()
+        except Exception:
+            raise ErroGravacao(
+                "Não encontrei uma saída de som para capturar. Confira se "
+                "há alto-falantes ou fones ativos nas configurações de som.")
+        candidatos = [d for d in devs
+                      if int(d.get("max_input_channels") or 0) > 0
+                      and ".monitor" in (d.get("name") or "").lower()]
+        if not candidatos:
+            raise ErroGravacao(
+                "Não encontrei um monitor de áudio (loopback) para capturar "
+                "o som do computador. No PipeWire, o monitor aparece como "
+                "fonte .monitor da saída padrão.")
+        alvo = None
+        if escolhida:
+            for d in candidatos:
+                if dispositivos.parecem_o_mesmo(escolhida, d["name"]):
+                    alvo = d
+                    break
+        if alvo is None:
+            padrao = sd.default.device[0] if sd.default.device else None
+            if padrao is not None and padrao < len(devs) and \
+                    ".monitor" in (devs[padrao].get("name") or "").lower():
+                alvo = devs[padrao]
+            else:
+                alvo = candidatos[0]
+        self.nome = alvo["name"]
+        self.taxa = TAXA
+        self.canais = 2 if estereo else 1
+        self._bloco = int(TAXA * BLOCO_S)
+        indice = devs.index(alvo)
+        try:
+            self._gravador = sd.InputStream(
+                samplerate=TAXA, channels=self.canais, dtype="float32",
+                device=indice, blocksize=self._bloco)
+            self._gravador.start()
+        except Exception as e:
+            raise ErroGravacao(
+                "Não consegui capturar o som do computador (%s)."
+                % type(e).__name__)
+
     def ler(self):
+        if isinstance(getattr(self, "_gravador", None), object) and \
+                hasattr(self._gravador, "read") and \
+                type(self._gravador).__name__ == "InputStream":
+            dados, _overflow = self._gravador.read(self._bloco)
+            dados = np.asarray(dados, dtype="float32").reshape(len(dados), -1)
+            if self.canais == 2:
+                if dados.shape[1] == 1:
+                    return estereo_de(dados[:, 0])
+                return dados[:, :2]
+            return dados.mean(axis=1).astype("float32") if dados.size \
+                else dados[:, 0]
         dados = self._gravador.record(numframes=self._bloco)
         dados = dados.reshape(len(dados), -1).astype("float32")
         if self.canais == 2:
@@ -205,7 +273,12 @@ class FonteSomInterno:
 
     def fechar(self):
         try:
-            self._gravador.__exit__(None, None, None)
+            if hasattr(self._gravador, "stop") and \
+                    type(self._gravador).__name__ == "InputStream":
+                self._gravador.stop()
+                self._gravador.close()
+            else:
+                self._gravador.__exit__(None, None, None)
         except Exception:
             pass
 

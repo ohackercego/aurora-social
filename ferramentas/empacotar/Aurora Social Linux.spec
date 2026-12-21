@@ -27,7 +27,8 @@ hiddenimports = []
 hiddenimports += collect_submodules("telethon")
 hiddenimports += collect_submodules("aurora_social")
 for pacote in ("neonize", "magic", "pyzipper", "cv2", "emoji", "av",
-               "truststore"):
+               "truststore", "pytgcalls", "discord", "livekit",
+               "sounddevice", "soundcard"):
     try:
         d, b, h = collect_all(pacote)
     except Exception:
@@ -35,6 +36,12 @@ for pacote in ("neonize", "magic", "pyzipper", "cv2", "emoji", "av",
     datas += d
     binaries += b
     hiddenimports += h
+# O motor da chamada do WhatsApp (Call*) mora na DLL do neonize; sem o
+# collect_all dele a chamada nem aparece. O mesmo vale para o py-tgcalls
+# (Telegram), o discord.py-self (voz do Discord) e o livekit (eco).
+hiddenimports += collect_submodules("pytgcalls")
+hiddenimports += collect_submodules("discord")
+hiddenimports += collect_submodules("livekit")
 hiddenimports += collect_submodules(
     "Cryptodome", filter=lambda n: "SelfTest" not in n)
 hiddenimports.append("wx.html2")

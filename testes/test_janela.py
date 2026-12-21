@@ -3279,6 +3279,48 @@ def test_renomear_conta_vale_na_caixa_de_contas(j):
     assert j._itens_de_contas()[0][1] == "Trabalho, Telegram"
 
 
+class TeclaAlt(Tecla):
+    """Tecla de evento real: Alt sozinho tem AltDown() == False no wx
+    (a tecla modificadora é o próprio evento)."""
+
+    def __init__(self, codigo, alt=False, ctrl=False, shift=False):
+        super().__init__(codigo, shift=shift, ctrl=ctrl)
+        self.alt = alt
+        self.m_altDown = alt
+
+    def AltDown(self):
+        return self.alt
+
+
+def test_alt_sozinho_clona_o_menu_raiz_com_ids_e_submenus(j, monkeypatch):
+    """No Linux, SOLTAR o Alt sozinho abre uma cópia profunda do menu raiz:
+    os itens aninhados (tipo de conversa, IA) precisam continuar lá, com os
+    mesmos ids — senão o menu abre vazio e não executa nada."""
+    monkeypatch.setattr(jm.plataforma, "WIN", False)
+    j._menu_popup_ativo = False
+    j._char_hook(TeclaAlt(wx_falso.WXK_ALT))
+    assert getattr(j, "_alt_soltvel", False)
+    j._tecla_soltou(TeclaAlt(wx_falso.WXK_ALT))
+    popup = j.menu_popup
+    assert popup is not None and "&Novo" in [r for r, _ in popup.submenus]
+    menus = {r.replace("&", ""): mn for r, mn in popup.submenus}
+    # submenu dentro de submenu (Tipo de conversa) sobrevive à cópia
+    tipos = [r for r, _ in menus["Ir para"].submenus]
+    assert any("Tipo de conversa" in r for r in tipos)
+    # os ids são os mesmos dos itens originais
+    assert all(any(it.GetId() == o.GetId() for it in popup.itens)
+               for o in j._menu_raiz.itens if o.GetSubMenu() is None)
+    assert not j._menu_popup_ativo
+
+
+def test_alt_f4_nao_abre_o_menu(j, monkeypatch):
+    """Alt+F4 fecha a janela: o popup não pode abrir no meio da combinação."""
+    monkeypatch.setattr(jm.plataforma, "WIN", False)
+    j.menu_popup = None
+    j._char_hook(TeclaAlt(wx_falso.WXK_F4, alt=True))
+    assert j.menu_popup is None
+
+
 def test_menu_unico_com_submenus_na_ordem_pedida(j):
     barra = j.GetMenuBar().menus
     assert [r.replace("&", "") for r, _ in barra] == ["Menu"]

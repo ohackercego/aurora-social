@@ -7,6 +7,13 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.21.0
+
+- **Linux, Alt sozinho (menu)**: com base na documentação oficial do wxPython (`wx.KeyEvent`), no `KEY_DOWN` da própria tecla Alt, `AltDown()` já vem verdadeiro — a condição antiga (`not evt.AltDown()`) nunca abria o menu. Agora a intenção é marcada no `KEY_DOWN` e o menu abre no `EVT_KEY_UP` do Alt (onde o modificador já vem falso), com guarda contra Alt+F4 e combinações Ctrl/Shift. O popup é clonado em profundidade (`_clonar_menu_raiz`, mesmos ids, submenus aninhados preservados); `_aplicar_menu` recoloca itens/submenus com `AppendItem` (objeto já criado) em vez de `Append(item)`, que criava item novo com id `-1`. A âncora ausente em `_ajustar_menu_por_contas` cai para o fim do menu em vez de derrubar a montagem.
+- **Linux, áudio**: a ordem de fallback do player do sistema quando o PortAudio falha passa a ser `pw-play` (PipeWire) → `paplay` → `aplay` → `ffplay` → `gst-play-1.0` → `mpv` → `cvlc` → `xdg-open`; `spd-say` saiu da lista (ele sintetiza fala, não toca mídia, e calava a reprodução).
+- **Linux, chamadas**: o spec do build agora embute `pytgcalls`, `discord`, `livekit`, `sounddevice` e `soundcard` (`collect_all` + `hiddenimports`) — sem isso `modulos.instalado()` marcava os módulos como ausentes e as chamadas nem apareciam. O som do computador no Linux sai pelo monitor do PipeWire (`.monitor`) via sounddevice em `som_pc._abrir_monitor_pipewire` e `gravador.FonteSomInterno._init_linux` (antes era só o loopback WASAPI/`soundcard` do Windows). A captura do microfone do Discord usa `-f pulse` no Linux em vez de `-f dshow`.
+- **Linux, leitor de tela**: a detecção por processo passa a incluir `linda` (o leitor de tela desta máquina) — antes só `orca/nvda/jaws/speakup/yasr`, então o Aurora falava pelo `spd-say` por cima do Linda.
+
 ## 2026.12.20.0
 
 - **Linux, atalhos "Ir para"**: o menu mostra Ctrl+1/3/4/5/6 e a tabela de aceleradores registra `ACCEL_CTRL` (era `ACCEL_CTRL | ACCEL_ALT`, porque o gerenciador de janelas captura Alt+número). `janela.py` (`_criar_menus`, `_montar_tabela_de_atalhos`).

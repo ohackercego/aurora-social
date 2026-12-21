@@ -1065,7 +1065,13 @@ class Janela(wx.Frame):
             self.Bind(wx.EVT_ICONIZE, self._ao_minimizar)
         if hasattr(wx, "EVT_ACTIVATE"):
             self.Bind(wx.EVT_ACTIVATE, self._ao_ativar)
+        self._teclas_alt = tuple(x for x in (
+            getattr(wx, "WXK_ALT", None), getattr(wx, "WXK_MENU", None))
+            if x is not None)
+        self._alt_soltvel = False
         self.Bind(wx.EVT_CHAR_HOOK, self._char_hook)
+        if hasattr(wx, "EVT_KEY_UP"):
+            self.Bind(wx.EVT_KEY_UP, self._tecla_soltou)
         barramento.ouvir(self._ao_evento)
         self.lista_msgs.Set([TEXTO_SEM_CONVERSA])
         self.Centre()
@@ -2844,7 +2850,13 @@ class Janela(wx.Frame):
                 ancora = self.itens[acima].GetId()
                 if ancora not in ids:      # a chamada de video saiu do menu
                     ancora = self.itens["nova_msg"].GetId()
-                menu.Insert(ids.index(ancora) + 1, item)
+                # a ancora pode ter saido do menu tambem (modulo sem
+                # chamada): sem ela, o item volta para o fim, em vez de
+                # derrubar a montagem da janela
+                if ancora in ids:
+                    menu.Insert(ids.index(ancora) + 1, item)
+                else:
+                    menu.Append(item)
             elif servico not in servicos and presente:
                 menu.Remove(item)
 
@@ -6059,15 +6071,15 @@ class Janela(wx.Frame):
                 if not self._menu_tem_visivel(extra, permitido):
                     continue
                 self._aplicar_menu(it.GetSubMenu(), extra, permitido)
-                menu.Append(it)
+                menu.AppendItem(it)
                 pendente = None
             elif tipo == "sep":
                 if pendente is None:
-                    menu.Append(it)
+                    menu.AppendSeparator()
                     pendente = it
             else:
                 if permitido(extra):
-                    menu.Append(it)
+                    menu.AppendItem(it)
                     pendente = None
         if pendente is not None:
             menu.Remove(pendente)      # separador sobrando no fim
@@ -10146,6 +10158,72 @@ class Janela(wx.Frame):
             wx.MessageBox(e.texto, NOME, wx.OK | wx.ICON_WARNING, self)
 
     # ============================================================ teclado
+    def _clonar_menu_raiz(self):
+        """Cópia profunda do menu raiz do Alt, com os mesmos ids e rótulos.
+
+        O menu da MenuBar está "attached" e o wx recusa `PopupMenu` nele
+        (`!IsAttached() failed`), então o Alt abre esta cópia. Ela precisa
+        ser profunda: a cópia de um nível só deixava os submenus vazios e
+        perdia os itens aninhados (tipo de conversa, IA...). Com os ids
+        originais, o `EVT_MENU` da janela dispara o mesmo tratador.
+        """
+        def clonar(origem):
+            copia = wx.Menu()
+            for it in origem.GetMenuItems():
+                sub = it.GetSubMenu()
+                if sub is not None:
+                    copia.AppendSubMenu(clonar(sub), it.GetItemLabel())
+                elif it.IsSeparator():
+                    copia.AppendSeparator()
+                elif it.IsCheckable():
+                    novo = copia.AppendCheckItem(it.GetId(),
+                                                 it.GetItemLabel())
+                    if it.IsChecked():
+                        novo.Check(True)
+                else:
+                    copia.Append(it.GetId(), it.GetItemLabel())
+            return copia
+
+        orig = getattr(self, "_menu_raiz", None)
+        if orig is None:
+            return wx.Menu()
+        return clonar(orig)
+
+    def _tecla_soltou(self, evt):
+        """Alt solto (Linux): abre o menu raiz clonado.
+
+        A documentação do wx.KeyEvent diz que no KEY_UP da própria tecla
+        modificadora o modificador já vem falso; é assim que se distingue
+        "soltou o Alt sozinho" de "soltou o F4 com o Alt pressionado" — neste
+        último, AltDown() continua verdadeiro e o menu não abre.
+        """
+        k = evt.GetKeyCode()
+        if getattr(plataforma, "WIN", False) or \
+                k not in getattr(self, "_teclas_alt", ()) or \
+                not getattr(self, "_alt_soltvel", False) or \
+                evt.AltDown() or evt.ControlDown() or evt.ShiftDown():
+            evt.Skip()
+            return
+        self._alt_soltvel = False
+        if getattr(self, "_menu_popup_ativo", False):
+            evt.Skip()
+            return
+        self._menu_popup_ativo = True
+        popup = None
+        try:
+            popup = self._clonar_menu_raiz()
+            self.PopupMenu(popup, wx.Point(0, 0))
+        except Exception:
+            log.debug("popup do menu Alt falhou", exc_info=True)
+        finally:
+            if popup is not None:
+                try:
+                    popup.Destroy()
+                except Exception:
+                    pass
+            self._menu_popup_ativo = False
+        evt.Skip()
+
     def _char_hook(self, evt):
         """Enter e Esc tratados na janela: o ListBox nao entrega o Enter."""
         self._atividade = time.monotonic()
@@ -10155,49 +10233,18 @@ class Janela(wx.Frame):
                 return              # nao passa adiante: nada e executado
             k = evt.GetKeyCode()
             foco = self.FindFocus()
-            # No Windows a MenuBar abre sozinha com Alt; abrir de novo aqui
-            # duplicaria o menu e o leitor repetiria "Novo, Novo". Só no Linux
-            # (GTK/XTk), onde Alt sozinho não abre, fazemos o popup.
-            if not getattr(plataforma, "WIN", False):
-                _alt = getattr(wx, "WXK_ALT", None)
-                _menu = getattr(wx, "WXK_MENU", None)
-                # Alt+letra ja abre o menu sozinho (mnemonico) e Alt+F4 e do
-                # sistema: so a tecla Alt SOZINHA abre o popup aqui.
-                if k in tuple(x for x in (_alt, _menu) if x is not None) \
-                        and not (evt.AltDown() or evt.ControlDown()
-                                 or evt.ShiftDown()):
-                    # O menu da MenuBar ja esta "attached" e o wx recusa
-                    # PopupMenu nele (!IsAttached() failed). Clonar num menu
-                    # solto para o popup, com os mesmos submenus e itens.
-                    if not getattr(self, "_menu_popup_ativo", False):
-                        self._menu_popup_ativo = True
-                        popup = None
-                        try:
-                            orig = getattr(self, "_menu_raiz", None)
-                            popup = wx.Menu()
-                            if orig is not None:
-                                for item in orig.GetMenuItems():
-                                    sub = item.GetSubMenu()
-                                    if sub is not None:
-                                        copia = wx.Menu()
-                                        for filho in sub.GetMenuItems():
-                                            copia.Append(filho.GetId(),
-                                                         filho.GetItemLabel())
-                                        popup.AppendSubMenu(copia,
-                                                            item.GetItemLabel())
-                            self.PopupMenu(popup, wx.Point(0, 0))
-                        except Exception:
-                            log.debug("popup do menu Alt falhou", exc_info=True)
-                        finally:
-                            # o popup so pode ser destruido DEPOIS de usado;
-                            # destruir antes do evento terminar e GTK abort
-                            if popup is not None:
-                                try:
-                                    popup.Destroy()
-                                except Exception:
-                                    pass
-                            self._menu_popup_ativo = False
-                        return
+            # No Linux o gesto confiável do menu de barra é SOLTAR o Alt sozinho
+            # (documentação wx.KeyEvent: no KEY_DOWN da própria tecla modificadora,
+            # AltDown() vem verdadeiro; no KEY_UP ela já vem falsa). No KEY_DOWN
+            # do Alt, o AltDown() verdadeiro é o próprio Alt pressionado — abrir
+            # ali engoliria Alt+letra e Alt+F4. Por isso a intenção é marcada
+            # aqui e quem abre é o EVT_KEY_UP (registrado junto do char hook).
+            if not getattr(plataforma, "WIN", False) and \
+                    k in getattr(self, "_teclas_alt", ()) and \
+                    not (evt.ControlDown() or evt.ShiftDown()):
+                self._alt_soltvel = True
+                evt.Skip()
+                return
             if k == getattr(wx, "WXK_F4", None) and evt.AltDown():
                 # Alt+F4 fecha a janela pelo sistema; no Linux o Alt chega
                 # aqui antes e abria o menu. Deixa o evento seguir.

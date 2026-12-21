@@ -2292,9 +2292,9 @@ class ProvedorDiscord(Provedor):
 
     def falar_no_canal(self, falar, microfone=""):
         """A voz REAL: transmite o microfone para o canal — o ffmpeg
-        captura pelo dshow e o VoiceClient empacota em opus. (Ouvir os
-        outros ao vivo a biblioteca 2.1 ainda não expõe; gravação dos
-        outros não existe nela.)"""
+        captura pelo dshow (Windows) ou pulse (Linux) e o VoiceClient
+        empacota em opus. (Ouvir os outros ao vivo a biblioteca 2.1 ainda
+        não expõe; gravação dos outros não existe nela.)"""
         voz = self._voz
         if voz is None:
             return False
@@ -2307,9 +2307,14 @@ class ProvedorDiscord(Provedor):
             return True
         if self._voz_tarefa is not None:
             return True
+        import sys
+        if sys.platform.startswith("linux"):
+            # PipeWire/PulseAudio: sem o dshow do Windows
+            antes = "-f pulse -i %s" % (microfone or "default")
+        else:
+            antes = '-f dshow -i audio="%s"' % microfone
         fonte = discord.FFmpegOpusAudio(
-            'audio="%s"' % microfone, before_options="-f dshow",
-            options="-b:a 64k")
+            before_options=antes, options="-b:a 64k")
         try:
             voz.play(fonte)
         except Exception:

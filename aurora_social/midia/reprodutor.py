@@ -25,9 +25,16 @@ class FormatoNaoSuportado(Exception):
 class _SaidaPorProcesso:
     """Saída de áudio de fallback: toca o arquivo com player do sistema.
 
-    Usada quando o PortAudio falha no Linux (dispositivo ocupado pelo Orca).
-    Não oferece pausa/posição — a janela trata como reprodução simples.
+    Usada quando o PortAudio falha no Linux. Não oferece pausa/posição —
+    a janela trata como reprodução simples.
     """
+
+    # Ordem de tentativa no Linux/PipeWire: pw-play (PipeWire, sempre
+    # presente onde o PipeWire roda) antes de paplay (PulseAudio), e os
+    # players genéricos por último. spd-say NÃO entra: ele sintentiza fala,
+    # não toca mídia — selecionar ele como "player" calava a reprodução.
+    PLAYERS = ("pw-play", "paplay", "aplay", "ffplay", "gst-play-1.0",
+               "mpv", "cvlc", "xdg-open")
 
     def __init__(self, exe):
         self.exe = exe
@@ -175,12 +182,13 @@ class Reprodutor:
                                    dtype="float32", callback=callback,
                                    device=dispositivos.indice_da_saida())
         except Exception as exc:
-            # No Linux o speech-dispatcher/Orca pode segurar o dispositivo
-            # (PaErrorCode -9985). Tocar pelo player do sistema evita o erro.
+            # No Linux o PortAudio pode falhar por dispositivo ocupado ou
+            # servidor de som indisponível. Tocar pelo player do sistema
+            # (pw-play primeiro, depois paplay) evita o erro.
             if os.name == "nt":
                 raise
             log.info("PortAudio indisponível (%s); usando player do sistema", exc)
-            for exe in ("paplay", "aplay", "ffplay", "spd-say"):
+            for exe in _SaidaPorProcesso.PLAYERS:
                 if shutil.which(exe):
                     return _SaidaPorProcesso(exe)
             raise
