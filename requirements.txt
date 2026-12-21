@@ -1,7 +1,7 @@
 wxPython>=4.3.1
 Telethon>=1.45,<2
 cryptg>=0.6
-neonize==0.10.0
+neonize==0.13.0
 pyzipper>=0.4
 segno>=1.6
 soundfile>=0.13
@@ -27,6 +27,6 @@ pillow>=13
 
 cryptography>=51
 
-python-magic-bin>=0.4.14
-discord.py-self[voice]>=2.1.0
+python-magic-bin>=0.4.14
+discord.py-self[voice]>=2.1.0
 qrcode
