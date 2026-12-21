@@ -79,9 +79,16 @@ def _url_ok(url):
     return p.scheme == "https" and (p.hostname or "") in HOSTS
 
 
+def _url_segura(url):
+    """URL pronta para o urllib: espaços e outros caracteres de controle
+    viram %XX (o GitHub aceita, o urllib rejeita espaço cru com
+    'URL can't contain control characters')."""
+    return urllib.parse.quote(url, safe=":/?#[]@!$&'()*+,;=%")
+
+
 def _abrir(url, tempo=30):
     return abrir_url(urllib.request.Request(
-        url, headers={"User-Agent": "Aurora Social/" + VERSAO}), tempo)
+        _url_segura(url), headers={"User-Agent": "Aurora Social/" + VERSAO}), tempo)
 
 
 def _hash_esperado(lanc, abrir):

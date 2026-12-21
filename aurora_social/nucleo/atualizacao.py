@@ -9,6 +9,7 @@ import re
 import socket
 import ssl
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -259,10 +260,16 @@ def _pelo_site(tempo=10):
     if como_tupla(versao) is None:
         raise ValueError("pagina da ultima versao inesperada")
     base = "%s/releases/download/%s/" % (SITE, achou.group(1))
+    # Asset atual e pontuado ("Aurora.Social.zip", sem espaco): o nome
+    # antigo com espaco quebra o urllib ('URL can't contain control
+    # characters') e 404 no GitHub. O quote fica como defesa se um nome
+    # voltar a ter espaco.
+    zip_url = urllib.parse.quote(base + "Aurora.Social.zip",
+                                 safe=":/?#[]@!$&'()*+,;=%")
     novidades = novidades_da_pagina(pagina)
     return Lancamento(
-        versao, "", final, False, "Aurora Social.zip", base + "Aurora Social.zip",
-        base + "Aurora Social.zip.sha256", 0,
+        versao, "", final, False, "Aurora.Social.zip", zip_url,
+        zip_url + ".sha256", 0,
         [(versao, novidades or
           "As novidades estão na página da versão: " + final)],
         base + "aurora-social_%s_amd64.deb" % versao)

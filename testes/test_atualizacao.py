@@ -310,8 +310,9 @@ def test_plano_b_le_a_versao_do_endereco_da_ultima_release(monkeypatch):
     assert visto == [at.SITE + "/releases/latest"]
     assert lanc.versao == "2026.10.24.0" and not lanc.pre
     assert lanc.url_zip == at.SITE + \
-        "/releases/download/2026.10.24.0/Aurora Social.zip"
+        "/releases/download/2026.10.24.0/Aurora.Social.zip"
     assert lanc.url_hash == lanc.url_zip + ".sha256"
+    assert " " not in lanc.url_zip and " " not in lanc.url_hash
     monkeypatch.setattr(at.urllib.request, "urlopen",
                         lambda p, timeout=0, context=None:
                         Resposta(at.SITE + "/releases"))   # sem tag
