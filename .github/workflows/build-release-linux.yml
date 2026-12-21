@@ -90,3 +90,73 @@ jobs:
               --notes-file /tmp/notas-linux.md
           fi
           gh release upload "$VERSAO" dist-linux/*.deb dist-linux/*.zip dist-linux/*.sha256 --clobber
+      - name: Publicar .deb no Pages (repo apt)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          set -eu
+          VERSAO=$(python -c "from aurora_social import VERSAO; print(VERSAO)")
+          DEB=$(ls dist-linux/aurora-social_*_amd64.deb)
+          mkdir -p site/apt/pool/main/a/aurora-social
+          cp "$DEB" "site/apt/pool/main/a/aurora-social/$(basename "$DEB")"
+          python3 - <<PYEOF
+          import gzip, hashlib, pathlib, io
+          from datetime import datetime, timezone
+          base = pathlib.Path("site/apt")
+          deb = sorted((base / "pool/main/a/aurora-social").glob("aurora-social_*_amd64.deb"))[-1]
+          dados = deb.read_bytes()
+          rel = "pool/main/a/aurora-social/" + deb.name
+          versao = deb.name.split("_")[1]
+          texto = "\n".join([
+              "Package: aurora-social", "Version: " + versao, "Architecture: amd64",
+              "Depends: speech-dispatcher, speech-dispatcher-espeak-ng, libportaudio2, libmagic1, libgstreamer-plugins-base1.0-0, libxcursor1, libxfixes3, libxi6, libxss1, libdecor-0-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0",
+              "Filename: " + rel, "Size: %d" % len(dados),
+              "MD5sum: " + hashlib.md5(dados).hexdigest(),
+              "SHA256: " + hashlib.sha256(dados).hexdigest(),
+              "Section: net", "Priority: optional",
+              "Description: Cliente de conversa multiprovedor acessivel para Linux",
+              " Aurora Social reune WhatsApp, Telegram, Signal e Discord numa janela so,",
+              " feita para quem usa leitor de tela (NVDA/JAWS no Windows, speech-dispatcher",
+              " no Linux)."]) + "\n"
+          d = base / "dists/stable/main/binary-amd64"
+          d.mkdir(parents=True, exist_ok=True)
+          (d / "Packages").write_text(texto, encoding="utf-8", newline="\n")
+          buf = io.BytesIO()
+          with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=9, mtime=0) as gz:
+              gz.write(texto.encode())
+          (d / "Packages.gz").write_bytes(buf.getvalue())
+          files = {}
+          for n in ("Packages", "Packages.gz"):
+              files["main/binary-amd64/" + n] = d / n
+          rl = ["Architectures: amd64", "Codename: stable", "Components: main",
+                "Date: " + datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000"),
+                "Label: Aurora Social", "Origin: ohackercego", "Suite: stable"]
+          for titulo, fn in (("MD5Sum", hashlib.md5), ("SHA1", hashlib.sha1),
+                            ("SHA256", hashlib.sha256), ("SHA512", hashlib.sha512)):
+              rl.append(titulo + ":")
+              for rel2, cp in sorted(files.items()):
+                  b = cp.read_bytes()
+                  rl.append(" %s %16d %s" % (fn(b).hexdigest(), len(b), rel2))
+          (base / "dists/stable/Release").write_text("\n".join(rl) + "\n", encoding="utf-8", newline="\n")
+          print("indice apt regerado para", versao)
+          PYEOF
+          if [ -n "${GPG_PRIVATE_KEY:-}" ]; then
+            export GNUPGHOME="$RUNNER_TEMP/gnupg"
+            mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME"
+            printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
+            gpg --batch --yes --pinentry-mode loopback --clearsign -o site/apt/dists/stable/InRelease site/apt/dists/stable/Release
+            gpg --batch --yes --pinentry-mode loopback --clearsign -o site/apt/dists/stable/Release.gpg site/apt/dists/stable/Release
+            gpg --batch --yes --pinentry-mode loopback --detach-sign -o site/apt/dists/stable/Release.sig site/apt/dists/stable/Release
+          else
+            echo "::warning::GPG_PRIVATE_KEY nao definido; Release do apt sem assinatura"
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add site/apt
+          if git diff --cached --quiet; then
+            echo "site/apt sem mudancas"
+          else
+            git commit -q -m "apt (Pages): Aurora Social $VERSAO (deb no pool)"
+            git push origin HEAD:main
+          fi
