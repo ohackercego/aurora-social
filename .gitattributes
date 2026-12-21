@@ -10,3 +10,5 @@
 # Codigo e documentacao sempre em LF
 *.py text eol=lf
 *.md text eol=lf
+
+site/apt/pool/**/*.deb filter=lfs diff=lfs merge=lfs -text
