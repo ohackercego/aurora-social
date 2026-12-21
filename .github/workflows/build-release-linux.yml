@@ -98,17 +98,18 @@ jobs:
           set -eu
           VERSAO=$(python -c "from aurora_social import VERSAO; print(VERSAO)")
           DEB=$(ls dist-linux/aurora-social_*_amd64.deb)
+          DEB_ABS="$PWD/$DEB"
           # O .deb (215 MB) NAO vai para o git: o limite e 100 MB e este
           # repo (fork publico) nao aceita upload LFS. O indice aponta
           # para o pool do Pages; o binario fica na release e o passo
           # seguinte no VPS espelha o arquivo para o pool servido.
           mkdir -p site/apt/pool/main/a/aurora-social
-          (cd site/apt/pool/main/a/aurora-social && ln -sf "$DEB" "$(basename "$DEB")" 2>/dev/null || true)
-          python3 - <<PYEOF
-          import gzip, hashlib, pathlib, io
+          (cd site/apt/pool/main/a/aurora-social && ln -sf "$DEB_ABS" "$(basename "$DEB_ABS")" 2>/dev/null || true)
+          python3 - "$DEB_ABS" <<PYEOF
+          import gzip, hashlib, pathlib, io, sys
           from datetime import datetime, timezone
           base = pathlib.Path("site/apt")
-          deb = sorted((base / "pool/main/a/aurora-social").glob("aurora-social_*_amd64.deb"))[-1]
+          deb = pathlib.Path(sys.argv[1])
           dados = deb.read_bytes()
           rel = "pool/main/a/aurora-social/" + deb.name
           versao = deb.name.split("_")[1]
