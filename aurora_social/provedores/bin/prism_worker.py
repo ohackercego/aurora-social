@@ -1,6 +1,6 @@
 import ctypes, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
-cand = ["/home/ohackercego/Projetos/TeleZapp/aurora_social/provedores/bin/libprism.so",
+cand = ["/home/ohackercego/Projetos/Aurora Social/aurora_social/provedores/bin/libprism.so",
         os.path.expanduser("~/work/prism-linux-test/lib/libprism.so")]
 caminho = next((c for c in cand if os.path.isfile(c)), None)
 if caminho is None:
