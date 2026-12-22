@@ -22,17 +22,28 @@ LETRA_NORMAL = 100
 SPI_GETSCREENREADER = 0x0046
 
 
-_LEITORES_ATSPI = ("orca", "nvda", "jaws", "speakup", "speech-dispatcher",
-                  "spd-say")
+_LEITORES_ATSPI = ("orca", "nvda", "jaws", "speakup", "linda")
 
-# Processos de leitores de tela no Linux. Não entram speech-dispatcher/spd-say:
-# é o nosso próprio falante, não um leitor que já esteja lendo a interface.
+# O Linda (leitor de tela desta máquina) é um processo Python: o comm dele
+# é "python3". A detecção por processo lê o cmdline quando o comm é
+# genérico — ver _leitor_por_processo. Não confundir com a fala direta por
+# speech-dispatcher, que o Aurora não usa mais (saiu do código): aqui
+# "linda" só marca presença de leitor do sistema para calar a voz própria.
+
+# Processos de leitores de tela no Linux.
 # "linda" é o leitor de tela da sua máquina (Linda, o NVDA do Linux).
 _PROCESSOS_LEITORES = ("orca", "nvda", "jaws", "speakup", "yasr", "linda")
 
+# O Linda roda como "/usr/bin/python3 -I -B /usr/share/linda/linda.py": o
+# comm dele é "python3", então a varredura por comm nunca casa. O cmdline
+# denuncia o leitor do mesmo jeito que o comm denuncia o Orca.
+_LINHA_DE_COMANDO_LEITORES = ("/linda/linda.py", "linda.py",
+                             "/usr/share/linda/", "orca", "linda-keyd")
+
 
 def _leitor_por_processo(proc="/proc"):
-    """No Linux, procura um leitor de tela rodando em /proc/<pid>/comm.
+    """No Linux, procura um leitor de tela rodando em /proc/<pid>/comm
+    (e, para o Linda, em /proc/<pid>/cmdline).
 
     Cobre o caso do Orca ligado sem o barramento AT-SPI anunciado no ambiente
     (ou sem gi disponível): a presença do processo já basta para não dobrar a
@@ -53,6 +64,19 @@ def _leitor_por_processo(proc="/proc"):
                     continue
                 if any(leitor in nome for leitor in _PROCESSOS_LEITORES):
                     return True
+                # comm "python3" pode ser um leitor Python (Linda): o
+                # cmdline é a única prova. Só lê quando o comm é genérico.
+                if nome in ("python3", "python"):
+                    try:
+                        with open(os.path.join(entrada.path, "cmdline"),
+                                  "rb") as f:
+                            linha = f.read(4096).decode(
+                                "utf-8", "replace").lower()
+                    except OSError:
+                        continue
+                    if any(marca in linha
+                           for marca in _LINHA_DE_COMANDO_LEITORES):
+                        return True
     except Exception:
         log.debug("varredura de processos por leitor de tela indisponível",
                   exc_info=True)

@@ -163,6 +163,9 @@ class Camera:
 def listar_telas():
     """[(nome, (x, y, largura, altura))] das telas do Windows: cada uma e,
     havendo mais de uma, tambem todas juntas. Vazio se nao deu para listar."""
+    import sys
+    if sys.platform != "win32":
+        return []
     import ctypes
     from ctypes import wintypes
     telas = []

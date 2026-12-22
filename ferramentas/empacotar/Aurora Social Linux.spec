@@ -14,13 +14,33 @@ datas = [(os.path.join(RAIZ, "aurora_social", "ajuda"), "aurora_social/ajuda"),
          (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
                        "presage-bridge"),
           "aurora_social/provedores/bin"),
+         (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
+                       "libprism.so"),
+          "aurora_social/provedores/bin"),
+         # Worker isolado do Prism + libs irmaas (subprocesso, nao o wx):
+         # sem elas o backend Orca/SpeechDispatcher nao carrega.
+         (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
+                       "prism_worker.py"),
+          "aurora_social/provedores/bin"),
+         (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
+                       "libSRAL.so"),
+          "aurora_social/provedores/bin"),
+         (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
+                       "libSpeechCore.so"),
+          "aurora_social/provedores/bin"),
+         (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
+                       "libUniversalSpeech.so"),
+          "aurora_social/provedores/bin"),
+         (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
+                       "libtolk.so"),
+          "aurora_social/provedores/bin"),
          # libmagic: o banco de assinaturas é lido por neonize/MediaType para
          # classificar a nota de voz; sem ele o upload sobe como documento e
          # o celular nao baixa/toca o audio.
          ("/usr/share/misc/magic.mgc", "magic/libmagic")]
 # No Windows o spec embute o presage-bridge.exe, as DLLs do OpenSSL e as do
 # Windows Hello/JAWS; no Linux o bridge e o ELF acima e a fala vai pelo
-# speech-dispatcher (sem JAWS/NVDA COM).
+# Prism (SDK libprism.so, backend Orca/Speech Dispatcher).
 ICONE = os.path.join(RAIZ, "aurora_social", "imagens", "aurora_social.ico")
 binaries = []
 hiddenimports = []

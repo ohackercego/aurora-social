@@ -70,21 +70,22 @@ cp "$(dirname "$0")/../../README.md" "$RAIZ/usr/share/doc/aurora-social/README.m
 
 # controle
 TAMANHO=$(du -sk "$RAIZ" | cut -f1)
-# O PyInstaller COLLECT embute Python + módulos + .so; só o runtime de fala
-# fica no host (speech-dispatcher é um serviço do sistema). Comentário fora do heredoc.
+# O PyInstaller COLLECT embute Python + módulos + .so; a fala fica no
+# leitor de tela do sistema (NVDA/JAWS no Windows, Linda/Orca no Linux).
+# Comentário fora do heredoc.
 cat > "$RAIZ/DEBIAN/control" <<EOF
 Package: aurora-social
 Version: ${VERSAO}
 Architecture: ${ARQUITETURA}
 Maintainer: Juan Mathews Rebello Santos <contato@juanmathewsrebellosantos.com>
 Installed-Size: ${TAMANHO}
-Depends: speech-dispatcher, speech-dispatcher-espeak-ng, libportaudio2, libmagic1, libgstreamer-plugins-base1.0-0, libxcursor1, libxfixes3, libxi6, libxss1, libdecor-0-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0
+Depends: libportaudio2, libmagic1, libgstreamer-plugins-base1.0-0, libxcursor1, libxfixes3, libxi6, libxss1, libdecor-0-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0
 Section: net
 Priority: optional
 Homepage: https://ohackercego.github.io/aurora-social/
 Description: Cliente de conversa multiprovedor acessível para Linux
  Aurora Social reúne WhatsApp, Telegram, Signal e Discord numa janela só,
- feita para quem usa leitor de tela (NVDA/JAWS no Windows, speech-dispatcher
+ feita para quem usa leitor de tela (NVDA/JAWS no Windows, Linda/Orca
  no Linux).
 EOF
 

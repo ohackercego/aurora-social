@@ -44,7 +44,7 @@ MODULOS = (
     Modulo("signal", "Signal",
            "Conversar pelo Signal: mensagens, grupos, anexos e reações.",
            (), ("aurora_social.provedores.signal",), "",
-           ("presage-bridge", "libcrypto-4-x64")),
+           ("presage-bridge",) + (("libcrypto-4-x64",) if os.name == "nt" else ())),
     Modulo("chamadas_telegram", "Chamadas e chat de voz do Telegram",
            "Ligar e atender chamadas do Telegram e entrar nos chats de voz.",
            ("telegram",),

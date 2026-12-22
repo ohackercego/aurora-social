@@ -494,20 +494,11 @@ class Audio:
 
     @staticmethod
     def _indice(nome, entrada):
-        import sounddevice as sd
-        if not nome:
-            return None
-        try:
-            api = sd.query_hostapis(sd.default.hostapi)
-            for i in api["devices"]:
-                d = sd.query_devices(i)
-                canais = d["max_input_channels" if entrada
-                           else "max_output_channels"]
-                if canais > 0 and d["name"] == nome:
-                    return i
-        except Exception:
-            pass
-        return None
+        # Nome guardado do Windows nao casa no Linux: normaliza p/ o
+        # padrao do sistema (dispositivos.resolver_indice) em vez de
+        # devolver None (device ALSA cru = silencio dos dois lados).
+        from aurora_social.midia import dispositivos
+        return dispositivos.resolver_indice(nome, entrada)
 
     def abrir_microfone(self, nome):
         import sounddevice as sd

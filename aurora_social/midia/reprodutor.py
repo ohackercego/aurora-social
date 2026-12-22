@@ -13,6 +13,8 @@ import os
 import tempfile
 import threading
 
+import numpy as np
+
 from aurora_social.midia.velocidade import Esticador
 
 log = logging.getLogger("aurora_social.reprodutor")
@@ -31,8 +33,7 @@ class _SaidaPorProcesso:
 
     # Ordem de tentativa no Linux/PipeWire: pw-play (PipeWire, sempre
     # presente onde o PipeWire roda) antes de paplay (PulseAudio), e os
-    # players genéricos por último. spd-say NÃO entra: ele sintentiza fala,
-    # não toca mídia — selecionar ele como "player" calava a reprodução.
+    # players genéricos por último.
     PLAYERS = ("pw-play", "paplay", "aplay", "ffplay", "gst-play-1.0",
                "mpv", "cvlc", "xdg-open")
 
@@ -46,18 +47,28 @@ class _SaidaPorProcesso:
     def tocar_arquivo(self, caminho):
         import subprocess
         self.parar()
-        if self.exe == "spd-say":
-            return  # fala não é reprodução de mídia
         if not isinstance(caminho, str) or not os.path.isfile(caminho):
+            log.warning("player do sistema sem arquivo para tocar: %r",
+                        caminho)
             return
         # Popen com lista NÃO precisa de shlex.quote: aspas virariam parte
         # do nome do arquivo e o player diria "arquivo inválido".
+        # Arquivo mono: duplicar para estereo num WAV temporario ANTES
+        # de chamar o player. O pw-play recusa --channels 2 em arquivo
+        # de 1 canal ("given channels (2) don't match file channels
+        # (1)") e, cru, o PipeWire liga so o FL do sink. Convertendo
+        # para 2 canais, o fallback toca nos dois lados como a
+        # PortAudio (_callback) ja faz.
+        caminho = _mono_para_estereo(caminho)
+        args = [self.exe, caminho]
         try:
             self._proc = subprocess.Popen(
-                [self.exe, caminho],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except OSError:
-            pass
+                args,
+                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        except OSError as exc:
+            # Antes: pass silencioso — "tocou" sem som e sem rastro no log.
+            log.warning("player do sistema %s não iniciou: %s",
+                        self.exe, exc)
 
     def parar(self):
         if self._proc is not None:
@@ -67,6 +78,33 @@ class _SaidaPorProcesso:
                 pass
             self._proc = None
 
+    def concluiu(self):
+        """True se o player do sistema já saiu (tocou até o fim)."""
+        return self._proc is not None and self._proc.poll() is not None
+
+    def ativa(self):
+        """True se o player do sistema ainda está vivo (tocando/pausado)."""
+        return self._proc is not None and self._proc.poll() is None
+
+    def pausar(self):
+        """Pausa de verdade: sinaliza o player (SIGSTOP) em vez de só
+        marcar estado — antes o processo seguia tocando e só o flag
+        _tocando mudava, então o botão 'pausar' não tinha efeito."""
+        import signal
+        if self._proc is not None and self._proc.poll() is None:
+            try:
+                self._proc.send_signal(signal.SIGSTOP)
+            except (OSError, ValueError):
+                pass
+
+    def retomar(self):
+        import signal
+        if self._proc is not None and self._proc.poll() is None:
+            try:
+                self._proc.send_signal(signal.SIGCONT)
+            except (OSError, ValueError):
+                pass
+
     def close(self):
         self.parar()
 
@@ -74,6 +112,29 @@ class _SaidaPorProcesso:
         # sounddevice.OutputStream tem start/stop/close/active; o fallback
         # implementa os essenciais e devolve False/None para o resto.
         return lambda *a, **k: False
+
+
+def _mono_para_estereo(caminho):
+    """Se o arquivo for mono, devolve um WAV estereo temporario com o
+    canal duplicado; senao devolve o caminho como esta. Falha em
+    silencio (devolve o original) se nao der para converter."""
+    try:
+        import soundfile as sf
+        info = sf.info(caminho)
+        if info.channels != 1:
+            return caminho
+        dados, taxa = sf.read(caminho, always_2d=True)
+        if dados.shape[1] != 1:
+            return caminho
+        import tempfile
+        fd, destino = tempfile.mkstemp(".wav", "mono2est-")
+        os.close(fd)
+        estereo = np.repeat(dados, 2, axis=1)[:, :2].astype("float32")
+        sf.write(destino, estereo, taxa, subtype="PCM_16")
+        return destino
+    except Exception:
+        log.debug("nao consegui duplicar mono para estereo", exc_info=True)
+        return caminho
 
 
 def decodificar_para_wav(caminho, pasta=None):
@@ -177,10 +238,24 @@ class Reprodutor:
         import shutil
         import sounddevice as sd
         from aurora_social.midia import dispositivos
+        # Linux/PipeWire: abrir o stream no device ALSA cru (índice do
+        # sounddevice) ignora o sink padrão do PipeWire e falha com
+        # -9985 quando o fone USB está como padrão — o som ia para o
+        # device errado ou para lugar nenhum. No ALSA/PipeWire o device
+        # padrão já roteia para o sink atual (fone USB incluso); só fixar
+        # device quando a pessoa escolheu um explicitamente.
+        dispositivo = dispositivos.indice_da_saida()
+        # Nao forcar None: indice_da_saida() ja resolve "Padrao" para o
+        # Default Sink PulseAudio no Linux (ver dispositivos); passar
+        # None volta ao default ALSA cru e o som some do fone.
+        # Stream sempre estereo no Linux: arquivo mono duplicado nos
+        # dois lados pelo callback (ver _callback); abrir com o numero
+        # de canais do arquivo ligava so o FL do sink.
+        canais_stream = 2 if os.name != "nt" else canais
         try:
-            return sd.OutputStream(samplerate=taxa, channels=canais,
+            return sd.OutputStream(samplerate=taxa, channels=canais_stream,
                                    dtype="float32", callback=callback,
-                                   device=dispositivos.indice_da_saida())
+                                   device=dispositivo)
         except Exception as exc:
             # No Linux o PortAudio pode falhar por dispositivo ocupado ou
             # servidor de som indisponível. Tocar pelo player do sistema
@@ -236,7 +311,24 @@ class Reprodutor:
 
     @property
     def tocando(self):
+        if isinstance(getattr(self, "_saida", None), _SaidaPorProcesso):
+            # No fallback por processo quem manda é o player do sistema:
+            # se ele saiu, terminou; se está parado (SIGSTOP), não está
+            # tocando. Sem isto _tocando ficava True para sempre e o
+            # botão nunca voltava de "Pausar" para "Reproduzir".
+            return bool(self._tocando and self._saida.ativa()
+                        and not self._saida.concluiu())
         return self._tocando
+
+    @property
+    def terminou_real(self):
+        """True quando a reprodução acabou de verdade (inclusive no
+        fallback por processo, onde _callback nunca roda e terminou
+        ficaria False para sempre)."""
+        if getattr(self, "terminou", False):
+            return True
+        saida = getattr(self, "_saida", None)
+        return isinstance(saida, _SaidaPorProcesso) and saida.concluiu()
 
     # ---------------------------------------------------------- controles
     def tocar(self):
@@ -256,9 +348,15 @@ class Reprodutor:
                 caminho = getattr(self._arq, "name", None)
                 if isinstance(caminho, str):
                     self._saida.tocar_arquivo(caminho)
+        elif isinstance(self._saida, _SaidaPorProcesso):
+            # Retomada após pausar(): o processo do player estava parado
+            # com SIGSTOP e precisa voltar; sem isto o botão só muda o flag.
+            self._saida.retomar()
 
     def pausar(self):
         self._tocando = False
+        if isinstance(getattr(self, "_saida", None), _SaidaPorProcesso):
+            self._saida.pausar()
 
     def alternar(self):
         if self._tocando:
@@ -317,6 +415,13 @@ class Reprodutor:
                 return
             n = len(dados)
             if n:
+                if dados.shape[1] < saida.shape[1]:
+                    # Arquivo mono num stream estereo: duplicar o canal.
+                    # Sem isto so o esquerdo soava (o direito ficava zerado
+                    # pelo fill(0) do inicio do callback).
+                    dados = np.repeat(dados, saida.shape[1], axis=1)[:, :saida.shape[1]]
+                elif dados.shape[1] > saida.shape[1]:
+                    dados = dados[:, :saida.shape[1]]
                 saida[:n] = dados if self.volume == 1.0 \
                     else dados * self.volume
             if fim:

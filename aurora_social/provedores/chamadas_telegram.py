@@ -191,9 +191,16 @@ def _abrir_microfone(nome, taxa, amostras):
 
 def _escolher(dispositivos, nome):
     """O dispositivo com esse nome (o Windows corta os nomes que a janela de
-    dispositivos mostra, entao vale tambem o nome que comeca igual); senao o
-    primeiro (o padrao do Windows)."""
+    dispositivos mostra, entao vale tambem o nome que comeca igual).
+
+    Nome guardado que NAO existe nesta maquina (ex.: 'Fuxi-H3: USB
+    Audio (hw:2,0)' do Windows no Linux) devolve None = padrao do
+    sistema na NTgCalls, em vez do primeiro da lista (mic errado =
+    pessoa nao ouve / nao ouvimos).
+    """
     if not dispositivos:
+        return None
+    if not nome:
         return None
     for d in dispositivos:
         if d.title == nome:
@@ -202,7 +209,9 @@ def _escolher(dispositivos, nome):
     for d in dispositivos:
         if parecem_o_mesmo(nome, d.title):
             return d
-    return dispositivos[0]
+    log.info("dispositivo guardado %r nao existe aqui; usando o padrao "
+             "do sistema", nome)
+    return None
 
 
 class ChamadasTelegram:
@@ -903,7 +912,10 @@ class ChamadasTelegram:
             if c.estado == ch.CHAMANDO and motivo == ch.FALHA and \
                     type(e).__name__ == "Exception":
                 motivo = ch.CANCELADA
-            log.warning("chamada falhou: %s (%s)", type(e).__name__, motivo)
+            # Traceback completo: sem ele, uma AttributeError de API
+            # (ex.: CallConfig/RecordStream do py-tgcalls) soa como
+            # "chamada falhou" e nao da para diagnosticar.
+            log.exception("chamada falhou: %s (%s)", type(e).__name__, motivo)
             self._mudar(chat_id, ch.ENCERRADA, motivo, erro)
             try:
                 await self.app.leave_call(chat_id)

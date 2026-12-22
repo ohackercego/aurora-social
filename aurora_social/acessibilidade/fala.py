@@ -44,14 +44,126 @@ def _leitor_do_sistema():
         return False
 
 
+class _PrismLinux:
+    """Backend de fala direta no Linux via SDK Prism (libprism.so).
+
+    A lib roda num SUBPROCESSO dedicado: inicializar o GObject dela dentro
+    do processo do wx abortava o app (gvaluetypes). Aqui o pai manda as
+    falas por stdin e o filho fala pelo backend do sistema (Orca /
+    Speech Dispatcher). Sem spd-say direto nem accessible_output2.
+    Qualquer falha => indisponivel, sem quebrar o app.
+    """
+
+    def __init__(self):
+        self._proc = None
+        self._tentou = False
+        self._motivo = ""
+
+    def _caminho_worker(self):
+        # o worker mora junto da libprism embutida ou no SDK local (dev)
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        home = os.path.expanduser("~")
+        for cand in (
+            os.path.join(aqui, "..", "provedores", "bin", "prism_worker.py"),
+            "/tmp/prism_speak_worker.py",
+            os.path.join(home, "work", "prism-linux-test", "prism_worker.py"),
+        ):
+            if os.path.isfile(cand):
+                return cand
+        return None
+
+    def _subir(self):
+        if self._proc is not None and self._proc.poll() is None:
+            return True
+        if self._tentou:
+            return False
+        self._tentou = True
+        worker = self._caminho_worker()
+        if worker is None:
+            self._motivo = "worker do Prism nao encontrado"
+            log.info("fala pelo Prism indisponivel: %s", self._motivo)
+            return False
+        try:
+            import subprocess
+            import sys as _sys
+            env = dict(os.environ)
+            for d in (os.path.dirname(worker),
+                      os.path.join(os.path.dirname(worker), "lib"),
+                      os.path.join(os.path.dirname(worker), "lib64"),
+                      os.path.join(os.path.dirname(worker), "..", "lib64")):
+                if os.path.isdir(d):
+                    env["LD_LIBRARY_PATH"] = d + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+            self._proc = subprocess.Popen(
+                [_sys.executable, worker],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL, text=True, env=env, bufsize=1)
+            linha = self._proc.stdout.readline() if self._proc.stdout else ""
+            if not linha.startswith("INIT_RC"):
+                self._motivo = "worker sem INIT_RC: %r" % linha.strip()
+                log.info("fala pelo Prism indisponivel: %s", self._motivo)
+                self._tentou = False
+                self._proc = None
+                return False
+            log.info("fala pelo Prism (Linux): worker pronto")
+            return True
+        except Exception as e:
+            self._motivo = "erro ao subir o worker do Prism: %r" % (e,)
+            log.info("fala pelo Prism indisponivel: %s", self._motivo)
+            return False
+
+    def disponivel(self):
+        return self._subir()
+
+    def falar(self, texto, interromper=False):
+        if not self._subir():
+            return False
+        try:
+            self._proc.stdin.write("FALAR\t%s\t%s\n" % (
+                "1" if interromper else "0", texto.replace("\n", " ")))
+            self._proc.stdin.flush()
+            return True
+        except Exception as e:
+            log.warning("erro ao falar pelo Prism: %r", e)
+            self._proc = None
+            self._tentou = False
+            return False
+
+    def parar(self):
+        try:
+            if self._proc is not None and self._proc.poll() is None:
+                self._proc.stdin.write("PARAR\n")
+                self._proc.stdin.flush()
+        except Exception:
+            pass
+
+
+_prism_global = None   # backend Prism unico, pre-inicializado
+
+
+def pre_inicializar_prism():
+    """Inicializa o Prism na main thread ANTES do wx.App(False).
+
+    A libprism toca o GObject do GTK: inicializar depois que o wx ja
+    subiu os tipos aborta o processo (gvaluetypes). Chamado no inicio
+    do __main__; fora da main thread e' no-op."""
+    global _prism_global
+    if sys.platform == "win32":
+        return False
+    if threading.current_thread() is not threading.main_thread():
+        return False
+    if _prism_global is None:
+        _prism_global = _PrismLinux()
+    return _prism_global.disponivel()
+
+
 class Fala:
     def __init__(self):
         self.lib = None          # DLL do NVDA
         self.motivo = ""
         self._jaws_local = threading.local()   # um objeto COM por thread
         self._jaws_motivo = ""
-        self.leitor = ""         # "nvda", "jaws" ou "spd": o da ultima fala
-        self._spd = None         # processo da fala no Linux (speech-dispatcher)
+        self._prism = None       # backend Prism (Linux), sob demanda
+        self.leitor = ""         # "nvda", "jaws" ou "prism": o da ultima fala
         self._carregar()
 
     def _carregar(self):
@@ -118,66 +230,42 @@ class Fala:
         self._jaws_local.obj = obj
         return obj
 
-    def _leitor_ativo(self):
-        """("nvda", None), ("jaws", objeto), ("spd", None) ou (None, None).
+    def _prism_disponivel(self):
+        if sys.platform == "win32":
+            return False
+        global _prism_global
+        if self._prism is None:
+            if _prism_global is None:
+                _prism_global = _PrismLinux()
+            self._prism = _prism_global
+        return self._prism.disponivel()
 
-        No Linux, com leitor do sistema ativo, devolve sempre (None, None):
-        nem NVDA/JAWS com estado preso, nem o spd-say cacheado podem falar
-        por cima do Orca. A checagem é feita a cada chamada.
+    def _leitor_ativo(self):
+        """("nvda", None), ("jaws", objeto), ("prism", backend) ou (None, None).
+
+        Ordem: NVDA -> JAWS -> Prism (Linux) -> guarda do sistema.
+        Como NVDA/JAWS nao existem no Linux, na pratica o Prism e a fala
+        direta (ponte para o Orca/Speech Dispatcher do sistema, sem
+        duplicar). Sem Prism, vale o comportamento antigo: com leitor do
+        sistema ativo, cala. A checagem e feita a cada chamada.
         """
-        if _leitor_do_sistema():
-            log.info("leitor de tela do sistema ativo (Linux): fala direta "
-                     "desligada para não duplicar a voz")
+        if sys.platform != "win32" and _leitor_do_sistema() and \
+                not self._prism_disponivel():
+            log.info("leitor de tela do sistema ativo (Linux) e sem Prism: "
+                     "fala direta desligada para nao duplicar a voz")
             return None, None
         if self._nvda_ativo():
             return "nvda", None
         obj = self._jaws()
         if obj is not None:
             return "jaws", obj
-        if self._spd_disponivel():
-            return "spd", None
+        if sys.platform != "win32" and self._prism_disponivel():
+            return "prism", self._prism
+        if _leitor_do_sistema():
+            log.info("leitor de tela do sistema ativo (Linux): fala direta "
+                     "desligada para não duplicar a voz")
+            return None, None
         return None, None
-
-    # ---- speech-dispatcher (Linux)
-    def _spd_disponivel(self):
-        """True se há speech-dispatcher no sistema (spd-say no PATH).
-
-        Se um leitor de tela já está ativo (Orca no Linux), ele já fala o que
-        a interface mostra; falar também pelo SPD duplica a voz.
-        """
-        if self._spd is False:
-            return False
-        if self._spd is None:
-            import shutil
-            self._spd = shutil.which("spd-say") or False
-            if not self._spd:
-                log.info("fala no Linux indisponível: spd-say (speech-dispatcher) não instalado")
-        if self._spd:
-            try:
-                from aurora_social.nucleo.aparencia import leitor_de_tela_ligado
-                if leitor_de_tela_ligado():
-                    log.info("leitor de tela ativo: fala direta desligada (evita dupla voz)")
-                    return False
-            except Exception:
-                pass
-        return bool(self._spd)
-
-    def _falar_spd(self, texto, interromper):
-        """Fala pelo speech-dispatcher sem travar a janela."""
-        import subprocess
-        import shutil
-        if not shutil.which("spd-say"):
-            return False
-        args = ["spd-say", "-w", texto]
-        if interromper:
-            args.insert(1, "-C")        # cancela o que estava falando
-        try:
-            subprocess.Popen(args, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL)
-            return True
-        except OSError as exc:
-            log.warning("erro ao falar pelo speech-dispatcher: %s", exc)
-            return False
 
     def ativa(self):
         return self._leitor_ativo()[0] is not None
@@ -185,11 +273,9 @@ class Fala:
     def falar(self, texto, interromper=False):
         if not texto:
             return False
-        # Guarda publica: mesmo que alguém chame falar() direto (ou um leitor
-        # tenha ligado depois da última checagem), no Linux com Orca ativo a
-        # voz do sistema já fala a interface — a nossa ficaria dobrada.
-        if _leitor_do_sistema():
-            return False
+        # Sem guarda publica de leitor_do_sistema: no Linux a fala agora
+        # sai pelo Prism (ponte para o leitor/sintetizador do sistema),
+        # entao nao duplica. _leitor_ativo decide a cada chamada.
         leitor, obj = self._leitor_ativo()
         if leitor is None:
             return False
@@ -197,12 +283,12 @@ class Fala:
             self.leitor = leitor
             log.info("fala pelo %s", leitor.upper())
         try:
+            if leitor == "prism":
+                return bool(obj.falar(texto, bool(interromper)))
             if leitor == "nvda":
                 if interromper:
                     self.lib.nvdaController_cancelSpeech()
                 return self.lib.nvdaController_speakText(texto) == 0
-            if leitor == "spd":
-                return self._falar_spd(texto, bool(interromper))
             # os espacos no comeco evitam que o JAWS corte o inicio da frase
             return bool(obj.SayString("      %s" % texto, bool(interromper)))
         except Exception as e:
@@ -477,8 +563,9 @@ def bipe(tipo="nova", valor=None, servico="", topo=False, volume=None):
                          args=(tipo, caminho, espelhar, volume),
                          daemon=True).start()
         return
-    if winsound is None and _indice_dos_avisos() is None:
-        return
+    # No Linux (sem winsound) o som padrão toca pelo fluxo de avisos:
+    # antes, `winsound is None and _indice... is None` fazia return aqui e
+    # nenhum bip/enviada/nova soava. _tocar decide o device (None = padrão).
     threading.Thread(target=_tocar, args=(tom_padrao(tipo), volume),
                      daemon=True).start()
 
@@ -595,8 +682,10 @@ def _tocar(tipo, volume=None):
     ganho = _ganho(volume)
     try:
         dispositivo = _indice_dos_avisos()
-        # o Beep do Windows nao tem volume: abaixo de 100% toca pelo fluxo
-        if dispositivo is not None or ganho < 1.0:
+        # o Beep do Windows nao tem volume: abaixo de 100% toca pelo fluxo.
+        # No Linux (sem winsound) toca sempre pelo fluxo, com device=None
+        # seguindo o sink padrao resolvido em dispositivos.
+        if dispositivo is not None or ganho < 1.0 or winsound is None:
             _tocar_pelo_fluxo(_onda(notas), TAXA_SINTETICA, dispositivo,
                               ganho)
             return
@@ -688,6 +777,8 @@ class _SaidaDosAvisos:
 
     def _abrir(self, dispositivo):
         import sounddevice as sd
+        # Nao anular: o indice ja vem resolvido (Default Sink PulseAudio
+        # no Linux); device=None voltaria ao default ALSA cru.
         parametros = dict(
             samplerate=TAXA_DOS_AVISOS, channels=CANAIS_DOS_AVISOS,
             dtype="float32", device=dispositivo, callback=self._callback)

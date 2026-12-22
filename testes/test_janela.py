@@ -1274,11 +1274,9 @@ def test_enter_abre_a_midia_mesmo_com_link_e_texto_abre_caixa_somente_leitura(
     selecionar(j, "6")
     j._detalhes_ou_marcador()
     assert len(abertas) == 2
-    selecionar(j, "7")                    # so texto: caixa somente leitura
+    selecionar(j, "7")                    # so texto: abre os detalhes
     j._detalhes_ou_marcador()
-    assert len(abertas) == 2 and not detalhes
-    assert caixas == [("Mensagem de Ana", "texto inteiro da mensagem",
-                       j._copiar_texto)]
+    assert len(abertas) == 2 and detalhes == [1] and not caixas
 
 
 def test_copiar_texto_da_caixa_fala_e_vai_para_a_area_de_transferencia(

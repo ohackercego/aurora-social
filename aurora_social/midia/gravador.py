@@ -22,6 +22,8 @@ import threading
 import time
 from dataclasses import dataclass
 
+import numpy as np
+
 log = logging.getLogger("aurora_social.gravador")
 
 TAXA = 48000                 # taxa do Opus: a unica que o cabecalho Ogg usa
@@ -83,11 +85,22 @@ class FonteMicrofone:
             raise ErroGravacao(
                 "Não encontrei nenhum microfone. Conecte um microfone ou "
                 "ative um nas configurações de som do Windows.")
+        # Prova as taxas comuns (comeca pela do dispositivo) e cai para
+        # mono se o estereo nao abrir: o Fuxi-H3 so aceita 48000/1 e o
+        # check com 2 canais falhava antes de qualquer tentativa util.
+        padrao = int(info.get("default_samplerate") or TAXA)
+        candidatas = []
+        for taxa_c in (padrao, TAXA, 44100, 22050, 16000):
+            if taxa_c not in candidatas:
+                candidatas.append(taxa_c)
+        max_canais = int(info.get("max_input_channels", 1) or 1)
+        ordem_canais = ((2, 1) if (estereo and max_canais >= 2) else (1, 2))
+        ordem_canais = tuple(c for c in dict.fromkeys(ordem_canais)
+                               if c <= max_canais) or (1,)
         taxa = None
-        canais = 2 if estereo and int(
-            info.get("max_input_channels", 1) or 1) >= 2 else 1
-        for tentados in ((2, 1) if canais == 2 else (1,)):
-            for candidata in (TAXA, int(info["default_samplerate"])):
+        canais = ordem_canais[0]
+        for tentados in ordem_canais:
+            for candidata in candidatas:
                 try:
                     sd.check_input_settings(device=dispositivo,
                                             samplerate=candidata,
@@ -224,11 +237,63 @@ class FonteSomInterno:
                 "o som do computador. No PipeWire, o monitor aparece como "
                 "fonte .monitor da saída padrão.")
         alvo = None
-        if escolhida:
+        # 1) Sink padrao do PipeWire (Default Sink -> seu .monitor):
+        #    e o que a pessoa ouve agora (fone USB incluso).
+        try:
+            idx_sink = dispositivos.indice_da_saida()
+            nome_sink = (devs[idx_sink]["name"]
+                         if idx_sink is not None and idx_sink < len(devs)
+                         else "")
+        except Exception:
+            nome_sink = ""
+        if nome_sink and nome_sink != "Default Sink":
+            for d in candidatos:
+                if dispositivos.parecem_o_mesmo(nome_sink, d["name"]) or \
+                        nome_sink in d["name"]:
+                    alvo = d
+                    break
+        if alvo is None and nome_sink == "Default Sink":
+            # Default Sink e o padrao do PipeWire ESTE momento (fone USB):
+            # o monitor dele e o .monitor cujo nome comeca com a saida
+            # USB/PCI do sink padrao, nao o primeiro da lista.
+            try:
+                import subprocess as _sp
+                saida_padrao = _sp.run(
+                    ["wpctl", "get-volume", "@DEFAULT_SINK@"],
+                    capture_output=True, text=True, timeout=5).stdout
+            except Exception:
+                saida_padrao = ""
+            # wpctl so da volume; o nome vem do pactl/wpctl inspect:
+            alvo = None
+            try:
+                import subprocess as _sp
+                insp = _sp.run(
+                    ["wpctl", "inspect", "@DEFAULT_SINK@"],
+                    capture_output=True, text=True, timeout=5).stdout
+                trecho = ""
+                for linha in insp.splitlines():
+                    if "node.name" in linha:
+                        trecho = linha.split("=", 1)[-1].strip().strip('"')
+                        break
+                if trecho:
+                    for d in candidatos:
+                        if trecho in d["name"] or d["name"].startswith(trecho):
+                            alvo = d
+                            break
+            except Exception:
+                pass
+            if alvo is None:
+                for d in candidatos:
+                    if "usb" in d["name"].lower():
+                        alvo = d
+                        break
+        # 2) Saida escolhida a mao, se casar com um monitor.
+        if alvo is None and escolhida:
             for d in candidatos:
                 if dispositivos.parecem_o_mesmo(escolhida, d["name"]):
                     alvo = d
                     break
+        # 3) Default device do PortAudio (so se for monitor) ou 1o monitor.
         if alvo is None:
             padrao = sd.default.device[0] if sd.default.device else None
             if padrao is not None and padrao < len(devs) and \
@@ -236,6 +301,8 @@ class FonteSomInterno:
                 alvo = devs[padrao]
             else:
                 alvo = candidatos[0]
+        log.info("monitor do som do computador: %s (saida escolhida=%r, "
+                 "sink padrao=%r)", alvo["name"], escolhida, nome_sink)
         self.nome = alvo["name"]
         self.taxa = TAXA
         self.canais = 2 if estereo else 1
@@ -340,11 +407,18 @@ class FonteMista:
         return self._mic is not None
 
     def ler(self):
+        # Microfone PRIMEIRO: ele e a fonte bloqueante curta; o monitor
+        # (loopback) entrega blocos grandes e, se lido antes, atrasa a
+        # mistura e pode estourar o buffer do mic (overflow). Ler o mic
+        # primeiro mantem os dois em passo.
+        if self._mic is not None and self.microfone_ligado:
+            mic = self._mic.ler()
+        else:
+            mic = None
+            if self._mic is not None:
+                self._mic.ler()   # segue lendo e descartando (sem acumular)
         som = self._som.ler()
-        if self._mic is None:
-            return som
-        mic = self._mic.ler()
-        if not self.microfone_ligado:
+        if mic is None:
             return som
         return misturar(som, mic, self._mic.taxa)
 
@@ -632,9 +706,23 @@ def converter_m4a(wav, destino, kbps=None):
 
 
 def aplicar_ganho(bloco, ganho):
-    """Volume da gravacao: multiplica e limita a -1..1 (sem estourar)."""
+    """Volume da gravação: multiplica e limita a -1..1 (sem estourar).
+
+    Com ganho > 1 o clip duro (np.clip) achata o pico em quadrado — é o
+    "estourado" que se ouve. A cabeça (headroom) segura o teto em ~89%
+    (-1 dBFS) e usa soft-clip tanh suave em vez de corte seco: o que passa
+    do teto comprime em vez de achatar.
+    """
     import numpy as np
-    return np.clip(bloco * ganho, -1.0, 1.0).astype("float32")
+    x = np.asarray(bloco, dtype="float32") * float(ganho)
+    teto = 0.89
+    # Soft-clip suave acima do teto: tanh comprime sem criar harmônica dura.
+    excesso = np.abs(x) > teto
+    if np.any(excesso):
+        acima = np.abs(x[excesso]) - teto
+        comprimido = teto + (1.0 - teto) * np.tanh(acima / (1.0 - teto))
+        x[excesso] = np.sign(x[excesso]) * comprimido
+    return np.clip(x, -1.0, 1.0).astype("float32")
 
 
 def _mono(bloco):

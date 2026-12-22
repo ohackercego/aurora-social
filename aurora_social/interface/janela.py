@@ -808,6 +808,57 @@ def _abrir_no_sistema(caminho, falar=None):
     return False
 
 
+
+_alt_keycodes_cache = None
+
+
+def _alt_keycodes():
+    """Keycodes do Alt_L/Alt_R neste X (via keysym 65513/65514)."""
+    global _alt_keycodes_cache
+    if _alt_keycodes_cache is not None:
+        return _alt_keycodes_cache
+    codes = []
+    try:
+        from Xlib import display as _disp
+        d = _disp.Display()
+        try:
+            for ks in (65513, 65514):   # XK_Alt_L, XK_Alt_R
+                try:
+                    kc = d.keysym_to_keycode(ks)
+                except Exception:
+                    kc = 0
+                if kc:
+                    codes.append(kc)
+        finally:
+            d.close()
+    except Exception:
+        codes = [64, 108]
+    _alt_keycodes_cache = tuple(codes) or (64, 108)
+    return _alt_keycodes_cache
+
+
+def _alt_fisicamente_pressionado():
+    """True se o Alt esta pressionado AGORA (XQueryKeymap).
+
+    O wx nao entrega isso de forma confiavel no GTK (o keydown do Alt
+    nao chega como 306/307 e o GetKeyState mente). O keymap cru pode
+    vir com bits sujos de sintese (xdotool): so volta True com o
+    keycode exato do Alt neste display pressionado.
+    """
+    try:
+        from Xlib import display as _disp
+        d = _disp.Display()
+        try:
+            vetor = bytes(d.query_keymap())
+        finally:
+            d.close()
+        for kc in _alt_keycodes():
+            if kc < len(vetor) and (vetor[kc] & 1):
+                return True
+        return False
+    except Exception:
+        return False
+
 class Janela(wx.Frame):
     def __init__(self, cfg, banco, barramento):
         super().__init__(None, title=NOME, size=(1000, 700))
@@ -1065,10 +1116,30 @@ class Janela(wx.Frame):
             self.Bind(wx.EVT_ICONIZE, self._ao_minimizar)
         if hasattr(wx, "EVT_ACTIVATE"):
             self.Bind(wx.EVT_ACTIVATE, self._ao_ativar)
-        self._teclas_alt = tuple(x for x in (
-            getattr(wx, "WXK_ALT", None), getattr(wx, "WXK_MENU", None))
-            if x is not None)
+        # Só o Alt esquerdo/direito (WXK_ALT) abre o menu de barra. A tecla
+        # Aplicativos (WXK_MENU) NÃO entra aqui: ela tem de abrir o menu de
+        # contexto do item em foco (WXK_WINDOWS_MENU no treinamento, e o
+        # objeto-foco via EVT_CONTEXT_MENU). Incluir WXK_MENU fazia a
+        # Aplicativos abrir o menu Alt por cima do contexto.
+        # So o Alt de verdade: WXK_ALT (307) + brutos X11 65511..65514.
+        # 315/317 sao WXK_UP/WXK_DOWN (setas!) e 65362/65364/65367 os
+        # brutos delas -- inclui-los fazia QUALQUER seta abrir o menu.
+        self._teclas_alt = tuple(dict.fromkeys(
+            x for x in (getattr(wx, "WXK_ALT", None), 307,
+                        65511, 65512, 65513, 65514)
+            if x is not None))
         self._alt_soltvel = False
+        self._alt_com_outra_tecla = False   # outra tecla veio com o Alt
+        self._alt_travada_por_f4 = False    # Alt+F4 ja disparou: nao reabrir
+        # Posicao do Alt via XQueryKeymap (independe do wx entregar o
+        # keydown/keyup): o timer abaixo so abre se o Alt tiver voltado
+        # a solto E nenhuma outra tecla tiver vindo junto.
+        self._alt_posicao = False            # Alt fisicamente pressionado?
+        self._alt_t = 0.0                    # quando armou (monotonic)
+        self._timer_alt = None
+        if hasattr(wx, "Timer"):
+            self._timer_alt = wx.Timer(self)
+            self.Bind(wx.EVT_TIMER, self._alt_timer, self._timer_alt)
         self.Bind(wx.EVT_CHAR_HOOK, self._char_hook)
         if hasattr(wx, "EVT_KEY_UP"):
             self.Bind(wx.EVT_KEY_UP, self._tecla_soltou)
@@ -1200,7 +1271,8 @@ class Janela(wx.Frame):
         item(m_msg, "copiar_ia", "Copiar a transcrição ou descrição")
         item(m_msg, "transcrever_descrever",
              "Transcrever o áudio ou descrever a mídia selecionada")
-        item(m_msg, "detalhes", "&Detalhes\tAlt+Enter")
+        item(m_msg, "detalhes",
+             "&Detalhes\tAlt+Enter" if plataforma.WIN else "&Detalhes\tCtrl+Enter")
         item(m_msg, "editar_msg", "Edi&tar mensagem	F2")
         item(m_msg, "reagir", "Re&agir à mensagem...\tCtrl+Shift+G")
         item(m_msg, "inserir_emoji", "Inserir e&moji...\tCtrl+.")
@@ -2258,6 +2330,21 @@ class Janela(wx.Frame):
         self.lista_conv.Bind(wx.EVT_CONTEXT_MENU, seguro(self._menu_conversa))
         self.lista_msgs.Bind(wx.EVT_CONTEXT_MENU, seguro(self._menu_mensagem))
         self.lista_msgs.Bind(wx.EVT_KEY_DOWN, self._tecla_mensagens)
+        # Enter no GTK/ListCtrl gera ATIVACAO do item
+        # (EVT_LIST_ITEM_ACTIVATED), nao um KEY_DOWN tratavel: e por essa
+        # via que o Enter nao fazia nada no Linux. O guarda de foco ia no
+        # lambda: quando o FindFocus() nao era a lista (foco entre o
+        # controle nativo e o objeto Python), a acao era descartada.
+        def _ativar_msgs(e, _self=self):
+            # A ativacao e' SEMPRE da propria lista: o objeto do evento
+            # e a prova, sem depender de FindFocus() (que no GTK pode
+            # nao ser o mesmo objeto Python da lista).
+            alvo = e.GetEventObject() if hasattr(e, "GetEventObject") else None
+            if alvo is _self.lista_msgs:
+                _self._detalhes_ou_marcador()
+        self.lista_msgs.Bind(
+            getattr(wx, "EVT_LIST_ITEM_ACTIVATED", wx.EVT_LISTBOX),
+            seguro(_ativar_msgs))
         self.lista_msgs.Bind(wx.EVT_CHAR, self._digitou_na_lista)
         self.lista_conv.Bind(wx.EVT_CHAR, self._digitou_na_lista)
         self.lista_msgs.Bind(wx.EVT_LISTBOX, seguro(self._ao_selecionar))
@@ -2411,7 +2498,7 @@ class Janela(wx.Frame):
         lista e os detalhes: abrir ou reproduzir, baixar ou salvar, copiar e
         a inteligencia artificial (sem o "de novo", que fica no menu)."""
         acoes = self._opcoes_midia(x)
-        if acoes and self.audio is not None and self.audio[0] == x.chave                 and not self.audio[1].terminou:
+        if acoes and self.audio is not None and self.audio[0] == x.chave                 and not self.audio[1].terminou_real:
             # este audio e o que esta tocando: o botao pausa (ou continua),
             # como o Enter na mesma mensagem, em vez de recomecar
             acoes[0] = ("Pausar" if self.audio[1].tocando else "Continuar",
@@ -7862,8 +7949,13 @@ class Janela(wx.Frame):
 
     def _ao_ativar(self, evento):
         """A janela voltou ao foco: o que chegou na conversa aberta enquanto
-        ela estava sem foco passa a contar como lido, tambem no celular."""
+        ela estava sem foco passa a contar como lido, tambem no celular.
+        Ao SAIR da janela, cancela a intencao do Alt: o KEY_UP que
+        chegaria aqui abriria o menu por cima da outra janela."""
         evento.Skip()
+        if not bool(evento.GetActive()):
+            self._alt_soltvel = False
+            self._alt_com_outra_tecla = False
         self._online_janela(bool(evento.GetActive()))
         if evento.GetActive():
             self._avisar_leitura_pendente()
@@ -8402,6 +8494,16 @@ class Janela(wx.Frame):
         p = self.contas.provedor(conta_id) if self.contas else None
         if p is not None and getattr(p, "suporta_chamadas", False):
             return p
+        # Sem isto o clique morria em silencio: o servico nao tem motor
+        # de chamada neste Linux/build. O log diz qual e o caso.
+        servico = getattr(p, "conta", None)
+        servico = getattr(servico, "servico", type(p).__name__ if p else "nenhum")
+        if p is None:
+            log.info("chamada (%s): sem provedor para a conta", conta_id)
+        else:
+            log.info("chamada (%s/%s): motor indisponivel neste Linux/build "
+                     "(Windows: meowcaller dos testes; Telegram: pytgcalls)",
+                     servico, conta_id)
         return None
 
     def _dispositivos_da_chamada(self):
@@ -8463,8 +8565,18 @@ class Janela(wx.Frame):
         p = self._provedor_de_chamada(conv.conta_id)
         if p is None:
             bipe("erro")
-            self.fala.falar("Esta conta ainda não faz chamadas de voz.",
-                            interromper=True)
+            prov = self.contas.provedor(conv.conta_id) if self.contas else None
+            servico = getattr(getattr(prov, "conta", None), "servico", "")
+            if servico == "whatsapp":
+                msg = ("As chamadas do WhatsApp não estão disponíveis "
+                       "neste Linux: a biblioteca neonize daqui não tem "
+                       "o motor de chamadas (meowcaller).")
+            elif servico == "telegram":
+                msg = ("As chamadas do Telegram não ligaram: o motor "
+                       "(pytgcalls) não ficou pronto nesta sessão.")
+            else:
+                msg = "Esta conta ainda não faz chamadas de voz."
+            self.fala.falar(msg, interromper=True)
             return
         if self.estados.get(conv.conta_id) != ev.CONECTADA:
             bipe("erro")
@@ -10189,6 +10301,45 @@ class Janela(wx.Frame):
             return wx.Menu()
         return clonar(orig)
 
+    def _abrir_menu_alt(self):
+        """Abre o menu raiz clonado (Alt sozinho, Linux). True se abriu.
+
+        So com ESTA janela ativa: sem isso, o KEY_UP atrasado de um
+        Alt+Tab/Alt+F4 (que trocou a janela) abria o menu por cima do
+        programa da frente.
+        """
+        if getattr(self, "_menu_popup_ativo", False):
+
+            return False
+        try:
+            if not self.IsActive():
+
+                self._alt_soltvel = False
+                self._alt_com_outra_tecla = False
+                return False
+        except Exception:
+            pass
+        self._menu_popup_ativo = True
+        popup = None
+        try:
+            popup = self._clonar_menu_raiz()
+            # No topo da janela: PopupMenu em (0,0) relativo à janela caía
+            # sob a barra de título no Wayland/X11 e parecia "nada abriu".
+            self.PopupMenu(popup, wx.Point(5, 5))
+
+            return True
+        except Exception:
+            # Antes era log.debug silencioso: "Alt não abre" sem rastro.
+            log.warning("popup do menu Alt falhou", exc_info=True)
+            return False
+        finally:
+            if popup is not None:
+                try:
+                    popup.Destroy()
+                except Exception:
+                    pass
+            self._menu_popup_ativo = False
+
     def _tecla_soltou(self, evt):
         """Alt solto (Linux): abre o menu raiz clonado.
 
@@ -10198,32 +10349,62 @@ class Janela(wx.Frame):
         último, AltDown() continua verdadeiro e o menu não abre.
         """
         k = evt.GetKeyCode()
+        bruto = evt.GetRawKeyCode() if hasattr(evt, "GetRawKeyCode") else None
+
+        # KEYUP code=0 chega p/ QUALQUER tecla no GTK (setas inclusas):
+        # sozinho ele NAO significa "Alt soltado". So codigo de Alt
+        # (307/315/bruto) abre aqui, e ainda assim so com o Alt
+        # fisicamente solto -- code=0 falso assim nao passa.
+        _eh_alt = k in getattr(self, "_teclas_alt", ()) or \
+            bruto in getattr(self, "_teclas_alt", ())
         if getattr(plataforma, "WIN", False) or \
-                k not in getattr(self, "_teclas_alt", ()) or \
+                not _eh_alt or \
                 not getattr(self, "_alt_soltvel", False) or \
-                evt.AltDown() or evt.ControlDown() or evt.ShiftDown():
+                getattr(self, "_alt_com_outra_tecla", False) or \
+                getattr(self, "_alt_travada_por_f4", False) or \
+                (hasattr(evt, "ControlDown") and evt.ControlDown()) or \
+                (hasattr(evt, "ShiftDown") and evt.ShiftDown()) or \
+                (not getattr(plataforma, "WIN", False) and
+                 _alt_fisicamente_pressionado()):
             evt.Skip()
             return
         self._alt_soltvel = False
-        if getattr(self, "_menu_popup_ativo", False):
-            evt.Skip()
-            return
-        self._menu_popup_ativo = True
-        popup = None
-        try:
-            popup = self._clonar_menu_raiz()
-            self.PopupMenu(popup, wx.Point(0, 0))
-        except Exception:
-            log.debug("popup do menu Alt falhou", exc_info=True)
-        finally:
-            if popup is not None:
-                try:
-                    popup.Destroy()
-                except Exception:
-                    pass
-            self._menu_popup_ativo = False
+        self._alt_com_outra_tecla = False
+
+        self._abrir_menu_alt()
         evt.Skip()
 
+    def _alt_timer(self, evt):
+        """Confere a posicao real do Alt e abre se ele soltou sozinho.
+
+        O gesto e' definido por estado, nao por evento isolado: armado
+        no hook, sem outra tecla junto, janela ativa E o Alt
+        fisicamente SOLTO (XQueryKeymap). Enquanto o Alt estiver
+        pressionado, reagenda -- assim Alt+Tab/F4 (Alt ainda apertado)
+        nunca abre o menu no meio da combinacao.
+        """
+        try:
+            if getattr(plataforma, "WIN", False):
+                return
+            if not getattr(self, "_alt_soltvel", False) or \
+                    getattr(self, "_alt_com_outra_tecla", False) or \
+                    getattr(self, "_alt_travada_por_f4", False) or \
+                    getattr(self, "_menu_popup_ativo", False):
+                return
+
+            if _alt_fisicamente_pressionado():
+                timer = getattr(self, "_timer_alt", None)
+                if timer is not None:
+                    try:
+                        timer.Start(40)
+                    except Exception:
+                        pass
+                return
+            self._alt_soltvel = False
+
+            self._abrir_menu_alt()
+        except Exception:
+            pass
     def _char_hook(self, evt):
         """Enter e Esc tratados na janela: o ListBox nao entrega o Enter."""
         self._atividade = time.monotonic()
@@ -10239,13 +10420,63 @@ class Janela(wx.Frame):
             # do Alt, o AltDown() verdadeiro é o próprio Alt pressionado — abrir
             # ali engoliria Alt+letra e Alt+F4. Por isso a intenção é marcada
             # aqui e quem abre é o EVT_KEY_UP (registrado junto do char hook).
+            bruto_hook = evt.GetRawKeyCode() if hasattr(evt, "GetRawKeyCode") else None
+            # (atencao: 317 = WXK_DOWN/seta, NAO "Alt soltado" -- por
+            # isso este ramo nao existe mais; soltar abre por _tecla_soltou
+            # (307) e pelo timer com o Alt fisicamente solto.)
+            pass
             if not getattr(plataforma, "WIN", False) and \
-                    k in getattr(self, "_teclas_alt", ()) and \
+                    (k in getattr(self, "_teclas_alt", ()) or
+                     bruto_hook in getattr(self, "_teclas_alt", ())) and \
                     not (evt.ControlDown() or evt.ShiftDown()):
+                # Alt sozinho: arma. O GTK pode entregar o bruto
+                # (65511/65512) com GetKeyCode()==307. Outra tecla
+                # com Alt cancela; soltar sozinho abre (317/code=0).
                 self._alt_soltvel = True
+
+                self._alt_com_outra_tecla = False
+                self._alt_travada_por_f4 = False
+                self._alt_t = time.monotonic()
+                _tm = getattr(self, "_timer_alt", None)
+                if _tm is not None:
+                    try:
+                        _tm.Start(40)
+                    except Exception:
+                        pass
                 evt.Skip()
                 return
-            if k == getattr(wx, "WXK_F4", None) and evt.AltDown():
+            # Outra tecla QUALQUER com o Alt apertado (Alt+Tab, Alt+F4,
+            # Alt+letra): o gesto deixa de ser "Alt sozinho" nos dois
+            # caminhos (KEY_UP e timer) e a combinacao segue para o
+            # sistema/atalho -- o menu NAO abre.
+            _mods = 0
+            try:
+                _mods = evt.GetModifiers() if hasattr(evt, "GetModifiers") else 0
+            except Exception:
+                _mods = 0
+            # wxMOD_ALT = 1 (o 8 era MOD_META/WIN: nunca casava)
+            _com_alt = evt.AltDown() or (_mods & getattr(wx, "MOD_ALT", 1))
+            if _com_alt and k not in getattr(self, "_teclas_alt", ()) and \
+                    bruto_hook not in getattr(self, "_teclas_alt", ()) and \
+                    not getattr(plataforma, "WIN", False):
+                self._alt_com_outra_tecla = True
+                self._alt_soltvel = False
+                _tm2 = getattr(self, "_timer_alt", None)
+                if _tm2 is not None:
+                    try:
+                        _tm2.Stop()
+                    except Exception:
+                        pass
+                # Alt+Tab/F4/letra: cancela o gesto E deixa o evento
+                # seguir p/ o sistema/atalho -- sem isto o hook
+                # engole a combinacao (o Tab nao troca de janela e o
+                # menu abria ao soltar o Alt). Vale em qualquer foco.
+                evt.Skip()
+                return
+            if k == getattr(wx, "WXK_F4", None) and (evt.AltDown() or _com_alt):
+                self._alt_soltvel = False
+                self._alt_com_outra_tecla = True
+                self._alt_travada_por_f4 = True
                 # Alt+F4 fecha a janela pelo sistema; no Linux o Alt chega
                 # aqui antes e abria o menu. Deixa o evento seguir.
                 evt.Skip()
@@ -10325,15 +10556,33 @@ class Janela(wx.Frame):
                     self._apagar_mensagem()
                     return
             if k in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and sem_mod:
-                if foco is self.lista_conv:
+                alvo = evt.GetEventObject() if hasattr(evt, "GetEventObject") else None
+                if alvo is self.lista_conv or foco is self.lista_conv:
                     self._abrir_selecionada_na_lista()
                     return
-                if foco is self.lista_msgs:
+                if alvo is self.lista_msgs or foco is self.lista_msgs:
                     self._detalhes_ou_marcador()
                     return
                 if foco is self.caixa:
-                    # segue para a caixa, que envia pelo EVT_TEXT_ENTER
+                    # Na caixa o Enter e SOMENTE envio (EVT_TEXT_ENTER).
                     evt.Skip()
+                    return
+            # Ctrl+Enter: gatilho explicito da mensagem selecionada
+            # (detalhes/reproduzir), SEM gate de foco nenhum: a conversa
+            # aberta e o alvo, nao importa onde o foco esta. Com texto
+            # na caixa, envia (e o atalho de envio padrao) -- exceto se
+            # o evento nasceu na LISTA de mensagens (ai age na mensagem).
+            if k in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and \
+                    evt.ControlDown() and not evt.AltDown():
+                alvo_ev = evt.GetEventObject() if hasattr(evt, "GetEventObject") else None
+                if foco is self.caixa and alvo_ev is not self.lista_msgs and \
+                        (self.caixa.GetValue() or "").strip():
+                    self._enviar_texto()
+                    return
+                if self.atual is not None:
+                    log.info("Ctrl+Enter: detalhes/reproduzir (foco=%r)",
+                             type(foco).__name__ if foco is not None else None)
+                    self._detalhes_ou_marcador()
                     return
         except Exception:
             log.error("erro no teclado:\n%s", traceback.format_exc())
@@ -10402,6 +10651,13 @@ class Janela(wx.Frame):
                 (evt.ShiftDown() or evt.ControlDown()) and not evt.AltDown():
             canon = nucleo_atalhos.montar(evt.ControlDown(), False,
                                           evt.ShiftDown(), "Enter")
+            # Ctrl+Shift+Enter (atalho "detalhes" escolhido): abre os
+            # detalhes em vez de quebrar a linha -- so com Shift, p/ o
+            # padrao Ctrl+Enter seguir sendo o ENVIO nesta via.
+            if evt.ControlDown() and evt.ShiftDown() and \
+                    self.atalhos.efetivo("detalhes") == canon:
+                self._detalhes_ou_marcador()
+                return
             if canon == self.atalhos.efetivo("enviar_msg"):
                 self._enviar_texto()
             else:
@@ -10571,6 +10827,13 @@ class Janela(wx.Frame):
         return None
 
     def _tecla_mensagens(self, evt):
+        if evt.GetKeyCode() in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and \
+                not evt.AltDown():
+            # Enter (puro, Ctrl+Enter ou Ctrl+Shift+Enter -- o atalho
+            # "detalhes" escolhido) na propria lista: detalhes/
+            # reproduzir, sem nenhum gate de foco. So Alt+Enter segue.
+            self._detalhes_ou_marcador()
+            return
         if evt.GetKeyCode() == wx.WXK_HOME and self.atual is not None and \
                 self.mapa != [None] and self.lista_msgs.GetSelection() == 0 \
                 and not (evt.ShiftDown() or evt.ControlDown()):
@@ -11566,16 +11829,12 @@ class Janela(wx.Frame):
             self._abrir_midia(True, x)
 
     def _mostrar_texto(self, x):
-        """Enter numa mensagem so de texto: o texto numa caixa somente
-        leitura, com Copiar texto e Fechar (Esc fecha). Os detalhes seguem em
-        Alt Enter."""
+        """Enter numa mensagem so de texto: abre os DETALHES da mensagem
+        (mesma tela do Alt+Enter). A enquete continua abrindo a votacao."""
         if m.enquete_de(x):
             self._abrir_enquete(x)
             return
-        autor = "você" if x.minha else (x.autor or "mensagem")
-        dialogos.mostrar_mensagem(
-            self, "Mensagem de %s" % autor, x.texto or m.conteudo(x),
-            self._copiar_texto)
+        self._detalhes()
 
     def _enviar_minha_localizacao(self):
         """Envia onde o computador esta para a conversa aberta."""
@@ -16218,7 +16477,11 @@ class Janela(wx.Frame):
 
     def _gravar_rapido(self, origem):
         """O atalho de gravar: o primeiro aperto comeca a gravar e o
-        seguinte para e ja envia a nota de voz, sem janela. Esc descarta."""
+        seguinte para e ja envia a nota de voz, sem janela. Esc descarta.
+
+        O atalho do som (Ctrl+Shift+S, origem SOM_INTERNO) segue a opcao
+        "gravar_som_com_microfone", igual a janela: ligada, mistura o
+        microfone; desligada, so o som do computador."""
         if self._gravacao_rapida is not None:
             self._terminar_gravacao_rapida(enviar=True)
             return
@@ -16226,6 +16489,9 @@ class Janela(wx.Frame):
             return
         if self._destino_do_envio() is None:
             return
+        if origem == SOM_INTERNO and \
+                bool(self.cfg.get("gravar_som_com_microfone")):
+            origem = SOM_E_MICROFONE
         g = self._novo_gravador(config.pasta_temporaria(), origem, 3600)
         bipe("gravando")
         time.sleep(0.4)     # o bipe nao pode entrar na gravacao
@@ -16690,7 +16956,7 @@ class Janela(wx.Frame):
         mensagem pausa e continua; Esc para. False se o formato exige a
         janela (que usa o player do Windows)."""
         if self.audio is not None and self.audio[0] == x.chave and \
-                not self.audio[1].terminou:
+                not self.audio[1].terminou_real:
             motor = self.audio[1]
             motor.alternar()
             self.fala.falar("Tocando" if motor.tocando else "Pausado",
@@ -16781,7 +17047,7 @@ class Janela(wx.Frame):
         """Libera o dispositivo de som quando o audio acaba."""
         if self.audio is None or self.audio[1] is not motor:
             return
-        if motor.terminou:
+        if motor.terminou_real:
             chave = self.audio[0]
             self._parar_audio(falar=False)
             modo = self.cfg.get("audio_sequencia")
@@ -16840,7 +17106,7 @@ class Janela(wx.Frame):
     def _pular_audio(self, segundos):
         """Volta ou avanca o audio que toca ao fundo (sem a janela do
         player, que tem as proprias setas) e fala em que ponto ficou."""
-        if self.audio is None or self.audio[1].terminou:
+        if self.audio is None or self.audio[1].terminou_real:
             self.fala.falar("Nenhum áudio tocando.", interromper=True)
             return
         motor = self.audio[1]

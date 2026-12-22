@@ -95,16 +95,86 @@ def indice(nome, entrada):
     return None
 
 
+def _normalizar_escolha(nome, entrada):
+    """Nome guardado de dispositivo que nao existe mais nesta maquina
+    (ex.: saida HDMI de um monitor desligado, gravada no Windows) volta
+    para o PADRAO do Linux (Default Sink/Source do PipeWire) em vez de
+    resolver para um device errado. Nome vazio fica vazio."""
+    if not nome:
+        return nome
+    try:
+        import sounddevice as sd
+        for d in sd.query_devices():
+            if parecem_o_mesmo(nome, d["name"]):
+                return nome
+        log.info("dispositivo guardado %r nao existe aqui; usando o "
+                 "padrao do sistema", nome)
+        return PADRAO
+    except Exception:
+        return nome
+
+
+def _indice_padrao_linux(entrada):
+    """Indice do device "Default Sink"/"Default Source" da hostapi
+    PulseAudio, ou None se nao houver.
+
+    No Linux a hostapi padrao do PortAudio costuma ser ALSA
+    (``sd.default.device=[0,0]``): ``device=None`` entao vai para o
+    device ALSA cru (segunda placa, ex. mic interno), nao para o sink/
+    source padrao do PipeWire. Forcar o device PulseAudio faz "Padrao"
+    seguir o padrao do sistema (fone USB incluso).
+    """
+    try:
+        import sounddevice as sd
+        alvo = "Default Source" if entrada else "Default Sink"
+        for i, h in enumerate(sd.query_hostapis()):
+            if "pulse" not in h["name"].lower():
+                continue
+            for j in h["devices"]:
+                d = sd.query_devices(j)
+                canais = d["max_input_channels" if entrada
+                           else "max_output_channels"]
+                if canais > 0 and d["name"] == alvo:
+                    return j
+            padrao = h["default_input_device" if entrada
+                       else "default_output_device"]
+            if padrao is not None and padrao >= 0:
+                return padrao
+    except Exception:
+        log.debug("sem device padrao PulseAudio", exc_info=True)
+    return None
+
+
+def _indice_padrao(entrada):
+    import os
+    if os.name != "nt":
+        idx = _indice_padrao_linux(entrada)
+        if idx is not None:
+            return idx
+    return None
+
+
+def resolver_indice(nome, entrada):
+    """O numero do device com esse nome guardado, ou o PADRAO do sistema.
+
+    Usado pelas chamadas (Telegram/WhatsApp): o nome guardado no
+    Windows ('Fuxi-H3: USB Audio (hw:2,0)') nao existe no Linux com
+    esse texto; sem normalizar, o device caia no primeiro da lista
+    (mic errado) e a chamada saia muda dos dois lados.
+    """
+    return indice(_normalizar_escolha(nome, entrada), entrada) or _indice_padrao(entrada)
+
+
 def indice_do_microfone():
-    return indice(microfone(), True)
+    return resolver_indice(microfone(), True)
 
 
 def indice_da_saida():
-    return indice(saida(), False)
+    return resolver_indice(saida(), False)
 
 
 def indice_da_notificacao():
-    return indice(notificacao(), False)
+    return indice(_normalizar_escolha(notificacao(), False), False) or _indice_padrao(False)
 
 
 def opcoes(nomes, atual):

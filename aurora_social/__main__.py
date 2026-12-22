@@ -401,6 +401,11 @@ def main():
         return 1
 
     etapa(log, "componentes carregados")
+    try:
+        from aurora_social.acessibilidade.fala import pre_inicializar_prism
+        pre_inicializar_prism()   # Prism antes do wx (GObject)
+    except Exception:
+        log.warning("pre-inicializacao do Prism falhou", exc_info=True)
     app = wx.App(False)
     etapa(log, "aplicativo wx criado")
     if motivo_migracao:

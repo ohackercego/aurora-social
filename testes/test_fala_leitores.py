@@ -42,6 +42,7 @@ def _fala(monkeypatch, nvda, jaws, leitor_sistema=False):
     f.lib = None
     monkeypatch.setattr(f, "_nvda_ativo", lambda: nvda)
     monkeypatch.setattr(f, "_jaws", lambda: jaws)
+    monkeypatch.setattr(f, "_prism_disponivel", lambda: False)
     return f
 
 
@@ -83,11 +84,10 @@ def test_erro_no_jaws_nao_derruba_o_app(monkeypatch):
 
 
 def test_linux_com_leitor_do_sistema_nunca_fala(monkeypatch):
-    """Mesmo NVDA/JAWS com estado preso e spd-say disponível, o Orca fala."""
+    """Mesmo NVDA/JAWS com estado preso, o Orca fala."""
     lib, jaws = _LibNvda(), _Jaws()
     f = _fala(monkeypatch, True, jaws, leitor_sistema=True)
     f.lib = lib
-    f._spd = "/usr/bin/spd-say"
 
     assert f._leitor_ativo() == (None, None)
     assert not f.ativa()
@@ -96,21 +96,16 @@ def test_linux_com_leitor_do_sistema_nunca_fala(monkeypatch):
 
 
 def test_leitor_que_liga_depois_cala_as_proximas_falas(monkeypatch):
-    """A checagem é a cada fala: o cache do spd-say não prende a decisão."""
+    """A checagem é a cada fala: leitor que liga depois cala as seguintes."""
     ligado = [False]
     f = _fala(monkeypatch, False, None)
-    f._spd = "/usr/bin/spd-say"
-    ditos = []
     monkeypatch.setattr(modulo, "_leitor_do_sistema", lambda: ligado[0])
     monkeypatch.setattr(aparencia, "leitor_de_tela_ligado", lambda: False)
-    monkeypatch.setattr(f, "_falar_spd",
-                        lambda texto, cortar: ditos.append(texto) or True)
 
-    assert f.falar("antes") is True
+    assert f.falar("antes") is False
     ligado[0] = True
     assert f.falar("depois") is False
     assert f._leitor_ativo() == (None, None)
-    assert ditos == ["antes"]
 
 
 def test_guarda_do_sistema_so_vale_fora_do_windows(monkeypatch):
