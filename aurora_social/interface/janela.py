@@ -8928,6 +8928,8 @@ class Janela(wx.Frame):
             "tempo": self._falar_tempo_da_chamada,
             "menu_membro": self._menu_membro_da_chamada,
             "volume_membro": self._volume_membro_da_chamada,
+            "volume_mais": lambda: self._mudar_volume_chamada(10),
+            "volume_menos": lambda: self._mudar_volume_chamada(-10),
             "permanecer": self._permanecer_na_chamada,
             "trocar": self._trocar_dispositivos,
             "adicionar": self._adicionar_participantes,
@@ -17203,6 +17205,33 @@ class Janela(wx.Frame):
         valor = self.cfg.get("volume_reproducao")
         return 100 if valor is None else int(valor)
 
+    def _volume_chamada_atual(self):
+        """O ganho da chamada em curso (0..100), ou None se nao ha chamada."""
+        c = self._chamada_em_curso()
+        if c is None:
+            return None
+        prov = self._provedor_de_chamada(c.conta_id)
+        lig = getattr(prov, "_ligacoes", {}).get(c.conversa_id) \
+            if prov is not None else None
+        if lig is None:
+            return None
+        return int(getattr(lig, "volume", 100))
+
+    def _mudar_volume_chamada(self, delta):
+        """Ctrl +/- (ou botoes da janela): o ganho do outro lado, ao vivo."""
+        c = self._chamada_em_curso()
+        if c is None:
+            return
+        prov = self._provedor_de_chamada(c.conta_id)
+        lig = getattr(prov, "_ligacoes", {}).get(c.conversa_id) \
+            if prov is not None else None
+        if lig is None:
+            return
+        novo = max(0, min(200, int(getattr(lig, "volume", 100)) + delta))
+        lig.volume = novo
+        self.fala.falar("Volume da chamada: %d por cento." % novo,
+                        interromper=True)
+
     def _mudar_volume(self, delta):
         """Muda o volume de 5 em 5%, entre 0 e 100. Vale para o audio que ja
         toca e fica guardado para as proximas mensagens e players."""
@@ -17210,6 +17239,8 @@ class Janela(wx.Frame):
         self.cfg.set("volume_reproducao", novo)
         if self.audio is not None:
             self.audio[1].volume = novo / 100.0
+        # durante a chamada, o mesmo gesto ajusta o ganho da chamada
+        self._mudar_volume_chamada(delta)
         texto = "Volume %d%%" % novo
         wx.CallLater(150, lambda: self.fala.falar(texto, interromper=True))
 

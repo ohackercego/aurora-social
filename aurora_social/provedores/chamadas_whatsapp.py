@@ -519,9 +519,13 @@ class Audio:
         except Exception:
             taxa_stream = 48000
         cls = sd.RawInputStream if entrada else sd.RawOutputStream
-        kwargs = dict(samplerate=taxa_stream, channels=1, dtype="int16",
-                      blocksize=AMOSTRAS if taxa_stream == TAXA
-                      else AMOSTRAS * 3,
+        # Saida SEMPRE estereo (2 canais): o quadro mono duplicado toca
+        # nos dois lados; em mono cru o PipeWire liga so o FL do sink
+        # e o fone sai so de um lado (o bug relatado).
+        canais = 1 if entrada else 2
+        base = AMOSTRAS if taxa_stream == TAXA else AMOSTRAS * 3
+        kwargs = dict(samplerate=taxa_stream, channels=canais,
+                      dtype="int16", blocksize=base * canais,
                       device=indice, latency="low")
         fluxo = cls(**kwargs)
         fluxo.start()
@@ -567,6 +571,7 @@ class _Ligacao:
         self.historico = []             # link: o que aconteceu (texto)
         self.video_de = {}              # link: quem manda video -> numero
         self.foco_video = None          # link: so o video desta pessoa
+        self.volume = 100          # ganho da chamada (Ctrl +/-), 0..100
         self.parar = threading.Event()
         self.trocar_mic = threading.Event()
         self.trocar_saida = threading.Event()
@@ -2447,12 +2452,21 @@ class ChamadasWhatsApp:
                         quadro = self._sem_retorno(lig, quadro)
                         self._gravar_quadro_dele(lig, quadro)
                         t2 = time.perf_counter()
+                        # estereo + volume: o ganho vai no quadro que
+                        # sai (o slider/atalho muda lig.volume ao vivo).
+                        import numpy as _np
+                        arr = _np.frombuffer(bytes(quadro), dtype="<i2")
                         if taxa_fluxo != TAXA:
-                            import numpy as _np
-                            arr = _np.frombuffer(bytes(quadro), dtype="<i2")
-                            quadro = _np.repeat(
-                                arr, taxa_fluxo // TAXA).tobytes()
-                        fluxo.write(quadro)
+                            arr = _np.repeat(arr, taxa_fluxo // TAXA)
+                        vol = getattr(lig, "volume", 100)
+                        if vol != 100:
+                            arr = _np.clip(
+                                arr.astype("<f4") * (vol / 100.0),
+                                -32768, 32767).astype("<i2")
+                        estereo = _np.empty(arr.size * 2, dtype="<i2")
+                        estereo[0::2] = arr
+                        estereo[1::2] = arr
+                        fluxo.write(estereo.tobytes())
                         t3 = time.perf_counter()
                         tocados += 1
                         diag.tocou(t2 - t1, t3 - t2)

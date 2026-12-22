@@ -68,6 +68,8 @@ class DialogoChamada(wx.Dialog):
                                           "Atender e &gravar")
         self.b_gravar = wx.Button(self, wx.ID_ANY, "&Gravar a chamada")
         self.b_silenciar = wx.Button(self, wx.ID_ANY, "&Silenciar o microfone")
+        self.b_vol_menos = wx.Button(self, wx.ID_ANY, "Volume &menos")
+        self.b_vol_mais = wx.Button(self, wx.ID_ANY, "Volume &mais")
         self.b_tempo = wx.Button(self, wx.ID_ANY, "&Tempo de chamada")
         self.b_recusar = wx.Button(self, wx.ID_ANY, "&Recusar")
         self.b_desligar = wx.Button(self, wx.ID_ANY, "&Desligar")
@@ -158,6 +160,10 @@ class DialogoChamada(wx.Dialog):
         for b in list(self.botoes.values()) + [self.b_ocultar]:
             linha.Add(b, 0, wx.RIGHT, 6)
         lay.Add(linha, 0, wx.ALL, 12)
+        linha_vol = wx.BoxSizer(wx.HORIZONTAL)
+        linha_vol.Add(self.b_vol_menos, 0, wx.RIGHT, 6)
+        linha_vol.Add(self.b_vol_mais, 0, wx.RIGHT, 6)
+        lay.Add(linha_vol, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
         lay.Add(self.auto_fechar, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 12)
         for rotulo, escolha in ((self.rot_mic, self.escolha_mic),
                                 (self.rot_saida, self.escolha_saida)):
@@ -194,6 +200,10 @@ class DialogoChamada(wx.Dialog):
         self.b_recusar.Bind(wx.EVT_BUTTON, lambda e: acoes["recusar"]())
         self.b_desligar.Bind(wx.EVT_BUTTON, lambda e: acoes["desligar"]())
         self.b_silenciar.Bind(wx.EVT_BUTTON, self._silenciar)
+        self.b_vol_mais.Bind(wx.EVT_BUTTON,
+                               lambda e: self._volume(10))
+        self.b_vol_menos.Bind(wx.EVT_BUTTON,
+                                lambda e: self._volume(-10))
         self.b_adicionar.Bind(
             wx.EVT_BUTTON,
             lambda e: acoes["adicionar"]() if "adicionar" in acoes else None)
@@ -411,9 +421,24 @@ class DialogoChamada(wx.Dialog):
         elif tecla == "G" and "gravar" in self.acoes:
             self.acoes["gravar"]()
 
+    def _volume(self, delta):
+        acoes = self.acoes
+        chave = "volume_mais" if delta > 0 else "volume_menos"
+        if chave in acoes:
+            acoes[chave]()
+
     def _tecla(self, evt):
         self._interagiu()
         code = evt.GetKeyCode()
+        if evt.ControlDown() and not evt.AltDown():
+            if code in (wx.WXK_ADD, wx.WXK_NUMPAD_ADD, ord("+")) or \
+                    evt.GetUnicodeKey() == ord("+"):
+                self._volume(10)
+                return
+            if code in (wx.WXK_SUBTRACT, wx.WXK_NUMPAD_SUBTRACT,
+                        ord("-")) or evt.GetUnicodeKey() == ord("-"):
+                self._volume(-10)
+                return
         if evt.AltDown() and not evt.ControlDown() and \
                 not evt.ShiftDown():
             if code in (ord("S"), ord("s")):
