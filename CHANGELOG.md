@@ -7,6 +7,12 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.21.2
+
+- **Linux, travamento em PCs de terceiros (build congelado)**: `_PrismLinux._subir` invocava `[sys.executable, prism_worker.py]`; no PyInstaller `sys.executable` é o próprio Aurora, então o “worker” reabria o app e o `readline()` do `INIT_RC` bloqueava a abertura (janela travada). Agora, congelado, o Prism é marcado indisponível sem bloquear (a fala volta ao leitor/`_leitor_ativo`) e, em fonte/dev, o `INIT_RC` é lido com `select` (timeout 5 s). `pre_inicializar_prism` também é no-op em congelado.
+- **Linux, chamadas WhatsApp**: taxa que o device aceita (48000 Hz no ALSA cru do Fuxi; 16000 só no PulseAudio) com remuestragem; saída estéreo duplicada L+R; ganho `lig.volume` ao vivo (botões/Ctrl +/-); `_ligacao_ativa` olha provedor e motor (`_voz.ligacoes`/`_chamadas.chamadas`).
+- **Linux, detalhes**: ramo dedicado Ctrl+Shift+Enter no `_char_hook` + tabela de aceleradores; `_tecla_mensagens` aceita qualquer Return sem Alt; Alt sozinho abre o menu e setas (315/317) não são mais tratadas como Alt.
+
 ## 2026.12.21.1
 
 - **Linux, autoatualização (`Errno 13` + sudo)**: `pasta_de_espera` devolvia `<programa>.atualizacao` — no Linux o programa vive em `/usr/lib/aurora-social` (root), então baixar o `.deb` novo ali dava `[Errno 13] Permission denied`. Agora, no Linux, a espera fica em `tempfile.gettempdir()/aurora-social.atualizacao` (e o script `atualizar-aurora.sh` é gravado em diretório gravável). O `aplicar()` força `pkexec` no script destacado (pede a senha em janela; um `sudo` ali travaria sem terminal). `instalar_deb()` traduz "requires root privileges" para a mensagem com o comando `sudo apt install -y …` para rodar no terminal. Índice `apt-repo/` regenerado para esta versão (Filename aponta para o asset da release).

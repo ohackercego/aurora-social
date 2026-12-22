@@ -14,6 +14,7 @@ import ctypes
 import importlib.util
 import logging
 import os
+import select
 import struct
 import sys
 import threading
@@ -93,11 +94,28 @@ class _PrismLinux:
                       os.path.join(os.path.dirname(worker), "..", "lib64")):
                 if os.path.isdir(d):
                     env["LD_LIBRARY_PATH"] = d + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+            # Congelado (PyInstaller): sys.executable e o proprio app --
+            # passar o worker como argumento reabre o app e trava a
+            # abertura em todas as telas. So o interpretador de verdade
+            # (fonte/dev) invoca o script; congelado, o worker roda
+            # DENTRO do processo via -c nao serve tambem: marcamos
+            # indisponivel sem bloquear (a fala volta ao leitor nao
+            # usando Prism, nunca trava a abertura).
+            if getattr(_sys, "frozen", False):
+                self._motivo = "worker do Prism nao roda no build congelado; fala pelo leitor do sistema"
+                log.info("fala pelo Prism indisponivel: %s", self._motivo)
+                return False
             self._proc = subprocess.Popen(
                 [_sys.executable, worker],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL, text=True, env=env, bufsize=1)
-            linha = self._proc.stdout.readline() if self._proc.stdout else ""
+            linha = ""
+            try:
+                _r, _, _ = select.select([self._proc.stdout], [], [], 5.0)
+                if _r:
+                    linha = self._proc.stdout.readline() or ""
+            except Exception:
+                linha = ""
             if not linha.startswith("INIT_RC"):
                 self._motivo = "worker sem INIT_RC: %r" % linha.strip()
                 log.info("fala pelo Prism indisponivel: %s", self._motivo)
@@ -147,7 +165,7 @@ def pre_inicializar_prism():
     subiu os tipos aborta o processo (gvaluetypes). Chamado no inicio
     do __main__; fora da main thread e' no-op."""
     global _prism_global
-    if sys.platform == "win32":
+    if sys.platform == "win32" or getattr(sys, "frozen", False):
         return False
     if threading.current_thread() is not threading.main_thread():
         return False
