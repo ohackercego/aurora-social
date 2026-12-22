@@ -17205,30 +17205,53 @@ class Janela(wx.Frame):
         valor = self.cfg.get("volume_reproducao")
         return 100 if valor is None else int(valor)
 
-    def _volume_chamada_atual(self):
-        """O ganho da chamada em curso (0..100), ou None se nao ha chamada."""
+    def _ligacao_ativa(self):
+        """A _Ligacao (WhatsApp) ou o objeto da chamada (Telegram) em curso.
+
+        O provedor do WhatsApp guarda em `ligacoes` (dict por cid);
+        o do Telegram tem `chamadas` (dict por chat_id int)."""
         c = self._chamada_em_curso()
         if c is None:
-            return None
+            return None, None
         prov = self._provedor_de_chamada(c.conta_id)
-        lig = getattr(prov, "_ligacoes", {}).get(c.conversa_id) \
-            if prov is not None else None
+        if prov is None:
+            return c, None
+        ligacoes = getattr(prov, "ligacoes", None)
+        if isinstance(ligacoes, dict) and ligacoes:
+            for lig in ligacoes.values():
+                return c, lig
+            return c, None
+        chamadas = getattr(prov, "chamadas", None)
+        if isinstance(chamadas, dict) and chamadas:
+            for obj in chamadas.values():
+                return c, obj
+        return c, None
+
+    def _volume_chamada_atual(self):
+        """O ganho da chamada em curso, ou None se nao ha chamada."""
+        _, lig = self._ligacao_ativa()
         if lig is None:
             return None
         return int(getattr(lig, "volume", 100))
 
     def _mudar_volume_chamada(self, delta):
         """Ctrl +/- (ou botoes da janela): o ganho do outro lado, ao vivo."""
-        c = self._chamada_em_curso()
-        if c is None:
-            return
-        prov = self._provedor_de_chamada(c.conta_id)
-        lig = getattr(prov, "_ligacoes", {}).get(c.conversa_id) \
-            if prov is not None else None
-        if lig is None:
+        c, lig = self._ligacao_ativa()
+        if c is None or lig is None:
+            try:
+                log.info("volume da chamada ignorado: sem ligacao ativa "
+                         "(chamada=%r)", c)
+            except Exception:
+                pass
             return
         novo = max(0, min(200, int(getattr(lig, "volume", 100)) + delta))
         lig.volume = novo
+        # Telegram: o ganho vai no motor (RecordStream nao expoe ganho por
+        # quadro aqui; o objeto da chamada guarda o valor p/ quem ler).
+        try:
+            log.info("volume da chamada: %d%% (%s)", novo, c.conta_id)
+        except Exception:
+            pass
         self.fala.falar("Volume da chamada: %d por cento." % novo,
                         interromper=True)
 
