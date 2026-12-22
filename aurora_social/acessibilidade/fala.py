@@ -73,6 +73,23 @@ class _PrismLinux:
                 return cand
         return None
 
+    def _comando_worker(self, worker):
+        """O comando p/ subir o worker SEM reabrir o app congelado.
+
+        Congelado (PyInstaller onedir): o executavel compilado do worker
+        (`prism_worker`, binario) e quem roda -- nunca
+        [sys.executable, worker.py], que reabre o Aurora e trava a
+        abertura. Em fonte/dev, o interpretador de verdade roda o .py.
+        """
+        import sys as _sys
+        if getattr(_sys, "frozen", False):
+            pasta = os.path.dirname(os.path.abspath(worker))
+            binario = os.path.join(pasta, "prism_worker")
+            if os.path.isfile(binario) and os.access(binario, os.X_OK):
+                return [binario]
+            return None
+        return [_sys.executable, worker]
+
     def _subir(self):
         if self._proc is not None and self._proc.poll() is None:
             return True
@@ -86,7 +103,6 @@ class _PrismLinux:
             return False
         try:
             import subprocess
-            import sys as _sys
             env = dict(os.environ)
             for d in (os.path.dirname(worker),
                       os.path.join(os.path.dirname(worker), "lib"),
@@ -94,19 +110,14 @@ class _PrismLinux:
                       os.path.join(os.path.dirname(worker), "..", "lib64")):
                 if os.path.isdir(d):
                     env["LD_LIBRARY_PATH"] = d + os.pathsep + env.get("LD_LIBRARY_PATH", "")
-            # Congelado (PyInstaller): sys.executable e o proprio app --
-            # passar o worker como argumento reabre o app e trava a
-            # abertura em todas as telas. So o interpretador de verdade
-            # (fonte/dev) invoca o script; congelado, o worker roda
-            # DENTRO do processo via -c nao serve tambem: marcamos
-            # indisponivel sem bloquear (a fala volta ao leitor nao
-            # usando Prism, nunca trava a abertura).
-            if getattr(_sys, "frozen", False):
-                self._motivo = "worker do Prism nao roda no build congelado; fala pelo leitor do sistema"
+            comando = self._comando_worker(worker)
+            if comando is None:
+                self._motivo = ("worker do Prism nao roda no build congelado "
+                                "sem o binario prism_worker; fala pelo leitor")
                 log.info("fala pelo Prism indisponivel: %s", self._motivo)
                 return False
             self._proc = subprocess.Popen(
-                [_sys.executable, worker],
+                comando,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL, text=True, env=env, bufsize=1)
             linha = ""
@@ -165,7 +176,7 @@ def pre_inicializar_prism():
     subiu os tipos aborta o processo (gvaluetypes). Chamado no inicio
     do __main__; fora da main thread e' no-op."""
     global _prism_global
-    if sys.platform == "win32" or getattr(sys, "frozen", False):
+    if sys.platform == "win32":
         return False
     if threading.current_thread() is not threading.main_thread():
         return False
@@ -896,15 +907,69 @@ _trava_saida = threading.Lock()
 
 
 def _tocar_pelo_fluxo(dados, taxa, dispositivo=None, ganho=1.0):
-    """Toca pelo fluxo dos avisos, abrindo-o so na primeira vez."""
+    """Toca pelo fluxo dos avisos, abrindo-o so na primeira vez.
+
+    Se o PortAudio falhar (comum no pacote instalado, onde o
+    libportaudio embutido pode nao casar com a maquina), cai para o
+    player do sistema em vez de descartar o som em silencio -- era
+    o "sons nao reproduzem" do pacote, que no fonte tocava normal.
+    """
     global _saida
     if _saida is None:
         # dois avisos ao mesmo tempo nao podem abrir dois fluxos
         with _trava_saida:
             if _saida is None:
                 _saida = _SaidaDosAvisos()
-    _saida.tocar(dados, taxa, dispositivo, ganho)
+    try:
+        _saida.tocar(dados, taxa, dispositivo, ganho)
+    except Exception as e:
+        log.warning("fluxo de avisos (PortAudio) falhou (%r); usando o "
+                    "player do sistema", e)
+        _tocar_pelo_player(dados, taxa, ganho)
 
+
+
+def _tocar_pelo_player(dados, taxa, ganho=1.0):
+    """Toca o aviso pelo player do sistema (pw-play/paplay/...).
+
+    Escreve um WAV estereo temporario (o pw-play recusa mono com
+    --channels 2; duplicando, toca nos dois lados) e lanca o player.
+    """
+    import subprocess
+    import tempfile
+    try:
+        import numpy as np
+        import soundfile as sf
+        arr = np.asarray(dados, dtype="float32")
+        if arr.ndim == 1:
+            arr = arr.reshape(-1, 1)
+        if arr.shape[1] == 1:
+            arr = np.repeat(arr, 2, axis=1)
+        elif arr.shape[1] > 2:
+            arr = arr[:, :2]
+        if ganho != 1.0:
+            arr = arr * float(ganho)
+        fd, caminho = tempfile.mkstemp(".wav", "aviso-")
+        os.close(fd)
+        sf.write(caminho, np.ascontiguousarray(arr, dtype="float32"),
+                 int(taxa), subtype="PCM_16")
+    except Exception as e:
+        log.warning("nao consegui preparar o WAV do aviso: %r", e)
+        return False
+    for exe in ("pw-play", "paplay", "aplay", "ffplay", "gst-play-1.0",
+                "mpv", "xdg-open"):
+        import shutil as _sh
+        if _sh.which(exe) is None:
+            continue
+        args = [exe, "--quiet", caminho] if exe == "ffplay" else [exe, caminho]
+        try:
+            subprocess.Popen(args, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+            return True
+        except OSError:
+            continue
+    log.warning("nenhum player do sistema para tocar o aviso")
+    return False
 
 def fechar_sons():
     """Fecha o fluxo dos avisos (ao encerrar o programa)."""

@@ -7,6 +7,11 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.21.3
+
+- **Linux, Prism no build congelado (de verdade)**: o pacote passa a embutir o binário `prism_worker` compilado (PyInstaller com o worker como módulo, sem GUI/wx) junto das DLLs do Prism (`libprism.so` + irmãs) em `provedores/bin/`; `_PrismLinux._comando_worker` usa esse binário em congelado (nunca `[sys.executable, worker.py]`, que reabria o Aurora e travava a abertura) e o interpretador em fonte/dev. `prism_worker.py` resolve as libs ao lado do próprio arquivo (sem caminho hardcoded do repo). Build do worker no CI (`build-release-linux.yml`): etapa dedicada com PyInstaller num venv mínimo, copiado p/ `provedores/bin/` antes do pacote grande.
+- **Linux, sons de aviso mudos no pacote**: `_SaidaDosAvisos._abrir` cai p/ o player do sistema (`pw-play` → `paplay` → `aplay` → `ffplay` → `gst-play-1.0` → `mpv` → `xdg-open`, com WAV mono→estéreo temporário) quando o PortAudio falha/sem device, em vez de descartar o som em silêncio; `bipe`/`_tocar`/`_tocar_arquivo` logam o fallback. Antes o fluxo abria e qualquer exceção era engolida sem som e sem rastro.
+
 ## 2026.12.21.2
 
 - **Linux, travamento em PCs de terceiros (build congelado)**: `_PrismLinux._subir` invocava `[sys.executable, prism_worker.py]`; no PyInstaller `sys.executable` é o próprio Aurora, então o “worker” reabria o app e o `readline()` do `INIT_RC` bloqueava a abertura (janela travada). Agora, congelado, o Prism é marcado indisponível sem bloquear (a fala volta ao leitor/`_leitor_ativo`) e, em fonte/dev, o `INIT_RC` é lido com `select` (timeout 5 s). `pre_inicializar_prism` também é no-op em congelado.

@@ -22,6 +22,11 @@ datas = [(os.path.join(RAIZ, "aurora_social", "ajuda"), "aurora_social/ajuda"),
          (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
                        "prism_worker.py"),
           "aurora_social/provedores/bin"),
+         # o mesmo worker COMPILADO (binario avulso): no pacote
+         # congelado e ele quem roda -- nunca o .py via sys.executable.
+         (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
+                       "prism_worker"),
+          "aurora_social/provedores/bin"),
          (os.path.join(RAIZ, "aurora_social", "provedores", "bin",
                        "libSRAL.so"),
           "aurora_social/provedores/bin"),
