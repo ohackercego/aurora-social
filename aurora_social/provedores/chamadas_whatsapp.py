@@ -500,20 +500,39 @@ class Audio:
         from aurora_social.midia import dispositivos
         return dispositivos.resolver_indice(nome, entrada)
 
-    def abrir_microfone(self, nome):
+    def _abrir_stream(self, kind, nome, entrada):
+        """Abre o stream na taxa que o device aceita (48000 no ALSA
+        cru; 16000 so no PulseAudio/Default). A DLL quer 16000:
+        reamostra aqui em vez de forcar 16000 no device (o PortAudio
+        ALSA abortava o processo com -9997/assert do PulseAudio).
+        """
         import sounddevice as sd
-        fluxo = sd.RawInputStream(
-            samplerate=TAXA, channels=1, dtype="int16", blocksize=AMOSTRAS,
-            device=self._indice(nome, True))
+        indice = self._indice(nome, entrada)
+        taxa_stream = TAXA
+        try:
+            if entrada:
+                sd.check_input_settings(device=indice, samplerate=TAXA,
+                                        channels=1)
+            else:
+                sd.check_output_settings(device=indice, samplerate=TAXA,
+                                         channels=1)
+        except Exception:
+            taxa_stream = 48000
+        cls = sd.RawInputStream if entrada else sd.RawOutputStream
+        kwargs = dict(samplerate=taxa_stream, channels=1, dtype="int16",
+                      blocksize=AMOSTRAS if taxa_stream == TAXA
+                      else AMOSTRAS * 3,
+                      device=indice, latency="low")
+        fluxo = cls(**kwargs)
         fluxo.start()
+        return fluxo, taxa_stream
+
+    def abrir_microfone(self, nome):
+        fluxo, _ = self._abrir_stream("input", nome, True)
         return fluxo
 
     def abrir_saida(self, nome):
-        import sounddevice as sd
-        fluxo = sd.RawOutputStream(
-            samplerate=TAXA, channels=1, dtype="int16", blocksize=AMOSTRAS,
-            device=self._indice(nome, False))
-        fluxo.start()
+        fluxo, _ = self._abrir_stream("output", nome, False)
         return fluxo
 
 
@@ -2225,11 +2244,10 @@ class ChamadasWhatsApp:
     def _abrir(self, abrir, nome, o_que):
         """Abre o microfone ou a saida pelo nome escolhido; se o dispositivo
         nao abrir, tenta o padrao do Windows (sem o som a chamada ficaria
-        muda dos dois lados, sem a pessoa saber por que)."""
+        muda dos dois lados, sem a pessoa saber por que). Devolve
+        (fluxo, taxa_stream): 16000 = direto, 48000 = reamostrado aqui."""
         try:
             fluxo = abrir(nome)
-            log.info("%s aberto (%s)", o_que, nome or "padrão do Windows")
-            return fluxo
         except Exception:
             if not nome:
                 raise
@@ -2237,7 +2255,14 @@ class ChamadasWhatsApp:
                           o_que, nome)
             fluxo = abrir("")
             log.info("%s aberto (padrão do Windows)", o_que)
-            return fluxo
+            return fluxo, 16000
+        try:
+            taxa = getattr(fluxo, "samplerate", 16000) or 16000
+        except Exception:
+            taxa = 16000
+        log.info("%s aberto (%s, %d Hz)", o_que,
+                 nome or "padrão do Windows", int(taxa))
+        return fluxo, int(taxa)
 
     def _fechar(self, fluxo):
         if fluxo is None:
@@ -2254,6 +2279,7 @@ class ChamadasWhatsApp:
         chamada que acabou (ou erros demais seguidos) o encerra."""
         silencio = bytes(BYTES_POR_QUADRO)
         fluxo, falhas, enviados = None, 0, 0
+        taxa_fluxo = TAXA
         ident = prioridade.thread_de_audio()
         try:
             while not lig.parar.is_set():
@@ -2264,9 +2290,14 @@ class ChamadasWhatsApp:
                         lig.trocar_mic.clear()
                         if lig.eco is not None:
                             lig.eco.reiniciar()
-                        fluxo = self._abrir(self.audio.abrir_microfone,
-                                            lig.mic, "microfone")
-                    dados, _ = fluxo.read(AMOSTRAS)
+                        fluxo, taxa_fluxo = self._abrir(
+                            self.audio.abrir_microfone, lig.mic, "microfone")
+                    dados, _ = fluxo.read(AMOSTRAS if taxa_fluxo == TAXA
+                                        else AMOSTRAS * 3)
+                    if taxa_fluxo != TAXA:
+                        import numpy as _np
+                        arr = _np.frombuffer(bytes(dados), dtype="<i2")
+                        dados = arr[::3].tobytes()
                     if lig.chamada.mudo:
                         dados = silencio
                     elif lig.eco is not None:
@@ -2383,6 +2414,7 @@ class ChamadasWhatsApp:
     def _receber(self, lig):
         """DLL -> alto-falante, com a mesma tolerancia a erros do envio."""
         fluxo, falhas, tocados = None, 0, 0
+        taxa_fluxo = TAXA
         ident = prioridade.thread_de_audio()
         diag = _DiagnosticoDoAltoFalante(lig.call_id)
         try:
@@ -2395,8 +2427,8 @@ class ChamadasWhatsApp:
                         lig.trocar_saida.clear()
                         if lig.eco is not None:
                             lig.eco.reiniciar()
-                        fluxo = self._abrir(self.audio.abrir_saida,
-                                            lig.saida, "alto-falante")
+                        fluxo, taxa_fluxo = self._abrir(
+                            self.audio.abrir_saida, lig.saida, "alto-falante")
                     t0 = time.perf_counter()
                     quadro = self.ponte.ler_quadro(lig.call_id, 100)
                     t1 = time.perf_counter()
@@ -2415,6 +2447,11 @@ class ChamadasWhatsApp:
                         quadro = self._sem_retorno(lig, quadro)
                         self._gravar_quadro_dele(lig, quadro)
                         t2 = time.perf_counter()
+                        if taxa_fluxo != TAXA:
+                            import numpy as _np
+                            arr = _np.frombuffer(bytes(quadro), dtype="<i2")
+                            quadro = _np.repeat(
+                                arr, taxa_fluxo // TAXA).tobytes()
                         fluxo.write(quadro)
                         t3 = time.perf_counter()
                         tocados += 1
