@@ -1,14 +1,14 @@
 Package: aurora-social
 Version: 2026.12.21.1
 Architecture: amd64
-Depends: speech-dispatcher, speech-dispatcher-espeak-ng, libportaudio2, libmagic1, libgstreamer-plugins-base1.0-0, libxcursor1, libxfixes3, libxi6, libxss1, libdecor-0-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0
+Depends: libportaudio2, libmagic1, libgstreamer-plugins-base1.0-0, libxcursor1, libxfixes3, libxi6, libxss1, libdecor-0-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0
 Filename: pool/main/a/aurora-social/aurora-social_2026.12.21.1_amd64.deb
-Size: 226421046
-MD5sum: b0b7597e3fe6aceff2644da4041ae004
-SHA256: f771ec4dc9b0d79a492f3c084cd475ce9cf2799a04b89e84d9e0e4b51117bf6b
+Size: 226817156
+MD5sum: 3ba11f46fabd04400ccbec5f14927085
+SHA256: e8ed5afabd50ddd400dce00ea3d0d8905a9baa7839cd0e8db8d3c2f4ac0c9e5f
 Section: net
 Priority: optional
 Description: Cliente de conversa multiprovedor acessivel para Linux
  Aurora Social reune WhatsApp, Telegram, Signal e Discord numa janela so,
- feita para quem usa leitor de tela (NVDA/JAWS no Windows, speech-dispatcher
+ feita para quem usa leitor de tela (NVDA/JAWS no Windows, Linda/Orca
  no Linux).
