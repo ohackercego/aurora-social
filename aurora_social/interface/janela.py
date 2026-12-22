@@ -1937,6 +1937,14 @@ class Janela(wx.Frame):
                     wx.ACCEL_CTRL,
                     tecla if isinstance(tecla, int) else ord(tecla),
                     it.GetId()))
+            # A combinacao ESCOLHIDA p/ detalhes (Ctrl+Shift+Enter) tambem
+            # entra na tabela -- o loop acima so poe Ctrl+Enter (padrao).
+            _det_it = self.itens.get("detalhes")
+            _det_canon = self.atalhos.efetivo("detalhes") if _det_it else ""
+            if _det_it is not None and _det_canon == "Ctrl+Shift+Enter":
+                entradas.append(wx.AcceleratorEntry(
+                    wx.ACCEL_CTRL | wx.ACCEL_SHIFT, wx.WXK_RETURN,
+                    _det_it.GetId()))
             self._tabela_toda = entradas
             self._tabela_editando = [e for e in entradas
                                      if not any(e is x for x in de_edicao)]
@@ -10567,13 +10575,24 @@ class Janela(wx.Frame):
                     # Na caixa o Enter e SOMENTE envio (EVT_TEXT_ENTER).
                     evt.Skip()
                     return
+            # Ctrl+Shift+Enter (atalho "detalhes" escolhido): abre os
+            # detalhes em QUALQUER foco, com ou sem texto -- antes do
+            # Ctrl+Enter generico abaixo e sem depender de tabela.
+            if k in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and \
+                    evt.ControlDown() and evt.ShiftDown() and \
+                    not evt.AltDown() and \
+                    nucleo_atalhos.montar(True, False, True, "Enter") == \
+                    self.atalhos.efetivo("detalhes"):
+                self._detalhes_ou_marcador()
+                return
             # Ctrl+Enter: gatilho explicito da mensagem selecionada
             # (detalhes/reproduzir), SEM gate de foco nenhum: a conversa
             # aberta e o alvo, nao importa onde o foco esta. Com texto
             # na caixa, envia (e o atalho de envio padrao) -- exceto se
             # o evento nasceu na LISTA de mensagens (ai age na mensagem).
             if k in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and \
-                    evt.ControlDown() and not evt.AltDown():
+                    evt.ControlDown() and not evt.AltDown() and \
+                    not evt.ShiftDown():
                 alvo_ev = evt.GetEventObject() if hasattr(evt, "GetEventObject") else None
                 if foco is self.caixa and alvo_ev is not self.lista_msgs and \
                         (self.caixa.GetValue() or "").strip():

@@ -84,6 +84,17 @@ class PainelDiscord(wx.Frame):
         painel.SetSizer(raiz)
         self.Centre()
         self._montar_arvore()
+        try:
+            self.arvore.SetFocus()
+        except Exception:
+            pass
+        try:
+            self.fala.falar(
+                "Painel do Discord. Servidores e canais, "
+                "canais de texto e mensagens do canal. "
+                "Use as setas para navegar.", interromper=True)
+        except Exception:
+            pass
 
     # ---------- camada 1: a arvore ----------
     def _montar_arvore(self):

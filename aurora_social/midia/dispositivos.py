@@ -47,13 +47,35 @@ def saida():
         return _escolha["saida"]
 
 
+def _tokens(nome):
+    import re as _re
+    return [x.lower() for x in _re.findall(r"[A-Za-z0-9]+", nome or "")
+            if len(x) > 1]
+
+
 def parecem_o_mesmo(escolhido, completo):
     """True se `escolhido` (que pode estar cortado) e `completo` sao o mesmo
-    dispositivo."""
+    dispositivo.
+
+    Alem do prefixo (Windows/Audio), casa por token: o nome guardado
+    do Windows ('Fuxi-H3: USB Audio (hw:2,0)') e o da NTgCalls Linux
+    ('Fuxi-H3 Mono'/'Fuxi-H3 Estereeo analogico') sao o MESMO hardware
+    so com tokens em comum -- sem isso a chamada caia no padrao errado
+    (mic interno) e saia muda dos dois lados.
+    """
     if not escolhido or not completo:
         return False
-    return completo == escolhido or completo.startswith(escolhido) or \
-        escolhido.startswith(completo)
+    if completo == escolhido or completo.startswith(escolhido) or \
+            escolhido.startswith(completo):
+        return True
+    tec = set(_tokens(escolhido))
+    tcc = set(_tokens(completo))
+    if not tec or not tcc:
+        return False
+    # so considera token de marca/modelo forte (nao genericos)
+    fortes = {"fuxi", "ryzen", "hdmi", "alc257", "usb"}
+    comum = (tec & tcc) & fortes
+    return bool(comum)
 
 
 def listar():
