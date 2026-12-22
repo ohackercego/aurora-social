@@ -17208,23 +17208,28 @@ class Janela(wx.Frame):
     def _ligacao_ativa(self):
         """A _Ligacao (WhatsApp) ou o objeto da chamada (Telegram) em curso.
 
-        O provedor do WhatsApp guarda em `ligacoes` (dict por cid);
-        o do Telegram tem `chamadas` (dict por chat_id int)."""
+        O provedor guarda o motor em `_voz` (WhatsApp) / `_chamadas`
+        (Telegram); por isso olhamos nos DOIS niveis: no provedor e
+        dentro do motor (`ligacoes`/`chamadas`). Procurar so no
+        provedor fazia o volume cair em "sem ligacao ativa" mudo.
+        """
         c = self._chamada_em_curso()
         if c is None:
             return None, None
         prov = self._provedor_de_chamada(c.conta_id)
         if prov is None:
             return c, None
-        ligacoes = getattr(prov, "ligacoes", None)
-        if isinstance(ligacoes, dict) and ligacoes:
-            for lig in ligacoes.values():
-                return c, lig
-            return c, None
-        chamadas = getattr(prov, "chamadas", None)
-        if isinstance(chamadas, dict) and chamadas:
-            for obj in chamadas.values():
-                return c, obj
+        alvos = [prov,
+                 getattr(prov, "_voz", None),
+                 getattr(prov, "_chamadas", None)]
+        for alvo in alvos:
+            if alvo is None:
+                continue
+            for atributo in ("ligacoes", "chamadas"):
+                mapa = getattr(alvo, atributo, None)
+                if isinstance(mapa, dict) and mapa:
+                    for lig in mapa.values():
+                        return c, lig
         return c, None
 
     def _volume_chamada_atual(self):
