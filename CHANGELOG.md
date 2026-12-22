@@ -7,6 +7,10 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.21.4
+
+- **Linux, nota de voz com duração zerada**: `envio._preparar`/`_segundos_opus`/`_duracao_audio`/`converter_para_opus` usavam `int(round(...))` sem piso — nota <0,5s virava `seconds=0` (e as de ~1s, `seconds=1`) no `AudioMessage` do WhatsApp e no `DocumentAttributeAudio.duration` do Telegram, e o outro aparelho não abria/baixava. Agora todos usam `max(1, ...)` como `_duracao_m4a`. Diagnóstico provado: envio OK nos dois (log `voz enviado`), arquivo íntegro nos dois (servidor devolve byte a byte), download de notas recebidas OK — o defeito era só o metadado de duração.
+
 ## 2026.12.21.3
 
 - **Linux, Prism no build congelado (de verdade)**: o pacote passa a embutir o binário `prism_worker` compilado (PyInstaller com o worker como módulo, sem GUI/wx) junto das DLLs do Prism (`libprism.so` + irmãs) em `provedores/bin/`; `_PrismLinux._comando_worker` usa esse binário em congelado (nunca `[sys.executable, worker.py]`, que reabria o Aurora e travava a abertura) e o interpretador em fonte/dev. `prism_worker.py` resolve as libs ao lado do próprio arquivo (sem caminho hardcoded do repo). Build do worker no CI (`build-release-linux.yml`): etapa dedicada com PyInstaller num venv mínimo, copiado p/ `provedores/bin/` antes do pacote grande.

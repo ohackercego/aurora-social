@@ -136,7 +136,7 @@ def converter_para_opus(anexo, pasta):
         int(os.times()[4] * 1000), nome))
     try:
         gravador.converter(anexo.caminho, destino)
-        segundos = int(round(opus.duracao_arquivo(destino)))
+        segundos = max(1, int(round(opus.duracao_arquivo(destino))))
     except Exception as erro:
         try:
             os.remove(destino)
@@ -152,12 +152,12 @@ def _duracao_audio(caminho):
     try:
         import soundfile as sf
         info = sf.info(caminho)
-        return int(round(info.frames / float(info.samplerate)))
+        return max(1, int(round(info.frames / float(info.samplerate))))
     except Exception:
         pass
     if os.path.splitext(caminho)[1].lower() in (".m4a", ".mp4"):
         try:                         # M4A tem a mesma estrutura do MP4
-            return int(round(mp4.ler(caminho).segundos))
+            return max(1, int(round(mp4.ler(caminho).segundos)))
         except (mp4.NaoEMp4, OSError, ValueError):
             pass
     return 0
@@ -187,7 +187,7 @@ def _segundos_opus(caminho):
         with open(caminho, "rb") as f:
             if b"OpusHead" not in f.read(512):
                 return None
-        return int(round(opus.duracao_arquivo(caminho)))
+        return max(1, int(round(opus.duracao_arquivo(caminho))))
     except (ValueError, OSError):
         return None
 
@@ -266,7 +266,7 @@ def _preparar(caminho, voz, temporario, como_documento, nome=None):
                      segundos, temporario=temporario)
     if voz:
         try:
-            segundos = int(round(opus.duracao_arquivo(caminho)))
+            segundos = max(1, int(round(opus.duracao_arquivo(caminho))))
         except (ValueError, OSError):
             raise ErroEnvio("A gravação não está em Ogg/Opus.")
         return Anexo(caminho, m.VOZ, nome, MIME_VOZ, tamanho, segundos,
