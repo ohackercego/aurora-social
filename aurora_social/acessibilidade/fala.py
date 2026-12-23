@@ -64,6 +64,12 @@ class _PrismLinux:
         # o worker mora junto da libprism embutida ou no SDK local (dev)
         aqui = os.path.dirname(os.path.abspath(__file__))
         home = os.path.expanduser("~")
+        import sys as _sys
+        if getattr(_sys, "frozen", False):
+            # congelado: so o binario compilado existe (sem o .py)
+            binario = os.path.join(aqui, "..", "provedores", "bin", "prism_worker")
+            if os.path.isfile(binario):
+                return binario
         for cand in (
             os.path.join(aqui, "..", "provedores", "bin", "prism_worker.py"),
             "/tmp/prism_speak_worker.py",
