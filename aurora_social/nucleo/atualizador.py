@@ -126,6 +126,7 @@ def baixar(lanc, pasta, progresso=None, abrir=_abrir, cancelado=None):
         raise ErroAtualizacao("O endereço do download não é do GitHub.")
     os.makedirs(pasta, exist_ok=True)
     destino = os.path.join(pasta, os.path.basename(lanc.nome_zip))
+    total = 0
     try:
         esperado = _hash_esperado(lanc, abrir)
         h = hashlib.sha256()
@@ -152,6 +153,13 @@ def baixar(lanc, pasta, progresso=None, abrir=_abrir, cancelado=None):
                                   motivo_da_falha(e))
         raise ErroAtualizacao("Não consegui baixar a atualização (%s). "
                               "Tente de novo." % e)
+    if total and feito != total:
+        # download cortado: o hash podia bater com um arquivo parcial e o
+        # erro só aparecia depois, como "arquivo corrompido"
+        os.remove(destino)
+        raise ErroAtualizacao(
+            "A atualização veio incompleta (%d de %d bytes). Tente de novo."
+            % (feito, total))
     if h.hexdigest() != esperado:
         os.remove(destino)
         raise ErroAtualizacao("O arquivo baixado não confere com o "

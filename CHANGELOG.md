@@ -7,6 +7,12 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.23.5
+
+- **Atualização no Linux usa o .deb**: `_atualizar` (janela.py) tentava `baixar_diferencas` antes e, no Linux, caía no zip inteiro quando ela falhava ("sem lista de arquivos"), e então `extrair` podia estourar `BadZipFile` ("O arquivo da atualização está corrompido."). Agora com `plataforma.LINUX and lanc.url_deb` baixa o `.deb` e o `aplicar` instala pelo apt.
+- **Download incompleto recusado**: `atualizador.baixar` compara os bytes recebidos com o Content-Length antes de conferir o hash e avisa "A atualização veio incompleta", em vez de deixar o erro aparecer depois como zip corrompido.
+- **Prism**: ver 2026.12.23.4 (worker recompilado achando a libprism ao lado do executável).
+
 ## 2026.12.23.4
 
 - **Prism no pacote Linux**: o `prism_worker` compilado é o versionado em `provedores/bin/prism_worker` (10 MB, funciona: `INIT_RC 15`). O workflow deixou de compilá-lo: o build cx_Freeze de um script solto gerava um binário quebrado (`ModuleNotFoundError: No module named '__init__prism_worker'`) e o `cp` sobrescrevia o worker versionado. O `| head -2` escondia o erro. Agora o workflow verifica `INIT_RC` e falha se o worker não responder.
