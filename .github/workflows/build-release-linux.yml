@@ -37,7 +37,7 @@ jobs:
           AURORA_SOCIAL_API_HASH: ${{ secrets.AURORA_SOCIAL_API_HASH }}
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pyinstaller==6.22.3
+          python -m pip install cx_Freeze
           # requirements.txt mistura Windows e Linux: winrt/comtypes e
           # python-magic-bin são Windows-only; no Linux o módulo é 'magic'.
           grep -viE '^(winrt-|comtypes|python-magic-bin)' requirements.txt \
@@ -57,7 +57,7 @@ jobs:
           cp /tmp/worker-build/dist/prism_worker aurora_social/provedores/bin/prism_worker
           chmod +x aurora_social/provedores/bin/prism_worker
           printf 'SAIR\n' | timeout 20 aurora_social/provedores/bin/prism_worker | head -2
-      - name: PyInstaller (Linux)
+      - name: cx_Freeze (Linux)
         env:
           AURORA_SOCIAL_API_ID: ${{ secrets.AURORA_SOCIAL_API_ID }}
           AURORA_SOCIAL_API_HASH: ${{ secrets.AURORA_SOCIAL_API_HASH }}
@@ -71,10 +71,10 @@ jobs:
           # (o Windows usa ferramentas/empacotar.py, que faz o mesmo).
           python -c "import sys; sys.path.insert(0, '.'); from ferramentas.empacotar import gravar_credenciais; gravar_credenciais()" \
             || echo "::warning::Credenciais do Telegram não embutidas"
-          python -m PyInstaller --noconfirm \
-            --distpath dist-linux-build \
-            --workpath build-linux-build \
-            "ferramentas/empacotar/Aurora Social Linux.spec"
+          # empacota com cx_Freeze (setup_cxfreeze_linux.py); so o Linux.
+          # A versao Windows continua no PyInstaller (build-release.yml).
+          python setup_cxfreeze_linux.py build_exe \
+            --build-exe dist-linux-build/aurora-social
       - name: Gerar .deb
         run: |
           VERSAO=$(python -c "from aurora_social import VERSAO; print(VERSAO)")
@@ -86,6 +86,8 @@ jobs:
       - name: Verificar executável
         run: |
           ./dist-linux-build/aurora-social/aurora-social --help | head -5
+          test -x dist-linux-build/aurora-social/lib/aurora_social/provedores/bin/prism_worker
+          test -d dist-linux-build/aurora-social/lib/waAdv
       - uses: actions/upload-artifact@v4
         with:
           name: aurora-social-deb
