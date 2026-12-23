@@ -7,6 +7,12 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.23.1
+
+- **Detalhes e Enter em voz/áudio**: Ctrl+Shift+Enter passa a chamar `_detalhes_da_selecionada()` (vai direto a `_detalhes()`), em tecla global, caixa e lista de mensagens. `_detalhes_ou_marcador()` continua sendo o caminho do Enter (toca mídia).
+- **WhatsApp, envio de mídia**: `_mensagem_de_midia` e o figurinha com áudio preenchem `mediaKeyTimestamp` (fora de canal, que não é cifrado). Sem o campo, o celular não decifrava a mídia.
+- **Fala no build congelado (cx_Freeze)**: `_caminho_worker` em `acessibilidade/fala.py` escolhe o binário `prism_worker` quando `sys.frozen`, sem exigir o `.py`.
+
 ## 2026.12.21.5
 
 - **Linux, sons do programa mudos (device guardado sem match)**: `_indice_dos_avisos` usava `indice_da_notificacao()` = `indice(nome) or _indice_padrao()` — `indice()` so procurava na hostapi default (ALSA) por `parecem_o_mesmo` e devolvia None p/ `HD-Audio Generic: HDMI 0 (hw:0,3)` (guardado do Windows, sem match aqui), caindo no primeiro/`None` cru. Com hostapi default ALSA, `device=None` vai ao sink ALSA errado (alto-falante interno) e `_SaidaDosAvisos._abrir` falhava sem log util. Agora `indice_da_notificacao()` = `resolver_indice(notificacao(), False)` (normaliza p/ padrao do sistema quando o nome nao casa — mesmo caminho das chamadas) e `_indice_dos_avisos` chama `resolver_indice` direto. Config local: `notificacao_saida`/`chamada_saida` HDMI limpas p/ padrao. Prova: indice 4 = `Default Sink` (PulseAudio/Fuxi), stream abre e roda.
