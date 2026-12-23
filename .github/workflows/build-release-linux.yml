@@ -47,9 +47,10 @@ jobs:
           # neonize com o motor de chamadas (meowcaller): o do PyPI nao
           # exporta CallsConfigure/CallDial, entao as chamadas do WhatsApp
           # ficariam indisponiveis no .deb. O zip e o build do WinZapp.
-          python -m pip install --force-reinstall --no-deps \
+          # o zip e um pacote pronto (sem setup.py): --target extrai o conteudo
+          rm -rf /tmp/neonize-calls && python -m pip install --no-deps --target /tmp/neonize-calls \
             ./ferramentas/neonize-chamadas/neonize-0.13.0-winzapp-linux-amd64.zip
-          SO=$(python -c "import neonize,glob,os;print(glob.glob(os.path.join(os.path.dirname(neonize.__file__),'neonize-*.so'))[0])")
+          SO=$(ls /tmp/neonize-calls/neonize/neonize-*.so)
           nm -D "$SO" | grep -q CallsConfigure || { echo "::error::neonize sem meowcaller (chamadas)"; exit 1; }
       - name: Verificar o prism_worker versionado
         run: |
@@ -74,6 +75,7 @@ jobs:
           echo "worker achou a libprism (backend de fala depende do runner)"
       - name: cx_Freeze (Linux)
         env:
+          PYTHONPATH: /tmp/neonize-calls
           AURORA_SOCIAL_API_ID: ${{ secrets.AURORA_SOCIAL_API_ID }}
           AURORA_SOCIAL_API_HASH: ${{ secrets.AURORA_SOCIAL_API_HASH }}
         run: |
