@@ -44,6 +44,13 @@ jobs:
             | grep -v '^[[:space:]]*$' > /tmp/requirements-linux.txt
           python -m pip install -r /tmp/requirements-linux.txt
           python -m pip install python-magic
+          # neonize com o motor de chamadas (meowcaller): o do PyPI nao
+          # exporta CallsConfigure/CallDial, entao as chamadas do WhatsApp
+          # ficariam indisponiveis no .deb. O zip e o build do WinZapp.
+          python -m pip install --force-reinstall --no-deps \
+            ./ferramentas/neonize-chamadas/neonize-0.13.0-winzapp-linux-amd64.zip
+          SO=$(python -c "import neonize,glob,os;print(glob.glob(os.path.join(os.path.dirname(neonize.__file__),'neonize-*.so'))[0])")
+          nm -D "$SO" | grep -q CallsConfigure || { echo "::error::neonize sem meowcaller (chamadas)"; exit 1; }
       - name: Verificar o prism_worker versionado
         run: |
           # O worker compilado vem do repositorio (provedores/bin/prism_worker),
