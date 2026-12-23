@@ -51,8 +51,11 @@ jobs:
           # gerava um binario quebrado (__init__prism_worker ausente).
           W=aurora_social/provedores/bin/prism_worker
           test -x "$W" || { echo "::error::$W sem permissao de execucao"; exit 1; }
-          printf 'SAIR\n' | timeout 20 "$W" | head -2
-          printf 'SAIR\n' | timeout 20 "$W" | grep -q INIT_RC || {
+          # diagnostico: deps da libprism e a saida real do worker
+          ldd aurora_social/provedores/bin/libprism.so | grep -E "not found|libgio|libgobject" || true
+          printf 'SAIR\n' | timeout 20 "$W" > /tmp/worker.out 2>&1; echo "worker exit=$?"
+          cat /tmp/worker.out
+          grep -q INIT_RC /tmp/worker.out || {
             echo "::error::prism_worker nao respondeu INIT_RC"; exit 1; }
       - name: cx_Freeze (Linux)
         env:
