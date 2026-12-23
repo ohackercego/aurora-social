@@ -7,6 +7,12 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.23.7
+
+- **Atualização Linux pelo zip (como no Windows)**: `atualizador.baixar` não tem mais o caminho do `.deb`; no Linux baixa o zip, `extrair` monta a pasta nova e `aplicar` escreve `atualizar-aurora.sh`: espera o app fechar, move a antiga para `aurora-social.antiga`, move a nova para o lugar (só o `mv` é elevado por pkexec/sudo), preserva `MANTER` (dados, instalado.txt...) e reabre. Antes era `pkexec apt install -y <deb>`.
+- Testado localmente com o zip real da release: troca feita, `dados/` e `instalado.txt` preservados, sem marca de falha.
+- `testes/test_atualizador.py::test_linux_aplicar_gera_script_sh_com_elevacao` atualizado para o modelo novo (`pkexec mv`, sem `apt install`).
+
 ## 2026.12.23.6
 
 - **Chamadas do WhatsApp no Linux**: a `neonize-linux-amd64.so` do venv foi rebuildada com os patches do WinZapp (neonize + whatsmeow + meowcaller) usando Go 1.26.12. A `.so` exporta `CallsConfigure`, `CallDial`, `CallAnswer`, `CallHangup`, `CallReadAudio` e `CallWriteAudio`, e `Ponte.disponivel()` retorna True. O cx_Freeze copia a DLL do venv para o `.deb`.

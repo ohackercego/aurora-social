@@ -102,23 +102,8 @@ def _hash_esperado(lanc, abrir):
 
 
 def baixar(lanc, pasta, progresso=None, abrir=_abrir, cancelado=None):
-    """Baixa o artefato da Release para `pasta`: .deb no Linux, zip no Windows."""
-    if plataforma.LINUX:
-        if not lanc.url_deb or not _url_ok(lanc.url_deb):
-            raise ErroAtualizacao("Esta versão não tem o .deb para Linux.")
-        os.makedirs(pasta, exist_ok=True)
-        destino = os.path.join(pasta, plataforma.nome_deb(lanc.versao))
-        with abrir(lanc.url_deb) as r, open(destino, "wb") as f:
-            total = int(r.headers.get("Content-Length") or 0)
-            feito = 0
-            for bloco in iter(lambda: r.read(1 << 20), b""):
-                if cancelado is not None and cancelado():
-                    raise ErroAtualizacao("Atualização cancelada.")
-                f.write(bloco)
-                feito += len(bloco)
-                if progresso:
-                    progresso(feito, total)
-        return destino
+    """Baixa o artefato da Release para `pasta`: o zip, nos dois sistemas
+    (no Linux a atualização também troca a pasta, como no Windows)."""
     if not (lanc.url_zip and lanc.url_hash and lanc.nome_zip):
         raise ErroAtualizacao("Esta versão não tem o arquivo para "
                               "atualização automática.")
@@ -401,39 +386,52 @@ def montar_script(programa, nova, executavel=EXE):
 
 
 def aplicar(programa, nova, executavel=EXE):
-    """Escreve o script ao lado da pasta nova e o inicia separado. No Linux
-    instala o .deb via apt (o chamador fecha o programa em seguida)."""
+    """Escreve o script ao lado da pasta nova e o inicia separado.
+
+    No Linux a troca e a mesma do Windows (o zip extraido substitui a pasta),
+    so que o mv da pasta de /usr/lib precisa de root: o script eleva so ele.
+    """
     if plataforma.LINUX:
-        deb = nova if str(nova).endswith(".deb") else programa
-        # O .deb baixado mora na pasta de espera (temporária); o script
-        # também: nada de gravar em /usr/lib como usuário comum.
-        diretorio = os.path.dirname(str(deb)) or tempfile.gettempdir()
+        diretorio = os.path.dirname(str(nova)) or tempfile.gettempdir()
         if not os.path.isdir(diretorio) or not os.access(diretorio, os.W_OK):
             diretorio = tempfile.gettempdir()
         script = os.path.join(diretorio, "atualizar-aurora.sh")
-        #Usa a mesma elevacao do instalador (pkexec, fallback sudo) e escape
-        # por shlex: nome de pacote com espaco ou aspas nao vira outro comando.
-        # pkexec pede a senha em Janela (o script roda destacado, sem
-        # terminal: um sudo ai travaria esperando senha que nunca vem)
-        cmd_el = plataforma.elevacao(["apt", "install", "-y", deb])
-        if (not cmd_el or cmd_el[0] == "apt") and shutil.which("pkexec"):
-            cmd_el = ["pkexec", "apt", "install", "-y", deb]
-        cmd = " ".join(shlex.quote(str(p)) for p in cmd_el)
+        antiga = pasta_antiga(programa)
+        falha = marca_de_falha(programa)
+        mv = plataforma.elevacao(["mv", nova, programa], grafica=False)
+        mv_cmd = " ".join(shlex.quote(str(p)) for p in mv)
         with open(script, "w", encoding="utf-8", newline="\n") as f:
             f.write("#!/bin/sh\n"
-                    "# espera o app fechar antes de instalar o .deb\n"
+                    "# espera o app fechar antes de trocar a pasta\n"
                     "i=0\n"
                     "while pgrep -f aurora-social >/dev/null 2>&1 && "
                     "[ \"$i\" -lt 90 ]; do\n"
                     "  sleep 1\n"
                     "  i=$((i+1))\n"
                     "done\n"
-                    "exec %s\n" % cmd)
+                    "rm -rf %(antiga)s\n"
+                    "mv %(programa)s %(antiga)s 2>/dev/null\n"
+                    "if %(mv)s; then\n"
+                    "  # preserva os dados ANTES de apagar a antiga\n"
+                    "  for k in %(manter)s; do\n"
+                    "    [ -e %(antiga)s/$k ] && mv %(antiga)s/$k %(programa)s/ 2>/dev/null\n"
+                    "  done\n"
+                    "  rm -rf %(antiga)s\n"
+                    "  nohup %(exe)s >/dev/null 2>&1 &\n"
+                    "else\n"
+                    "  touch %(falha)s\n"
+                    "fi\n"
+                    % {"antiga": shlex.quote(antiga),
+                       "programa": shlex.quote(programa),
+                       "mv": mv_cmd,
+                       "manter": " ".join(shlex.quote(k) for k in MANTER),
+                       "exe": shlex.quote(os.path.join(programa, executavel)),
+                       "falha": shlex.quote(falha)})
         os.chmod(script, 0o755)
         subprocess.Popen(["sh", script], start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL)
-        log.info("atualização Linux preparada: %s (%s)", deb, cmd)
+        log.info("atualização Linux preparada (troca de pasta): %s", nova)
         return script
     script = os.path.join(os.path.dirname(nova), "atualizar.bat")
     with open(script, "w", encoding="utf-8", newline="") as f:

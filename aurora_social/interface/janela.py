@@ -18843,22 +18843,11 @@ class Janela(wx.Frame):
             inicio = time.monotonic()
             try:
                 try:
-                    if plataforma.LINUX and lanc.url_deb:
-                        # Linux entrega um .deb: baixa e devolve o caminho,
-                        # sem montar pasta nem extrair zip (o aplicar instala
-                        # pelo apt)
-                        modo[0] = "zip"
-                        wx.CallAfter(barra.atualizar, 0,
-                                     "Etapa 2 de 4: baixando o pacote")
-                        nova = atualizador.baixar(
-                            lanc, espera, baixando,
-                            cancelado=lambda: cancelou[0])
-                    else:
-                        nova = atualizador.baixar_diferencas(
-                            lanc, os.path.join(espera, "novo"), programa,
-                            lambda f, t: baixando(f, t), extraindo,
-                            cancelado=lambda: cancelou[0],
-                            verificando=conferindo)
+                    nova = atualizador.baixar_diferencas(
+                        lanc, os.path.join(espera, "novo"), programa,
+                        lambda f, t: baixando(f, t), extraindo,
+                        cancelado=lambda: cancelou[0],
+                        verificando=conferindo)
                 except atualizador.UsarZip as motivo:
                     log.info("atualização pelo zip inteiro: %s", motivo)
                     modo[0] = "zip"
