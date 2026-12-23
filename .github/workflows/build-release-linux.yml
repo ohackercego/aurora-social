@@ -48,12 +48,14 @@ jobs:
         run: |
           # Worker do Prism COMPILADO (binario avulso): no pacote
           # congelado e ele quem roda; sys.executable reabriria o app.
-          rm -rf /tmp/worker-build && mkdir -p /tmp/worker-build/dist
-          python -m PyInstaller --noconfirm --clean --onefile \
-            --name prism_worker \
-            --distpath /tmp/worker-build/dist \
-            --workpath /tmp/worker-build/work \
-            aurora_social/provedores/bin/prism_worker.py
+          rm -rf /tmp/worker-build && mkdir -p /tmp/worker-build
+          printf '%s\n' 'from cx_Freeze import Executable, setup' \
+            'setup(name="prism_worker", version="1",' \
+            '      executables=[Executable("aurora_social/provedores/bin/prism_worker.py",' \
+            '                              target_name="prism_worker")])' \
+            > /tmp/worker-build/setup_worker.py
+          python /tmp/worker-build/setup_worker.py build_exe \
+            --build-exe /tmp/worker-build/dist
           cp /tmp/worker-build/dist/prism_worker aurora_social/provedores/bin/prism_worker
           chmod +x aurora_social/provedores/bin/prism_worker
           printf 'SAIR\n' | timeout 20 aurora_social/provedores/bin/prism_worker | head -2
