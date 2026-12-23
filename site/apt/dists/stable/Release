@@ -1,19 +1,19 @@
 Architectures: amd64
 Codename: stable
 Components: main
-Date: Wed, 23 Dec 2026 14:14:50 +0000
+Date: Wed, 23 Dec 2026 15:32:56 +0000
 Label: Aurora Social
 Origin: ohackercego
 Suite: stable
 MD5Sum:
- c1e76cdac198913384c8fadc5ea1ee9e              718 main/binary-amd64/Packages
- 8296de17fa133bc30359b0d5eee11146              482 main/binary-amd64/Packages.gz
+ 673937b75e70786d3c806851ce680f23              718 main/binary-amd64/Packages
+ 3f4b18298f91330a9f157224b4b656c1              482 main/binary-amd64/Packages.gz
 SHA1:
- 05af04dbba33c5f8ac6b2927dcd44a03174e58e0              718 main/binary-amd64/Packages
- 35597b4d38d67ae212d36125e055ed8b16a23578              482 main/binary-amd64/Packages.gz
+ 6b67cb69cad91c5e32e7f3331b5a0362493cf9d5              718 main/binary-amd64/Packages
+ b01bdeee0a3fc175d28478eeef4d14b266d65a9d              482 main/binary-amd64/Packages.gz
 SHA256:
- 07cdfa7678c7e3c587fdc155500f0b29363e31dc7c3a7b35a55fdc05be9b5901              718 main/binary-amd64/Packages
- 315efacc5b7fbbdf406628796b71343d05bab33505e41502e781b446919ba2ce              482 main/binary-amd64/Packages.gz
+ b54098ed3d4d11b46cc5d5720255afa683e9ac54a8f7e67834f2b71f012aae19              718 main/binary-amd64/Packages
+ 4597714022cc2955712ac07c588eddc60e6519bec9316be5462a0500231364e0              482 main/binary-amd64/Packages.gz
 SHA512:
- 53455aa365bc002105bdfd839292b5195aa41c01f63c8ad865eab82cfba31e9887afeec57f9766a03b54e8112177eef7e12551c454a36656672d4585a0b0dd42              718 main/binary-amd64/Packages
- af7c542e6ea8fff2d8ac69b7769e740efb802e6fe66c42bd7a93ba5d30f4d1785b2f6d8600111e18e90f8eabdf2c32e098b3c3158dfc4643338b7f86757d9810              482 main/binary-amd64/Packages.gz
+ 3fe304a5468bc395c557a35523d4eabd29e1af252775da4c8d6f36493206522a4384c1131701f1849f2f491384917a091bc265372b9f6174d381989e3cf62e12              718 main/binary-amd64/Packages
+ 012ac7a59c03d46479d68c159e64eff022a8ebe72132d84f0e904df938b277a54ec4532f8dc18341f1809be86123631b1b8f1aa56a4efdd0a9aa9ae5e3da777d              482 main/binary-amd64/Packages.gz
