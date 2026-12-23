@@ -13,6 +13,7 @@ import base64
 import os
 import re
 import shutil
+import sys
 import tempfile
 
 _PADRAO = re.compile(
@@ -31,22 +32,62 @@ def _token_valido(tok: str) -> bool:
         return False
 
 
+def _raizes_do_sistema():
+    """(local, roaming, home) do sistema atual. No Windows vem de
+    LOCALAPPDATA/APPDATA; no Linux e macOS vem do diretorio pessoal
+    (~/.config, ~/Library/Application Support, ~/.mozilla...)."""
+    home = os.path.expanduser("~")
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA", "")
+        roaming = os.environ.get("APPDATA", "")
+    elif sys.platform == "darwin":
+        local = os.path.join(home, "Library", "Application Support")
+        roaming = local
+    else:
+        local = os.environ.get("XDG_CONFIG_HOME", os.path.join(home, ".config"))
+        roaming = local
+    return local, roaming, home
+
+
 def _pastas_chromium():
-    """[(rotulo, pasta leveldb)] dos perfis dos navegadores Chromium."""
-    local = os.environ.get("LOCALAPPDATA", "")
-    for rotulo, raiz in (
+    """[(rotulo, pasta leveldb)] dos perfis dos navegadores Chromium, nos
+    caminhos padrao de cada sistema."""
+    local, _roaming, home = _raizes_do_sistema()
+    if os.name == "nt":
+        alvos = (
             ("Chrome", os.path.join(local, "Google", "Chrome", "User Data")),
-            ("Edge",
-             os.path.join(local, "Microsoft", "Edge", "User Data")),
+            ("Edge", os.path.join(local, "Microsoft", "Edge", "User Data")),
             ("Brave", os.path.join(local, "BraveSoftware", "Brave-Browser",
                                    "User Data")),
             ("Vivaldi", os.path.join(local, "Vivaldi", "User Data")),
             ("Opera", os.path.join(local, "Opera Software")),
-    ):
+        )
+    elif sys.platform == "darwin":
+        app = os.path.join(home, "Library", "Application Support")
+        alvos = (
+            ("Chrome", os.path.join(app, "Google", "Chrome")),
+            ("Edge", os.path.join(app, "Microsoft Edge")),
+            ("Brave", os.path.join(app, "BraveSoftware", "Brave-Browser")),
+            ("Vivaldi", os.path.join(app, "Vivaldi")),
+            ("Opera", os.path.join(app, "com.operasoftware.Opera")),
+        )
+    else:
+        alvos = (
+            ("Chrome", os.path.join(local, "google-chrome")),
+            ("Chromium", os.path.join(local, "chromium")),
+            ("Edge", os.path.join(local, "microsoft-edge")),
+            ("Brave", os.path.join(local, "BraveSoftware", "Brave-Browser")),
+            ("Vivaldi", os.path.join(local, "vivaldi")),
+            ("Opera", os.path.join(local, "opera")),
+        )
+    for rotulo, raiz in alvos:
         if not os.path.isdir(raiz):
             continue
         if rotulo == "Opera":
-            perfis = [os.path.join(raiz, "Opera Stable")]
+            perfis = [os.path.join(raiz, nome) for nome in
+                      ("Opera Stable", "Default")
+                      if os.path.isdir(os.path.join(
+                          raiz, nome, "Local Storage", "leveldb"))]
         else:
             perfis = [os.path.join(raiz, nome) for nome in os.listdir(raiz)
                       if os.path.isdir(os.path.join(
@@ -57,24 +98,50 @@ def _pastas_chromium():
 
 
 def _pastas_firefox():
-    """[(rotulo, webappsstore.sqlite)] dos perfis do Firefox."""
-    roaming = os.environ.get("APPDATA", "")
-    raiz = os.path.join(roaming, "Mozilla", "Firefox", "Profiles")
-    if not os.path.isdir(raiz):
-        return
-    for nome in sorted(os.listdir(raiz)):
-        caminho = os.path.join(raiz, nome, "webappsstore.sqlite")
-        if os.path.isfile(caminho):
-            yield ("Firefox (%s)" % nome, caminho)
+    """[(rotulo, webappsstore.sqlite)] dos perfis do Firefox, no Windows,
+    Linux (inclusive o pacote do snap e o Flatpak) e macOS."""
+    _local, roaming, home = _raizes_do_sistema()
+    bases = []
+    if os.name == "nt":
+        bases.append(os.path.join(roaming, "Mozilla", "Firefox", "Profiles"))
+    elif sys.platform == "darwin":
+        bases.append(os.path.join(home, "Library", "Application Support",
+                                  "Firefox", "Profiles"))
+    else:
+        bases += [
+            os.path.join(home, ".mozilla", "firefox"),
+            os.path.join(home, "snap", "firefox", "common", ".mozilla",
+                         "firefox"),
+        ]
+    vistos = set()
+    for raiz in bases:
+        if not os.path.isdir(raiz):
+            continue
+        for nome in sorted(os.listdir(raiz)):
+            caminho = os.path.join(raiz, nome, "webappsstore.sqlite")
+            if os.path.isfile(caminho) and caminho not in vistos:
+                vistos.add(caminho)
+                yield ("Firefox (%s)" % nome, caminho)
 
 
 def _pastas_discord_app():
-    """O app oficial do Discord no Windows (historicamente guarda o
+    """O app oficial do Discord nos tres sistemas (historicamente guarda o
     token no mesmo leveldb; nas versoes novas vem cifrado — tenta igual)."""
-    roaming = os.environ.get("APPDATA", "")
-    pasta = os.path.join(roaming, "discord", "Local Storage", "leveldb")
-    if os.path.isdir(pasta):
-        yield ("Discord (app)", pasta)
+    local, roaming, home = _raizes_do_sistema()
+    if os.name == "nt":
+        candidatos = [os.path.join(roaming, "discord")]
+    elif sys.platform == "darwin":
+        candidatos = [os.path.join(home, "Library", "Application Support",
+                                   "discord")]
+    else:
+        candidatos = [os.path.join(local, "discord"),
+                      os.path.join(home, ".var", "app",
+                                   "com.discordapp.Discord", "config",
+                                   "discord")]
+    for pasta in candidatos:
+        leveldb = os.path.join(pasta, "Local Storage", "leveldb")
+        if os.path.isdir(leveldb):
+            yield ("Discord (app)", leveldb)
 
 
 def _tokens_de_arquivo(caminho):
