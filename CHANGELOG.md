@@ -7,6 +7,11 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.23.6
+
+- **Chamadas do WhatsApp no Linux**: a `neonize-linux-amd64.so` do venv foi rebuildada com os patches do WinZapp (neonize + whatsmeow + meowcaller) usando Go 1.26.12. A `.so` exporta `CallsConfigure`, `CallDial`, `CallAnswer`, `CallHangup`, `CallReadAudio` e `CallWriteAudio`, e `Ponte.disponivel()` retorna True. O cx_Freeze copia a DLL do venv para o `.deb`.
+- Receita: `build_neonize.py prepare --force` → `generate` → `build` → `install --venv`.
+
 ## 2026.12.23.5
 
 - **Atualização no Linux usa o .deb**: `_atualizar` (janela.py) tentava `baixar_diferencas` antes e, no Linux, caía no zip inteiro quando ela falhava ("sem lista de arquivos"), e então `extrair` podia estourar `BadZipFile` ("O arquivo da atualização está corrompido."). Agora com `plataforma.LINUX and lanc.url_deb` baixa o `.deb` e o `aplicar` instala pelo apt.
