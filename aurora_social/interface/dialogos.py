@@ -1045,6 +1045,12 @@ INSTRUCOES_QR = (
     "O QR Code abre em tela cheia; Esc volta para esta janela, e o botão "
     "Mostrar o QR em tela cheia abre de novo. O QR Code é trocado sozinho a "
     "cada 20 segundos, mais ou menos.")
+INSTRUCOES_QR_SIGNAL = (
+    "No celular, abra o app Signal, toque no menu ou nas configurações, "
+    "procure Dispositivos vinculados e escolha Vincular novo dispositivo, "
+    "depois aponte a câmera para o QR Code. O QR Code abre em tela cheia; "
+    "Esc volta para esta janela, e o botão Mostrar o QR em tela cheia abre "
+    "de novo. O QR Code é trocado sozinho quando expira.")
 BORDA_QR = 6          # margem branca em modulos (o minimo do padrao e 4)
 ESCALA_JANELA = 7     # pixels por modulo na janela de pareamento
 
@@ -1280,7 +1286,8 @@ class DialogoPareamento(wx.Dialog):
         # --- QR
         self.painel_qr = wx.Panel(self)
         pq = wx.BoxSizer(wx.VERTICAL)
-        t = wx.StaticText(self.painel_qr, label=INSTRUCOES_QR)
+        t = wx.StaticText(self.painel_qr, label=(
+            INSTRUCOES_QR if self.servico_id == "whatsapp" else INSTRUCOES_QR_SIGNAL))
         t.Wrap(460)
         pq.Add(t, 0, wx.BOTTOM, 8)
         self.situacao_qr = wx.TextCtrl(
