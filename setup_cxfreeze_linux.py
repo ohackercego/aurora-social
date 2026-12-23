@@ -65,8 +65,6 @@ setup(
     executables=[
         Executable("ferramentas/empacotar/iniciar.py",
                    target_name="aurora-social"),
-        Executable("aurora_social/provedores/bin/prism_worker.py",
-                   target_name="prism_worker"),
     ],
 )
 

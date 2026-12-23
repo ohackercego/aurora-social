@@ -7,6 +7,11 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.23.4
+
+- **Prism no pacote Linux**: o `prism_worker` compilado é o versionado em `provedores/bin/prism_worker` (10 MB, funciona: `INIT_RC 15`). O workflow deixou de compilá-lo: o build cx_Freeze de um script solto gerava um binário quebrado (`ModuleNotFoundError: No module named '__init__prism_worker'`) e o `cp` sobrescrevia o worker versionado. O `| head -2` escondia o erro. Agora o workflow verifica `INIT_RC` e falha se o worker não responder.
+- **setup_cxfreeze_linux.py**: sem o `Executable` separado do worker.
+
 ## 2026.12.23.3
 
 - **Discord, árvore acessível**: `arvore_discord` passou de `wx.TreeCtrl` (GTK não expõe os itens ao AT-SPI, só "painel") para `wx.ListBox` com lista achatada: indentação + ▶/▼, Direita abre, Esquerda fecha, Enter abre o canal, F10 ou a tecla Aplicativos abre o menu. A guarda `_popular_discord_em` e a seleção preservada por chave/índice evitam o loop de repopulação.

@@ -44,21 +44,16 @@ jobs:
             | grep -v '^[[:space:]]*$' > /tmp/requirements-linux.txt
           python -m pip install -r /tmp/requirements-linux.txt
           python -m pip install python-magic
-      - name: Compilar prism_worker
+      - name: Verificar o prism_worker versionado
         run: |
-          # Worker do Prism COMPILADO (binario avulso): no pacote
-          # congelado e ele quem roda; sys.executable reabriria o app.
-          rm -rf /tmp/worker-build && mkdir -p /tmp/worker-build
-          printf '%s\n' 'from cx_Freeze import Executable, setup' \
-            'setup(name="prism_worker", version="1",' \
-            '      executables=[Executable("aurora_social/provedores/bin/prism_worker.py",' \
-            '                              target_name="prism_worker")])' \
-            > /tmp/worker-build/setup_worker.py
-          python /tmp/worker-build/setup_worker.py build_exe \
-            --build-exe /tmp/worker-build/dist
-          cp /tmp/worker-build/dist/prism_worker aurora_social/provedores/bin/prism_worker
-          chmod +x aurora_social/provedores/bin/prism_worker
-          printf 'SAIR\n' | timeout 20 aurora_social/provedores/bin/prism_worker | head -2
+          # O worker compilado vem do repositorio (provedores/bin/prism_worker),
+          # nao e compilado aqui: o build do cx_Freeze de um script solto
+          # gerava um binario quebrado (__init__prism_worker ausente).
+          W=aurora_social/provedores/bin/prism_worker
+          test -x "$W" || { echo "::error::$W sem permissao de execucao"; exit 1; }
+          printf 'SAIR\n' | timeout 20 "$W" | head -2
+          printf 'SAIR\n' | timeout 20 "$W" | grep -q INIT_RC || {
+            echo "::error::prism_worker nao respondeu INIT_RC"; exit 1; }
       - name: cx_Freeze (Linux)
         env:
           AURORA_SOCIAL_API_ID: ${{ secrets.AURORA_SOCIAL_API_ID }}
