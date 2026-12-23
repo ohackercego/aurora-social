@@ -47,9 +47,9 @@ jobs:
           # neonize com o motor de chamadas (meowcaller): o do PyPI nao
           # exporta CallsConfigure/CallDial, entao as chamadas do WhatsApp
           # ficariam indisponiveis no .deb. O zip e o build do WinZapp.
-          # o zip e um pacote pronto (sem setup.py): --target extrai o conteudo
-          rm -rf /tmp/neonize-calls && python -m pip install --no-deps --target /tmp/neonize-calls \
-            ./ferramentas/neonize-chamadas/neonize-0.13.0-winzapp-linux-amd64.zip
+          # o zip e um pacote pronto (sem setup.py): o pip recusa, entao descompacta
+          rm -rf /tmp/neonize-calls && mkdir -p /tmp/neonize-calls
+          unzip -q ./ferramentas/neonize-chamadas/neonize-0.13.0-winzapp-linux-amd64.zip -d /tmp/neonize-calls
           SO=$(ls /tmp/neonize-calls/neonize/neonize-*.so)
           nm -D "$SO" | grep -q CallsConfigure || { echo "::error::neonize sem meowcaller (chamadas)"; exit 1; }
       - name: Verificar o prism_worker versionado
