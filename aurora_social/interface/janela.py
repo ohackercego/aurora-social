@@ -10585,7 +10585,7 @@ class Janela(wx.Frame):
                     not evt.AltDown() and \
                     nucleo_atalhos.montar(True, False, True, "Enter") == \
                     self.atalhos.efetivo("detalhes"):
-                self._detalhes_ou_marcador()
+                self._detalhes_da_selecionada()
                 return
             # Ctrl+Enter: gatilho explicito da mensagem selecionada
             # (detalhes/reproduzir), SEM gate de foco nenhum: a conversa
@@ -10677,7 +10677,7 @@ class Janela(wx.Frame):
             # padrao Ctrl+Enter seguir sendo o ENVIO nesta via.
             if evt.ControlDown() and evt.ShiftDown() and \
                     self.atalhos.efetivo("detalhes") == canon:
-                self._detalhes_ou_marcador()
+                self._detalhes_da_selecionada()
                 return
             if canon == self.atalhos.efetivo("enviar_msg"):
                 self._enviar_texto()
@@ -10850,9 +10850,12 @@ class Janela(wx.Frame):
     def _tecla_mensagens(self, evt):
         if evt.GetKeyCode() in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and \
                 not evt.AltDown():
-            # Enter (puro, Ctrl+Enter ou Ctrl+Shift+Enter -- o atalho
-            # "detalhes" escolhido) na propria lista: detalhes/
-            # reproduzir, sem nenhum gate de foco. So Alt+Enter segue.
+            # Enter (puro ou Ctrl+Enter) na propria lista: detalhes/
+            # reproduzir, sem nenhum gate de foco. Ctrl+Shift+Enter (o
+            # atalho "detalhes") abre sempre os detalhes. So Alt+Enter segue.
+            if evt.ControlDown() and evt.ShiftDown():
+                self._detalhes_da_selecionada()
+                return
             self._detalhes_ou_marcador()
             return
         if evt.GetKeyCode() == wx.WXK_HOME and self.atual is not None and \
@@ -11790,6 +11793,15 @@ class Janela(wx.Frame):
             if x.id == chave:
                 return x
         return None
+
+    def _detalhes_da_selecionada(self):
+        """Ctrl+Shift+Enter (atalho "detalhes"): abre os DETALHES da mensagem
+        selecionada, sempre. Nao reproduz nem abre a midia (isso e do Enter).
+        Marcador e o unico caso que nao tem detalhes: fala o aviso."""
+        if self._chave_selecionada() == MARCADOR:
+            self._detalhes_ou_marcador()
+            return
+        self._detalhes()
 
     def _detalhes_ou_marcador(self):
         if self._chave_selecionada() == MARCADOR:

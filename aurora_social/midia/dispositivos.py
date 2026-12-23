@@ -196,7 +196,7 @@ def indice_da_saida():
 
 
 def indice_da_notificacao():
-    return indice(_normalizar_escolha(notificacao(), False), False) or _indice_padrao(False)
+    return resolver_indice(notificacao(), False)
 
 
 def opcoes(nomes, atual):

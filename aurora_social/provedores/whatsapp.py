@@ -8891,8 +8891,11 @@ class ProvedorWhatsApp(Provedor):
         comum = dict(URL=up.url, directPath=up.DirectPath,
                      fileLength=up.FileLength, fileSHA256=up.FileSHA256)
         if not canal:       # canal nao e cifrado: sem chave nem hash cifrado
+            # o WhatsApp so decifra a midia com o instante da chave: sem ele
+            # o celular recusa baixar (o cliente oficial e o neonize mandam)
             comum.update(fileEncSHA256=up.FileEncSHA256,
-                         mediaKey=up.MediaKey)
+                         mediaKey=up.MediaKey,
+                         mediaKeyTimestamp=int(time.time()))
         if anexo.tipo == m.FIGURINHA:
             figurinha = StickerMessage(
                 mimetype="image/webp", width=anexo.largura or 512,
@@ -8911,7 +8914,8 @@ class ProvedorWhatsApp(Provedor):
                     fileLength=audio.FileLength,
                     fileSHA256=audio.FileSHA256,
                     fileEncSHA256=audio.FileEncSHA256,
-                    mediaKey=audio.MediaKey))
+                    mediaKey=audio.MediaKey,
+                    mediaKeyTimestamp=int(time.time())))
             return Message(stickerMessage=figurinha)
         if anexo.tipo == m.FOTO:
             return Message(imageMessage=ImageMessage(

@@ -7,6 +7,10 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.21.5
+
+- **Linux, sons do programa mudos (device guardado sem match)**: `_indice_dos_avisos` usava `indice_da_notificacao()` = `indice(nome) or _indice_padrao()` — `indice()` so procurava na hostapi default (ALSA) por `parecem_o_mesmo` e devolvia None p/ `HD-Audio Generic: HDMI 0 (hw:0,3)` (guardado do Windows, sem match aqui), caindo no primeiro/`None` cru. Com hostapi default ALSA, `device=None` vai ao sink ALSA errado (alto-falante interno) e `_SaidaDosAvisos._abrir` falhava sem log util. Agora `indice_da_notificacao()` = `resolver_indice(notificacao(), False)` (normaliza p/ padrao do sistema quando o nome nao casa — mesmo caminho das chamadas) e `_indice_dos_avisos` chama `resolver_indice` direto. Config local: `notificacao_saida`/`chamada_saida` HDMI limpas p/ padrao. Prova: indice 4 = `Default Sink` (PulseAudio/Fuxi), stream abre e roda.
+
 ## 2026.12.21.4
 
 - **Linux, nota de voz com duração zerada**: `envio._preparar`/`_segundos_opus`/`_duracao_audio`/`converter_para_opus` usavam `int(round(...))` sem piso — nota <0,5s virava `seconds=0` (e as de ~1s, `seconds=1`) no `AudioMessage` do WhatsApp e no `DocumentAttributeAudio.duration` do Telegram, e o outro aparelho não abria/baixava. Agora todos usam `max(1, ...)` como `_duracao_m4a`. Diagnóstico provado: envio OK nos dois (log `voz enviado`), arquivo íntegro nos dois (servidor devolve byte a byte), download de notas recebidas OK — o defeito era só o metadado de duração.

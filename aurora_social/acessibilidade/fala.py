@@ -678,11 +678,18 @@ def duracao_do_som(tipo, servico=""):
 
 
 def _indice_dos_avisos():
-    """O dispositivo de saida escolhido para os sons de aviso, ou None (o
-    padrao do Windows)."""
+    """O dispositivo de saida escolhido para os sons de aviso.
+
+    Resolve no lugar unico (dispositivos): nome guardado que nao casa
+    aqui volta ao padrao do sistema (Default Sink PulseAudio), nunca
+    ao primeiro da lista nem a None cru -- None com hostapi default
+    ALSA cairia no device ALSA errado e o som sairia mudo no
+    alto-falante interno mesmo mudando a saida nas opcoes.
+    """
     try:
         from aurora_social.midia import dispositivos
-        return dispositivos.indice_da_notificacao()
+        return dispositivos.resolver_indice(
+            dispositivos.notificacao(), False)
     except Exception:
         return None
 
