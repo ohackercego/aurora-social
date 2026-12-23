@@ -2194,16 +2194,19 @@ class Janela(wx.Frame):
             painel, label="Perfil do Discord")
         self.botao_perfil_discord.Bind(wx.EVT_BUTTON,
                                        seguro(self._perfil_discord))
-        self.arvore_discord = wx.TreeCtrl(painel, size=(280, 0),
-                                          style=wx.TR_HAS_BUTTONS
-                                          | wx.TR_HIDE_ROOT,
-                                          name="Discord")
-        self.arvore_discord.Bind(wx.EVT_TREE_ITEM_ACTIVATED,
+        # ListBox, nao TreeCtrl: o TreeCtrl do GTK nao expoe os itens ao
+        # leitor de tela (so "painel"); a lista fala item por item. A
+        # hierarquia vem da indentacao + ▶/▼ e das setas direita/esquerda.
+        self.arvore_discord = wx.ListBox(
+            painel, size=(280, 0), style=wx.LB_SINGLE, name="Discord")
+        self.arvore_discord.Bind(wx.EVT_LISTBOX_DCLICK,
                                  seguro(self._abrir_do_arvore_discord))
-        self.arvore_discord.Bind(wx.EVT_TREE_SEL_CHANGED,
+        self.arvore_discord.Bind(wx.EVT_LISTBOX,
                                  seguro(self._selecionado_do_arvore_discord))
-        self.arvore_discord.Bind(wx.EVT_TREE_ITEM_MENU,
-                                 seguro(self._menu_do_arvore_discord))
+        # CHAR_HOOK: pega a tecla antes da ListBox (a Aplicativos nunca
+        # chega no EVT_KEY_DOWN dela)
+        self.arvore_discord.Bind(wx.EVT_CHAR_HOOK,
+                                 seguro(self._tecla_arvore_discord))
         self.rot_msgs = wx.StaticText(painel, label="Mensagens")
         if self.modo_exibicao == aparencia.VISUAL:
             from aurora_social.interface.lista_visual import ListaVisual
@@ -6170,8 +6173,9 @@ class Janela(wx.Frame):
                 pendente = None
             elif tipo == "sep":
                 if pendente is None:
-                    menu.AppendSeparator()
-                    pendente = it
+                    # guarda o separador que ENTROU no menu: `it` e o objeto
+                    # do registro, e Remove(it) estoura com assertion do wx
+                    pendente = menu.AppendSeparator()
             else:
                 if permitido(extra):
                     menu.AppendItem(it)
@@ -6283,10 +6287,168 @@ class Janela(wx.Frame):
         except Exception:
             pass
 
+    # ----------------- árvore do Discord: lista achatada ----------------
+    # O wx.TreeCtrl no GTK3 não expõe os itens ao AT-SPI (o leitor só diz
+    # "painel"), então a árvore é uma LISTA PLANA: só existem na lista os
+    # itens expandidos, e Direita/Esquerda (ou Enter no servidor) abrem e
+    # fecham. Assim o leitor percorre cada linha com as setas.
+    def _discord_expandidos(self):
+        if not hasattr(self, "_discord_abertos"):
+            self._discord_abertos = set()
+        return self._discord_abertos
+
+    def _discord_chave_do_item(self, dados):
+        """A chave de expansão de um item (servidor, categoria ou ramo DM)."""
+        if not dados:
+            return None
+        tipo = dados.get("tipo")
+        if tipo in ("servidor", "categoria"):
+            return ("guild", dados.get("guild_id"), dados.get("canal") or "")
+        if tipo == "dm_ramo":
+            return ("dm", dados.get("conta_id"))
+        return None
+
+    def _discord_canal_dado(self, cid, canal, salas):
+        conv = self.indice.get((cid, canal["id"]))
+        return {"conta_id": cid, "canal": canal["id"],
+                "nome": canal["nome"], "tipo": canal["tipo"],
+                "guild_id": canal.get("guild_id", ""),
+                "categoria": canal.get("categoria") or "",
+                "pode_falar": canal.get("pode_falar", False),
+                "_rotulo": self._rotulo_canal_discord(canal, conv, salas)}
+
+    def _discord_filhos(self, dados, prov):
+        """Filhos de um nó aberto: do servidor saem as categorias (e os
+        canais sem categoria), da categoria saem os canais, do ramo das DMs
+        saem as conversas diretas."""
+        if not dados:
+            return []
+        tipo = dados.get("tipo")
+        cid = dados.get("conta_id")
+        if tipo == "servidor" and prov is not None:
+            gid = dados.get("guild_id")
+            g = (getattr(prov, "_guilds", {}) or {}).get(gid) or {}
+            try:
+                salas = prov.quem_esta_na_sala(gid)
+            except Exception:
+                salas = {}
+            canais = list(g.get("canais") or [])
+            for c in canais:
+                c["guild_id"] = gid
+            # uma entrada por categoria, na ordem em que aparecem
+            cats = []
+            for c in canais:
+                cat = c.get("categoria") or ""
+                if cat and cat not in cats:
+                    cats.append(cat)
+            filhos = [{"conta_id": cid, "tipo": "categoria",
+                       "guild_id": gid, "canal": cat, "nome": cat,
+                       "_rotulo": cat} for cat in cats]
+            filhos += [self._discord_canal_dado(cid, c, salas)
+                       for c in canais if not (c.get("categoria") or "")]
+            return filhos
+        if tipo == "categoria" and prov is not None:
+            gid = dados.get("guild_id")
+            g = (getattr(prov, "_guilds", {}) or {}).get(gid) or {}
+            try:
+                salas = prov.quem_esta_na_sala(gid)
+            except Exception:
+                salas = {}
+            cat = dados.get("canal") or ""
+            filhos = []
+            for c in g.get("canais") or []:
+                if (c.get("categoria") or "") != cat:
+                    continue
+                c["guild_id"] = gid
+                filhos.append(self._discord_canal_dado(cid, c, salas))
+                if c["tipo"] == "voz":
+                    for uid, nome_m in salas.get(c["id"], []):
+                        filhos.append({"conta_id": cid, "tipo": "membro",
+                                       "user_id": uid, "guild_id": gid,
+                                       "nome": nome_m, "canal": c["id"],
+                                       "_rotulo": nome_m})
+            return filhos
+        if tipo == "dm_ramo":
+            try:
+                dms = [c for c in self.banco.conversas(cid)
+                       if c.tipo == "privada"]
+            except Exception:
+                dms = []
+            saida = []
+            for c in sorted(dms, key=lambda x: -x.data):
+                rotulo = c.nome + (" (%d)" % c.nao_lidas if c.nao_lidas else "")
+                saida.append({"conta_id": cid, "canal": c.id, "nome": c.nome,
+                              "tipo": "dm", "_rotulo": rotulo})
+            return saida
+        return []
+
+    def _discord_linhas(self, cid, prov):
+        """[(dados, profundidade, tem_filhos, aberto)] na ordem da lista."""
+        abertos = self._discord_expandidos()
+        linhas = []
+        guilds = getattr(prov, "_guilds", {}) or {} if prov is not None else {}
+
+        def visitar(dados, prof):
+            chave = self._discord_chave_do_item(dados)
+            tem = True if dados.get("tipo") in ("servidor", "categoria",
+                                               "dm_ramo") else False
+            aberto = bool(chave and chave in abertos)
+            linhas.append((dados, prof, tem, aberto))
+            if tem and aberto:
+                for filho in self._discord_filhos(dados, prov):
+                    visitar(filho, prof + 1)
+
+        for gid, g in sorted(guilds.items(),
+                             key=lambda x: x[1]["nome"].lower()):
+            try:
+                servidor_rotulo = self._rotulo_servidor_discord(cid, gid, g)
+            except Exception:
+                servidor_rotulo = g["nome"]
+            visitar({"conta_id": cid, "tipo": "servidor", "guild_id": gid,
+                     "nome": g["nome"], "canal": "",
+                     "_rotulo": servidor_rotulo}, 0)
+        try:
+            dms = [c for c in self.banco.conversas(cid) if c.tipo == "privada"]
+        except Exception:
+            dms = []
+        if dms:
+            visitar({"conta_id": cid, "tipo": "dm_ramo",
+                     "nome": "Mensagens diretas", "_rotulo": "Mensagens diretas"},
+                    0)
+        return linhas
+
+    def _discord_revelar(self, chave):
+        """Abre servidor/ramo e ancestrais até o item `chave` aparecer na lista."""
+        abertos = self._discord_expandidos()
+        cid, _servico = self._conta_e_servico_da_vista()
+        try:
+            prov = self.contas.provedor(cid) if cid else None
+        except Exception:
+            prov = None
+        for _ in range(3):
+            linhas = self._discord_linhas(cid, prov)
+            dados_alvo = next((d for d, _p, _t, _a in linhas
+                               if d.get("canal") == chave
+                               or d.get("user_id") == chave), None)
+            if dados_alvo is not None:
+                return
+            # o servidor do canal: procura nos dados completos
+            alvo = None
+            if prov is not None:
+                for gid, g in (getattr(prov, "_guilds", {}) or {}).items():
+                    for canal in g.get("canais") or []:
+                        if canal["id"] == chave:
+                            alvo = ("guild", gid, canal.get("categoria") or "")
+            if alvo is None:
+                abertos.add(("dm", cid))
+            else:
+                abertos.add(alvo)
+                abertos.add(("guild", alvo[1], ""))
+
     def _atualizar_rotulos_arvore_discord(self):
-        """Atualiza NO LUGAR os rótulos da árvore do Discord (não lidas e
-        menções), sem refazer a árvore: preserva a seleção e o que está
-        expandido. Chamada a cada atualização da lista."""
+        """Atualiza os rótulos da lista do Discord (não lidas e menções).
+        Como a lista é plana e barata, repopula preservando a seleção e o
+        que está aberto (`_discord_abertos`)."""
         arv = getattr(self, "arvore_discord", None)
         if arv is None:
             return
@@ -6295,115 +6457,13 @@ class Janela(wx.Frame):
                 return
         except Exception:
             return
-        raiz = arv.GetRootItem()
-        if not raiz or not raiz.IsOk():
-            return
-        servidor, cookie = arv.GetFirstChild(raiz)
-        while servidor and servidor.IsOk():
-            d = arv.GetItemData(servidor)
-            if d and d.get("tipo") == "servidor":
-                cid = d.get("conta_id")
-                gid = d.get("guild_id")
-                try:
-                    prov = self.contas.provedor(cid)
-                except Exception:
-                    prov = None
-                g = (getattr(prov, "_guilds", {}) or {}).get(gid) \
-                    if prov is not None else None
-                if g is not None:
-                    try:
-                        servidor.SetItemText(self._rotulo_servidor_discord(
-                            cid, gid, g))
-                    except Exception:
-                        pass
-                    try:
-                        salas = prov.quem_esta_na_sala(gid)
-                    except Exception:
-                        salas = {}
-                    canais_por_id = {c["id"]: c for c in g.get("canais") or []}
-                    canal_item, c2 = arv.GetFirstChild(servidor)
-                    while canal_item and canal_item.IsOk():
-                        dc = arv.GetItemData(canal_item)
-                        if dc and dc.get("canal"):
-                            canal = canais_por_id.get(dc["canal"])
-                            if canal is not None:
-                                try:
-                                    canal_item.SetItemText(
-                                        self._rotulo_canal_discord(
-                                            canal,
-                                            self.indice.get((cid,
-                                                             canal["id"])),
-                                            salas))
-                                except Exception:
-                                    pass
-                                if canal["tipo"] == "voz":
-                                    alvo = [(uid, nome_m) for uid, nome_m
-                                            in salas.get(canal["id"], [])]
-                                    atuais = []
-                                    filho, cf = arv.GetFirstChild(canal_item)
-                                    while filho and filho.IsOk():
-                                        atuais.append(arv.GetItemText(filho))
-                                        filho, cf = arv.GetNextChild(canal_item,
-                                                                     cf)
-                                    if atuais != [n for _u, n in alvo]:
-                                        filhos = []
-                                        f = None
-                                        cf2 = None
-                                        f, cf2 = arv.GetFirstChild(canal_item)
-                                        while f and f.IsOk():
-                                            filhos.append(f)
-                                            f, cf2 = arv.GetNextChild(
-                                                canal_item, cf2)
-                                        for f in filhos:
-                                            arv.Delete(f)
-                                        for uid, nome_m in alvo:
-                                            novo_f = arv.AppendItem(
-                                                canal_item, nome_m)
-                                            arv.SetItemData(novo_f, {
-                                                "conta_id": cid,
-                                                "tipo": "membro",
-                                                "user_id": uid,
-                                                "guild_id": gid,
-                                                "nome": nome_m})
-                        canal_item, c2 = arv.GetNextChild(servidor, c2)
-            servidor, cookie = arv.GetNextChild(raiz, cookie)
-        # ramo das DMs: a conversa com a mensagem mais recente vai para o
-        # topo da lista (em tempo real), preservando a seleção
-        ramo, cr = arv.GetFirstChild(raiz)
-        while ramo and ramo.IsOk():
-            dr = arv.GetItemData(ramo)
-            if dr and dr.get("tipo") == "dm_ramo":
-                cid_dm = dr.get("conta_id")
-                filhos = []
-                f, cf = arv.GetFirstChild(ramo)
-                while f and f.IsOk():
-                    filhos.append(f)
-                    f, cf = arv.GetNextChild(ramo, cf)
-                if len(filhos) > 1:
-                    def _data_dm(item):
-                        dd = arv.GetItemData(item) or {}
-                        c = self.indice.get((cid_dm, dd.get("canal")))
-                        return getattr(c, "data", 0) or 0
-                    ordenados = sorted(filhos, key=_data_dm, reverse=True)
-                    if ordenados != filhos:
-                        sel = arv.GetSelection()
-                        sel_canal = None
-                        if sel and sel.IsOk():
-                            sd = arv.GetItemData(sel)
-                            if sd and sd.get("tipo") == "dm":
-                                sel_canal = sd.get("canal")
-                        pares = [(arv.GetItemText(f),
-                                  dict(arv.GetItemData(f) or {}))
-                                 for f in ordenados]
-                        for f in filhos:
-                            arv.Delete(f)
-                        for rot, dado in pares:
-                            novo = arv.AppendItem(ramo, rot)
-                            arv.SetItemData(novo, dado)
-                            if sel_canal and dado.get("canal") == sel_canal:
-                                arv.SelectItem(novo)
-                break
-            ramo, cr = arv.GetNextChild(raiz, cr)
+        cid, _servico = self._conta_e_servico_da_vista()
+        try:
+            prov = self.contas.provedor(cid) if cid else None
+        except Exception:
+            prov = None
+        if prov is not None:
+            self._popular_arvore_discord(cid, prov)
 
     def _ferramenta_discord_marcar_lidos(self):
         """Ferramentas: marca como lidas TODAS as conversas do Discord
@@ -6548,77 +6608,70 @@ class Janela(wx.Frame):
             self.Layout()
 
     def _popular_arvore_discord(self, cid, prov):
-        """A árvore: um ramo por servidor com os canais, o ramo das
-        mensagens diretas e, configurável, o ramo de membros; a contagem de
-        não lidas vem da conversa."""
+        """A árvore é a lista achatada (`_discord_linhas`): servidores,
+        canais e DMs aparecem só quando o nó está aberto; o item guarda os
+        mesmos dados de antes em `SetItemData`."""
+        if getattr(self, "_popular_discord_em", False):
+            # SelectItem dispara o evento de selecao, que abre a conversa e
+            # volta pra ca: sem esta guarda a lista se repopula sem parar
+            return
+        self._popular_discord_em = True
+        try:
+            self._popular_arvore_discord_bruto(cid, prov)
+        finally:
+            self._popular_discord_em = False
+
+    def _popular_arvore_discord_bruto(self, cid, prov):
         arv = self.arvore_discord
-        arv.DeleteAllItems()
-        raiz = arv.AddRoot("Discord")
-        guilds = getattr(prov, "_guilds", {}) or {}
-        for gid, g in sorted(guilds.items(),
-                             key=lambda x: x[1]["nome"].lower()):
-            servidor = arv.AppendItem(raiz,
-                                      self._rotulo_servidor_discord(cid, gid,
-                                                                    g))
-            arv.SetItemData(servidor, {"conta_id": cid, "tipo": "servidor",
-                                       "guild_id": gid, "nome": g["nome"]})
+        # ListBox: GetSelection() devolve o indice (int), -1 quando nada
+        i_sel = arv.GetSelection()
+        sel = (self._discord_itens[i_sel]
+               if 0 <= i_sel < len(getattr(self, "_discord_itens", [])) else None)
+        chave_sel = None
+        if sel:
+            chave_sel = sel.get("canal") or sel.get("user_id")
+        # sem chave (servidor/categoria/ramo) ou depois do Clear(): volta ao
+        # mesmo indice, senao a selecao se perde a cada atualizacao da lista
+        indice_sel = i_sel if i_sel >= 0 else 0
+        lista = self._discord_linhas(cid, prov)
+        self._discord_itens = [d for d, _p, _t, _a in lista]
+        arv.Clear()
+        escolhido = None
+        for i, (dados, prof, tem, aberto) in enumerate(lista):
+            rotulo = ("    " * prof) + (
+                ("▼ " if aberto else "▶ ") if tem else "") + \
+                (dados.get("_rotulo") or dados.get("nome") or "")
+            arv.Append(rotulo)
+            if chave_sel and (dados.get("canal") == chave_sel
+                              or dados.get("user_id") == chave_sel):
+                escolhido = i
+        if lista:
+            alvo = escolhido if escolhido is not None else min(
+                indice_sel, len(lista) - 1)
             try:
-                salas = prov.quem_esta_na_sala(gid)
+                arv.SetSelection(alvo)
             except Exception:
-                salas = {}
-            for canal in g["canais"]:
-                conv = self.indice.get((cid, canal["id"]))
-                item = arv.AppendItem(
-                    servidor,
-                    self._rotulo_canal_discord(canal, conv, salas))
-                arv.SetItemData(item, {"conta_id": cid,
-                                       "canal": canal["id"],
-                                       "nome": canal["nome"],
-                                       "tipo": canal["tipo"],
-                                       "guild_id": gid,
-                                       "pode_falar":
-                                           canal.get("pode_falar", False)})
-                if canal["tipo"] == "voz":
-                    for uid, nome_m in salas.get(canal["id"], []):
-                        filho = arv.AppendItem(item, nome_m)
-                        arv.SetItemData(filho, {
-                            "conta_id": cid, "tipo": "membro",
-                            "user_id": uid, "guild_id": gid,
-                            "nome": nome_m})
-            if self.cfg.get("discord_mostrar_membros"):
-                # a lista de membros NÃO fica na árvore (o dono pediu para
-                # tirar): abre pelo menu de aplicações do servidor, numa
-                # janela própria com o menu de ações do membro
                 pass
-        dms = []
         try:
-            dms = [c for c in self.banco.conversas(cid)
-                   if c.tipo == "privada"]
-        except Exception:
-            dms = []
-        if dms:
-            ramo = arv.AppendItem(raiz, "Mensagens diretas")
-            arv.SetItemData(ramo, {"conta_id": cid, "tipo": "dm_ramo",
-                                   "nome": "Mensagens diretas"})
-            for c in sorted(dms, key=lambda x: -x.data):
-                rotulo = c.nome
-                if c.nao_lidas:
-                    rotulo += " (%d)" % c.nao_lidas
-                item = arv.AppendItem(ramo, rotulo)
-                arv.SetItemData(item, {"conta_id": cid, "canal": c.id,
-                                       "nome": c.nome, "tipo": "dm"})
-        # tudo recolhido, como o dono pediu: os servidores e as DMs abrem
-        # no Enter (ou na seta para a direita), um de cada vez
-        try:
-            arv.CollapseAll()
+            arv.ExpandAll()
         except Exception:
             pass
+        # so anuncia quando o numero muda: repopular nao pode virar eco infinito
+        n = len(getattr(prov, "_guilds", {}) or {})
+        if getattr(self, "_discord_servidores_falados", None) != n:
+            self._discord_servidores_falados = n
+            self.fala.falar("Discord: %d servidores." % n, interromper=True)
+
+    def _discord_dado_da_selecao(self):
+        i = self.arvore_discord.GetSelection()
+        itens = getattr(self, "_discord_itens", [])
+        return itens[i] if 0 <= i < len(itens) else None
 
     def _selecionado_do_arvore_discord(self, evento):
-        """A seta andou na árvore: canal de texto abre na hora (a lista de
-        mensagens aparece sem precisar clicar); canal de voz só anuncia —
-        só o Enter entra."""
-        dados = self.arvore_discord.GetItemData(evento.GetItem())
+        """A seta andou na lista: só anuncia o item. Abrir a conversa é o
+        Enter (ou duplo clique) -- abrir aqui repopulava a lista a cada seta,
+        disparava a seleção de novo e abria o menu em cascata."""
+        dados = self._discord_dado_da_selecao()
         if dados is None:
             return
         if dados["tipo"] not in ("texto", "dm_ramo", "membro"):
@@ -6653,15 +6706,9 @@ class Janela(wx.Frame):
                 return
             self.fala.falar(dados["nome"], interromper=True)
             return
-        self._aberta_da_arvore = True
-        conv = self.indice.get((dados["conta_id"], dados["canal"]))
-        if conv is None:
-            try:
-                conv = next(c for c in self.banco.conversas(dados["conta_id"])
-                            if c.id == dados["canal"])
-            except StopIteration:
-                return
-        self._abrir_conversa(conv)
+        # selecionar nao abre: a abertura e do Enter/duplo clique
+        # (_abrir_do_arvore_discord)
+        self.fala.falar("%s." % (dados.get("nome") or ""), interromper=True)
 
     def _voltar_a_arvore_discord(self, evento=None):
         """Da lista de conversas de volta à árvore (só com a conta do
@@ -6687,10 +6734,66 @@ class Janela(wx.Frame):
             return
         evento.Skip()
 
+    def _tecla_arvore_discord(self, evento):
+        """Seta Direita abre o nó, Esquerda fecha, Enter num servidor/ramo
+        abre ou fecha e num canal abre a conversa. A tecla Aplicativos e o
+        Shift+F10 abrem o menu do item."""
+        k = evento.GetKeyCode()
+        arv = self.arvore_discord
+        dados = self._discord_dado_da_selecao()
+        log.info("tecla na lista do Discord: k=%r unicode=%r ctrl=%s shift=%s "
+                 "alt=%s", k, evento.GetUnicodeKey(), evento.ControlDown(),
+                 evento.ShiftDown(), evento.AltDown())
+        # F10 sem exigir Shift (o GTK entrega o F10 sozinho, como provado
+        # no log: k=309 shift=False) e a tecla Menu
+        if k in (wx.WXK_F10, getattr(wx, "WXK_WINDOWS_MENU", None)):
+            self._menu_do_arvore_discord(evento)
+            return
+        if k in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and dados and \
+                dados.get("tipo") not in ("servidor", "categoria", "dm_ramo"):
+            # canal/DM na lista: o mesmo que o duplo clique
+            self._abrir_do_arvore_discord(evento)
+            return
+        if k in (wx.WXK_RIGHT, wx.WXK_NUMPAD_RIGHT, wx.WXK_LEFT,
+                 wx.WXK_NUMPAD_LEFT, wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) \
+                and dados and dados.get("tipo") in ("servidor", "categoria",
+                                                   "dm_ramo"):
+            chave = self._discord_chave_do_item(dados)
+            if not chave:
+                evento.Skip()
+                return
+            abertos = self._discord_expandidos()
+            e_abrir = k in (wx.WXK_RIGHT, wx.WXK_NUMPAD_RIGHT)
+            e_fechar = k in (wx.WXK_LEFT, wx.WXK_NUMPAD_LEFT)
+            abrir = (e_abrir
+                     or (k in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER)
+                         and chave not in abertos))
+            if e_fechar and chave not in abertos:
+                # fechado: a seta esquerda volta para o pai, como na arvore
+                evento.Skip()
+                return
+            if k in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) or abrir or e_fechar:
+                if abrir:
+                    abertos.add(chave)
+                    self.fala.falar("%s, aberto." % (dados.get("nome") or ""),
+                                    interromper=True)
+                else:
+                    abertos.discard(chave)
+                    self.fala.falar("%s, fechado." % (dados.get("nome") or ""),
+                                    interromper=True)
+                cid, _s = self._conta_e_servico_da_vista()
+                try:
+                    prov = self.contas.provedor(cid) if cid else None
+                except Exception:
+                    prov = None
+                self._popular_arvore_discord(cid, prov)
+                return
+        evento.Skip()
+
     def _abrir_do_arvore_discord(self, evento):
         """Abriu um canal de texto (ou DM) na árvore: abre a conversa;
         num canal de voz: entra na sala."""
-        dados = self.arvore_discord.GetItemData(evento.GetItem())
+        dados = self._discord_dado_da_selecao()
         if dados is None:
             return
         if dados.get("tipo") == "dm_ramo":
@@ -6710,12 +6813,25 @@ class Janela(wx.Frame):
             return
         if dados.get("tipo") == "servidor" or \
                 dados.get("tipo") == "categoria":
-            try:
-                arv = self.arvore_discord
-                arv.Expand(dados.get("_item") or arv.GetSelection())
-            except Exception:
-                pass
-            self.fala.falar(dados["nome"], interromper=True)
+            # lista plana: Enter no servidor/categoria abre ou fecha o nó
+            chave = self._discord_chave_do_item(dados)
+            abertos = self._discord_expandidos()
+            if chave:
+                if chave in abertos:
+                    abertos.discard(chave)
+                else:
+                    abertos.add(chave)
+                cid, _s = self._conta_e_servico_da_vista()
+                try:
+                    prov = self.contas.provedor(cid) if cid else None
+                except Exception:
+                    prov = None
+                self._popular_arvore_discord(cid, prov)
+            self.fala.falar(
+                "%s, %s." % (dados["nome"],
+                             "aberto" if chave and chave in abertos
+                             else "fechado"),
+                interromper=True)
             return
         if dados.get("canal") is None:
             return
@@ -6748,12 +6864,17 @@ class Janela(wx.Frame):
     def _menu_do_arvore_discord(self, evento):
         """O menu de aplicações da árvore: ações do servidor, dos membros
         e (no canal) o silenciamento rápido."""
-        item = evento.GetItem() if hasattr(evento, "GetItem") else None
-        if item is None:
-            item = self.arvore_discord.GetSelection()
-        if item is None or not item.IsOk():
-            return
-        dados = self.arvore_discord.GetItemData(item)
+        dados = self._discord_dado_da_selecao()
+        if dados is None and getattr(self, "_discord_itens", []):
+            # lista acabou de ser repopulada e a selecao zerou: usa a primeira
+            dados = self._discord_itens[0]
+            try:
+                self.arvore_discord.SetSelection(0)
+            except Exception:
+                pass
+        log.info("menu do Discord pedido (tipo=%s, tecla=%r)",
+                 (dados or {}).get("tipo"),
+                 evento.GetKeyCode() if hasattr(evento, "GetKeyCode") else None)
         if dados is None:
             return
         tipo = dados.get("tipo")

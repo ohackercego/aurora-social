@@ -7,6 +7,12 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.23.3
+
+- **Discord, árvore acessível**: `arvore_discord` passou de `wx.TreeCtrl` (GTK não expõe os itens ao AT-SPI, só "painel") para `wx.ListBox` com lista achatada: indentação + ▶/▼, Direita abre, Esquerda fecha, Enter abre o canal, F10 ou a tecla Aplicativos abre o menu. A guarda `_popular_discord_em` e a seleção preservada por chave/índice evitam o loop de repopulação.
+- **Menus, separador**: `_aplicar_menu` guardava o objeto do registro e `Remove()` estourava a assertion do wx; agora guarda o separador que entrou no menu.
+- **CI Linux**: o `.deb` sai do `setup_cxfreeze_linux.py` (cx_Freeze) e o `prism_worker` também, sem PyInstaller no Linux.
+
 ## 2026.12.23.2
 
 - **Discord, importar token do navegador em Linux e macOS**: `discord_token_navegador._raizes_do_sistema()` resolve as raízes por sistema (LOCALAPPDATA/APPDATA no Windows, `~/.config` no Linux, `~/Library/Application Support` no macOS). Perfis Chromium, Firefox (inclusive snap e Flatpak), e app Discord nos caminhos de cada um. No Windows nada muda.
