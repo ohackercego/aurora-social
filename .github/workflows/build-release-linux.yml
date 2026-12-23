@@ -53,8 +53,10 @@ jobs:
           test -x "$W" || { echo "::error::$W sem permissao de execucao"; exit 1; }
           # diagnostico: deps da libprism e a saida real do worker
           ldd aurora_social/provedores/bin/libprism.so | grep -E "not found|libgio|libgobject" || true
-          printf 'SAIR\n' | timeout 20 "$W" > /tmp/worker.out 2>&1; echo "worker exit=$?"
-          cat /tmp/worker.out
+          # || true: o worker sai com SEM_BACKEND (4) em runner sem audio, e
+          # com `bash -e` esse codigo derrubaria o passo
+          printf 'SAIR\n' | timeout 20 "$W" > /tmp/worker.out 2>&1 || true
+          echo "worker saida:"; cat /tmp/worker.out
           # No runner nao ha backend de fala (sem Orca/Speech Dispatcher), entao
           # INIT_RC/SEM_BACKEND dependem do ambiente. O que este check garante e
           # que o worker ACHA a libprism ao lado dele (SEM_LIB era o defeito).
