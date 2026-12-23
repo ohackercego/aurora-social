@@ -7,6 +7,11 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.23.2
+
+- **Discord, importar token do navegador em Linux e macOS**: `discord_token_navegador._raizes_do_sistema()` resolve as raízes por sistema (LOCALAPPDATA/APPDATA no Windows, `~/.config` no Linux, `~/Library/Application Support` no macOS). Perfis Chromium, Firefox (inclusive snap e Flatpak), e app Discord nos caminhos de cada um. No Windows nada muda.
+- **Pareamento do Signal**: o painel do QR usa `INSTRUCOES_QR_SIGNAL` quando o serviço não é WhatsApp (antes mostrava o texto do WhatsApp).
+
 ## 2026.12.23.1
 
 - **Detalhes e Enter em voz/áudio**: Ctrl+Shift+Enter passa a chamar `_detalhes_da_selecionada()` (vai direto a `_detalhes()`), em tecla global, caixa e lista de mensagens. `_detalhes_ou_marcador()` continua sendo o caminho do Enter (toca mídia).
