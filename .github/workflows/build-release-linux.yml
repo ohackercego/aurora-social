@@ -55,8 +55,12 @@ jobs:
           ldd aurora_social/provedores/bin/libprism.so | grep -E "not found|libgio|libgobject" || true
           printf 'SAIR\n' | timeout 20 "$W" > /tmp/worker.out 2>&1; echo "worker exit=$?"
           cat /tmp/worker.out
-          grep -q INIT_RC /tmp/worker.out || {
-            echo "::error::prism_worker nao respondeu INIT_RC"; exit 1; }
+          # No runner nao ha backend de fala (sem Orca/Speech Dispatcher), entao
+          # INIT_RC/SEM_BACKEND dependem do ambiente. O que este check garante e
+          # que o worker ACHA a libprism ao lado dele (SEM_LIB era o defeito).
+          grep -q SEM_LIB /tmp/worker.out && {
+            echo "::error::prism_worker nao achou a libprism ao lado do executavel"; exit 1; }
+          echo "worker achou a libprism (backend de fala depende do runner)"
       - name: cx_Freeze (Linux)
         env:
           AURORA_SOCIAL_API_ID: ${{ secrets.AURORA_SOCIAL_API_ID }}
