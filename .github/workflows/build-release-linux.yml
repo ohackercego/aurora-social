@@ -58,8 +58,10 @@ jobs:
           # No runner nao ha backend de fala (sem Orca/Speech Dispatcher), entao
           # INIT_RC/SEM_BACKEND dependem do ambiente. O que este check garante e
           # que o worker ACHA a libprism ao lado dele (SEM_LIB era o defeito).
-          grep -q SEM_LIB /tmp/worker.out && {
-            echo "::error::prism_worker nao achou a libprism ao lado do executavel"; exit 1; }
+          # if/grep: com `bash -e` o grep que NAO casa (exit 1) derrubaria o passo
+          if grep -q SEM_LIB /tmp/worker.out; then
+            echo "::error::prism_worker nao achou a libprism ao lado do executavel"; exit 1
+          fi
           echo "worker achou a libprism (backend de fala depende do runner)"
       - name: cx_Freeze (Linux)
         env:
