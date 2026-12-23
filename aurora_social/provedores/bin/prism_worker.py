@@ -1,7 +1,9 @@
 import ctypes, os, sys
-here = os.path.dirname(os.path.abspath(__file__))
-cand = [os.path.join(here, "libprism.so"),
-        "/home/ohackercego/Projetos/TeleZapp/aurora_social/provedores/bin/libprism.so",
+# congelado (onefile): __file__ vive na pasta temporaria de extracao, entao o
+# diretorio do executavel real e o primeiro lugar a procurar a lib
+aqui = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+cand = [os.path.join(aqui, "libprism.so"),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "libprism.so"),
         os.path.expanduser("~/work/prism-linux-test/lib/libprism.so")]
 caminho = next((c for c in cand if os.path.isfile(c)), None)
 if caminho is None:
