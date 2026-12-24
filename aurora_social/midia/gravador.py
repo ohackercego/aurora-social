@@ -111,6 +111,31 @@ class FonteMicrofone:
                     continue
             if taxa is not None:
                 break
+        # O estado do node muda com o tempo (USB reconectado vira
+        # mono-fallback, o padrao troca de card): se o dispositivo escolhido
+        # nao abrir em nenhuma combinacao, cai para o INPUT PADRAO do
+        # PipeWire — a captura nao morre por um device zumbi.
+        if taxa is None and dispositivo is not None:
+            log.info("o microfone escolhido não abriu em nenhuma taxa/canal: "
+                     "cai para o input padrão do sistema")
+            dispositivo = None
+            info = sd.query_devices(kind="input")
+            padrao = int(info.get("default_samplerate") or TAXA)
+            for candidata in (padrao, TAXA, 44100, 22050, 16000):
+                if candidata not in candidatas:
+                    candidatas.append(candidata)
+            for candidata in candidatas:
+                for tentados in (1, 2):
+                    try:
+                        sd.check_input_settings(device=dispositivo,
+                                                samplerate=candidata,
+                                                channels=tentados)
+                        taxa, canais = candidata, tentados
+                        break
+                    except Exception:
+                        continue
+                if taxa is not None:
+                    break
         if estereo and canais == 1:
             log.info("o microfone só grava em um canal: gravação em mono")
         self.canais = canais
