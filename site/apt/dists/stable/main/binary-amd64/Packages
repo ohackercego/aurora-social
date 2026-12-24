@@ -1,11 +1,11 @@
 Package: aurora-social
-Version: 2026.12.23.7
+Version: 2026.12.23.8
 Architecture: amd64
 Depends: libportaudio2, libmagic1, libgstreamer-plugins-base1.0-0, libxcursor1, libxfixes3, libxi6, libxss1, libdecor-0-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libxkbcommon0
-Filename: pool/main/a/aurora-social/aurora-social_2026.12.23.7_amd64.deb
-Size: 249527486
-MD5sum: 20ab93362d9f2c33b1ab14578f312358
-SHA256: 8bd91742e1fe46e9343f639b31fda4774f904ee6c9701fa94273c1e3c70eab20
+Filename: pool/main/a/aurora-social/aurora-social_2026.12.23.8_amd64.deb
+Size: 249556416
+MD5sum: 09806bb084d85b695c9aea2364a4591d
+SHA256: 3de39c37a705154d6f9dbfcbce591b5f875b5cef3f3e81f1ffeb2e2f004d43c5
 Section: net
 Priority: optional
 Description: Cliente de conversa multiprovedor acessivel para Linux
