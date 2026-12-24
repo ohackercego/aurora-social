@@ -7,6 +7,10 @@ Antes de escrever aqui, confira a versão em vigor: `git fetch --tags` e
 `gh release list -L 3` (a Latest é a publicada). O que veio depois dela vai em
 "Próxima versão (ainda sem número)".
 
+## 2026.12.23.8
+
+- **Linux — gravação de microfone resiliente**: quando o microfone escolhido falha em todas as combinações de taxa/canal (`check_input_settings`), o `FonteMicrofone` cai para o input padrão do PipeWire em vez de lançar `O microfone não aceitou nenhuma taxa de gravação conhecida`. Causa real: reconexão USB transforma o node em `mono-fallback` (1 canal) e a abertura estéreo falha (`Invalid number of channels`); mudar o ganho recria o `Gravador` e expõe o estado novo do node. Prova: FonteMicrofone apontado ao node `mono-fallback` abre 48000 Hz / mono.
+
 ## 2026.12.23.7
 
 - **Atualização Linux pelo zip (como no Windows)**: `atualizador.baixar` não tem mais o caminho do `.deb`; no Linux baixa o zip, `extrair` monta a pasta nova e `aplicar` escreve `atualizar-aurora.sh`: espera o app fechar, move a antiga para `aurora-social.antiga`, move a nova para o lugar (só o `mv` é elevado por pkexec/sudo), preserva `MANTER` (dados, instalado.txt...) e reabre. Antes era `pkexec apt install -y <deb>`.
